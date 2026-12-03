@@ -1,0 +1,96 @@
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+}
+
+.welcome-card {
+    width: 100%;
+    max-width: 760px;
+    padding: 48px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.badge {
+    display: inline-block;
+    padding: 8px 14px;
+    margin-bottom: 24px;
+    border-radius: 8px;
+    background: #134e4a;
+    color: #99f6e4;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+h1 {
+    margin-bottom: 18px;
+    font-size: 42px;
+    letter-spacing: -1px;
+}
+
+.subtitle {
+    color: #cbd5e1;
+    font-size: 20px;
+    line-height: 1.6;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 30px 0;
+    padding: 16px;
+    background: #0f172a;
+    border-radius: 10px;
+    color: #4ade80;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4ade80;
+}
+
+.description {
+    color: #94a3b8;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid #334155;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .welcome-card {
+        padding: 24px;
+    }
+
+    h1 {
+        font-size: 30px;
+    }
+
+    .subtitle {
+        font-size: 17px;
+    }
+}
