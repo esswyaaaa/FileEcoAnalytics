@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 
 from flask import (
@@ -255,7 +254,7 @@ def login():
         login_user(user, remember=False)
 
         flash(
-            "Вы успешно вошли в систему.",
+            "Вы успешно авторизованы.",
             "success"
         )
 

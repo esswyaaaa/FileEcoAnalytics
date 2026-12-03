@@ -1,0 +1,181 @@
+/* ==================================================
+   FileEco Analytics
+   Dialog interactions
+   ================================================== */
+
+
+/* Блокировка прокрутки фоновой страницы */
+
+body.has-object-dialog {
+    overflow: hidden;
+}
+
+
+/* Модальное окно */
+
+.object-delete-dialog {
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--border-strong)
+        transparent;
+}
+
+.object-delete-content {
+    min-width: 0;
+}
+
+.object-delete-content .modern-form-card {
+    margin: 0;
+    width: 100%;
+}
+
+.object-delete-dialog .object-delete-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.object-delete-close:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+.object-delete-close:active {
+    transform: scale(0.9);
+}
+
+
+/* Затемнение фона */
+
+.object-delete-dialog[open]::backdrop {
+    animation: dialog-backdrop-in
+        180ms ease-out both;
+}
+
+@keyframes dialog-backdrop-in {
+
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+
+}
+
+
+/* Состояние загрузки */
+
+.object-dialog-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 260px;
+    padding: 32px;
+    text-align: center;
+}
+
+.object-dialog-loading .spinner {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 8px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 750ms linear infinite;
+}
+
+.object-dialog-loading strong {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.object-dialog-loading p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+
+/* Анимация появления загруженной формы */
+
+.object-delete-content > [data-delete-content] {
+    animation: fade-in 180ms ease-out both;
+}
+
+
+/* Успешное копирование */
+
+.inventory-icon-copy.is-copied {
+    color: var(--success);
+    background: var(--success-soft);
+}
+
+.inventory-icon-copy.is-copied .svg-icon {
+    animation: copy-success-pop
+        220ms var(--ease-out) both;
+}
+
+@keyframes copy-success-pop {
+
+    0% {
+        transform: scale(0.65);
+        opacity: 0;
+    }
+
+    65% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+}
+
+
+/* Мобильные устройства */
+
+@media (max-width: 640px) {
+
+    .object-delete-dialog {
+        width: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+        border-radius: 15px;
+    }
+
+    .object-delete-dialog .object-delete-close {
+        top: 12px;
+        right: 12px;
+    }
+
+    .object-dialog-loading {
+        min-height: 220px;
+        padding: 24px;
+    }
+
+}
+
+
+/* Уменьшение движения */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .object-delete-dialog[open]::backdrop,
+    .object-delete-content > [data-delete-content],
+    .inventory-icon-copy.is-copied .svg-icon,
+    .object-dialog-loading .spinner {
+        animation: none;
+    }
+
+}

@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 
+{% from "components/icons.html" import icon %}
+
 {% block title %}
 Инвентаризация — FileEco Analytics
 {% endblock %}
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="inventory-page inventory-sources-page animate-fade-up">
 
     <div class="page-heading">
 
         <div>
+
             <span class="section-label">
                 Управление данными
             </span>
@@ -18,19 +21,107 @@
             <h1>Инвентаризация</h1>
 
             <p class="muted-text">
-                Подключение источников и сбор метаданных
-                объектов файловой системы.
+                Подключайте источники, исследуйте файловую
+                систему и управляйте метаданными объектов.
             </p>
+
         </div>
 
         {% if can_manage %}
+
             <a href="{{ url_for('inventory.add_source') }}"
                class="btn btn-primary">
-                + Подключить источник
+
+                {{ icon("plus", 19) }}
+
+                Подключить источник
+
             </a>
+
         {% endif %}
 
     </div>
+
+
+    <div class="inventory-stat-grid source-overview-grid">
+
+        <article class="inventory-card stat-card">
+
+            <div class="inventory-stat-icon stat-icon-green">
+
+                {{ icon("database", 21) }}
+
+            </div>
+
+            <span>Всего источников</span>
+
+            <strong>{{ sources|length }}</strong>
+
+            <small>Доступно для просмотра</small>
+
+        </article>
+
+
+        <article class="inventory-card stat-card">
+
+            <div class="inventory-stat-icon stat-icon-blue">
+
+                {{ icon("folder", 21) }}
+
+            </div>
+
+            <span>Активные источники</span>
+
+            <strong>
+                {{ sources|selectattr("is_active")|list|length }}
+            </strong>
+
+            <small>Подключённые каталоги</small>
+
+        </article>
+
+
+        <article class="inventory-card stat-card">
+
+            <div class="inventory-stat-icon stat-icon-purple">
+
+                {{ icon("refresh", 21) }}
+
+            </div>
+
+            <span>Просканировано</span>
+
+            <strong>
+                {{ sources|selectattr("last_scan_at")|list|length }}
+            </strong>
+
+            <small>Источники с историей сканирования</small>
+
+        </article>
+
+    </div>
+
+
+    <div class="inventory-section-heading">
+
+        <div>
+
+            <h2>Источники данных</h2>
+
+            <p class="muted-text">
+                Подключённые каталоги файловой системы
+            </p>
+
+        </div>
+
+        <span class="inventory-count">
+
+            {{ sources|length }}
+
+        </span>
+
+    </div>
+
 
     {% if sources %}
 
@@ -38,80 +129,163 @@
 
             {% for source in sources %}
 
-                <article class="inventory-card">
+                <article class="inventory-card source-card">
 
                     <div class="source-card-heading">
 
-                        <span class="source-icon">📁</span>
+                        <span class="source-icon">
+
+                            {{ icon("folder", 26) }}
+
+                        </span>
 
                         {% if source.is_active %}
+
                             <span class="status-active">
                                 Активен
                             </span>
+
                         {% else %}
+
                             <span class="status-inactive">
                                 Отключён
                             </span>
+
                         {% endif %}
 
                     </div>
 
+
                     <h2>{{ source.name }}</h2>
 
-                    <p class="source-path">
-                        data_sources/{{ source.relative_path }}
-                    </p>
 
-                    <p class="muted-text">
+                    <div class="source-path">
+
+                        {{ icon("folder-tree", 15) }}
+
+                        <span>
+                            data_sources/{{ source.relative_path }}
+                        </span>
+
+                    </div>
+
+
+                    <p class="muted-text source-description">
+
                         {{ source.description or
                            "Описание отсутствует." }}
+
                     </p>
+
 
                     <div class="source-details">
 
                         <div>
-                            <span>Владелец</span>
+
+                            <span>
+
+                                {{ icon("user", 15) }}
+
+                                Владелец
+
+                            </span>
+
                             <strong>
                                 {{ source.owner.full_name }}
                             </strong>
+
                         </div>
 
+
                         <div>
-                            <span>Дата подключения (МСК)</span>
+
+                            <span>
+
+                                {{ icon("calendar", 15) }}
+
+                                Дата подключения (МСК)
+
+                            </span>
+
                             <strong>
+
                                 {{ source.created_at|moscow_datetime(
                                     '%d.%m.%Y %H:%M'
                                 ) }}
+
                             </strong>
+
                         </div>
 
+
                         <div>
-                            <span>Последнее сканирование (МСК)</span>
+
+                            <span>
+
+                                {{ icon("clock", 15) }}
+
+                                Последнее сканирование (МСК)
+
+                            </span>
 
                             <strong>
+
                                 {% if source.last_scan_at %}
+
                                     {{ source.last_scan_at|moscow_datetime(
                                         '%d.%m.%Y %H:%M'
                                     ) }}
+
                                 {% else %}
+
                                     Не проводилось
+
                                 {% endif %}
+
                             </strong>
+
                         </div>
 
                     </div>
+
 
                     <a href="{{ url_for(
                         'inventory.source',
                         source_id=source.id
                     ) }}"
-                       class="btn btn-primary">
+                       class="btn btn-secondary source-open-button">
+
                         Открыть источник
+
+                        {{ icon("arrow-right", 18) }}
+
                     </a>
 
                 </article>
 
             {% endfor %}
+
+
+            {% if can_manage %}
+
+                <a href="{{ url_for('inventory.add_source') }}"
+                   class="source-add-card">
+
+                    <span class="source-add-icon">
+
+                        {{ icon("plus", 28) }}
+
+                    </span>
+
+                    <strong>Новый источник</strong>
+
+                    <span>
+                        Подключить каталог файловой системы
+                    </span>
+
+                </a>
+
+            {% endif %}
 
         </div>
 
@@ -119,7 +293,11 @@
 
         <div class="inventory-card empty-state">
 
-            <div class="empty-icon">📂</div>
+            <div class="empty-icon">
+
+                {{ icon("folder", 36) }}
+
+            </div>
 
             <h2>Источники пока отсутствуют</h2>
 
@@ -129,12 +307,16 @@
             </p>
 
             {% if can_manage %}
-                <a href="{{ url_for(
-                    'inventory.add_source'
-                ) }}"
+
+                <a href="{{ url_for('inventory.add_source') }}"
                    class="btn btn-primary">
+
+                    {{ icon("plus", 18) }}
+
                     Подключить первый источник
+
                 </a>
+
             {% endif %}
 
         </div>

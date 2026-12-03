@@ -1,0 +1,998 @@
+/* ==================================================
+   FileEco Analytics
+   Authentication Interface
+   ================================================== */
+
+
+/* 1. Основная структура */
+
+.guest-shell .site-main {
+    padding-block: 28px;
+}
+
+.auth-page {
+    width: 100%;
+    max-width: 1180px;
+
+    margin-inline: auto;
+}
+
+.auth-layout {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    min-height: 650px;
+
+    overflow: hidden;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: 24px;
+
+    box-shadow: var(--shadow-lg);
+}
+
+
+/* 2. Презентационная панель */
+
+.auth-showcase {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    min-width: 0;
+
+    padding: 36px;
+
+    overflow: hidden;
+    isolation: isolate;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 30%,
+            #174c38,
+            transparent 70%
+        ),
+        linear-gradient(
+            145deg,
+            #10271f,
+            #0a1914
+        );
+
+    color: #f1f5f9;
+}
+
+.auth-showcase::before {
+    position: absolute;
+    inset: 0;
+
+    z-index: -1;
+
+    content: "";
+
+    background-image:
+        linear-gradient(
+            rgba(52, 211, 153, 0.06) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(52, 211, 153, 0.06) 1px,
+            transparent 1px
+        );
+
+    background-size: 32px 32px;
+
+    mask-image:
+        linear-gradient(
+            black,
+            transparent 85%
+        );
+
+    pointer-events: none;
+}
+
+
+/* 3. Логотип */
+
+.auth-showcase-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.auth-brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 46px;
+    height: 46px;
+
+    background: #34d399;
+    color: #052e16;
+
+    border-radius: 13px;
+}
+
+.auth-brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-brand-text strong {
+    color: #f1f5f9;
+
+    font-size: 21px;
+    font-weight: 750;
+
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+}
+
+.auth-brand-text span {
+    margin-top: 4px;
+
+    color: #a7c7ba;
+
+    font-size: 11px;
+    letter-spacing: 0.08em;
+}
+
+
+/* 4. Содержимое презентационной панели */
+
+.auth-showcase-main {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+
+    padding-block: 32px;
+}
+
+.auth-showcase-label {
+    display: block;
+
+    margin-bottom: 12px;
+
+    color: #34d399;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.auth-showcase-copy h2 {
+    margin: 0 0 18px;
+
+    color: #f1f5f9;
+
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 650;
+
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+}
+
+.auth-showcase-copy h2 span {
+    display: block;
+
+    color: #34d399;
+}
+
+.auth-showcase-copy p {
+    margin: 0;
+
+    color: #a7c7ba;
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+
+/* 5. Декоративная иллюстрация */
+
+.auth-illustration {
+    position: relative;
+
+    width: 100%;
+    max-width: 320px;
+    height: 270px;
+
+    margin-inline: auto;
+
+    pointer-events: none;
+}
+
+.auth-orbit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    border-radius: 50%;
+
+    transform: translate(-50%, -50%);
+}
+
+.auth-orbit-outer {
+    width: 260px;
+    height: 260px;
+
+    border-style: dashed;
+}
+
+.auth-orbit-middle {
+    width: 200px;
+    height: 200px;
+}
+
+.auth-orbit-inner {
+    width: 140px;
+    height: 140px;
+
+    background: rgba(52, 211, 153, 0.08);
+}
+
+.auth-illustration-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 110px;
+    height: 110px;
+
+    background: #173c30;
+    color: #34d399;
+
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 30px;
+
+    box-shadow:
+        0 0 50px rgba(52, 211, 153, 0.15);
+
+    transform: translate(-50%, -50%);
+}
+
+.auth-satellite {
+    position: absolute;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 54px;
+    height: 54px;
+
+    background: #173c30;
+    color: #34d399;
+
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    border-radius: 14px;
+
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.auth-satellite-folder {
+    top: 24px;
+    left: 24px;
+
+    transform: rotate(-8deg);
+}
+
+.auth-satellite-chart {
+    top: 24px;
+    right: 24px;
+
+    transform: rotate(8deg);
+}
+
+.auth-satellite-database {
+    bottom: 24px;
+    left: 24px;
+
+    transform: rotate(6deg);
+}
+
+.auth-satellite-experiment {
+    right: 24px;
+    bottom: 24px;
+
+    transform: rotate(-6deg);
+}
+
+
+/* 6. Преимущества приложения */
+
+.auth-showcase-features {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    padding-top: 24px;
+
+    border-top:
+        1px solid rgba(52, 211, 153, 0.18);
+}
+
+.auth-showcase-feature {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: #c1d9cf;
+
+    font-size: 13px;
+}
+
+.auth-showcase-feature .svg-icon {
+    flex-shrink: 0;
+
+    color: #34d399;
+}
+
+.auth-showcase-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    color: #89aa9c;
+
+    font-size: 11px;
+}
+
+
+/* 7. Панель формы */
+
+.auth-form-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+
+    padding: 44px 48px;
+
+    background: var(--surface);
+}
+
+.auth-form-content {
+    width: 100%;
+    max-width: 420px;
+}
+
+.auth-form-heading {
+    margin-bottom: 28px;
+}
+
+.auth-form-symbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 54px;
+    height: 54px;
+
+    margin-bottom: 20px;
+
+    background: var(--accent-soft);
+    color: var(--accent);
+
+    border: 1px solid var(--accent-border);
+    border-radius: 15px;
+}
+
+.auth-form-eyebrow {
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: var(--accent);
+
+    font-size: 11px;
+    font-weight: 600;
+
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.auth-form-heading h1 {
+    margin: 0 0 10px;
+
+    color: var(--text);
+
+    font-size: clamp(26px, 3vw, 32px);
+    font-weight: 650;
+
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+}
+
+.auth-form-heading p {
+    margin: 0;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* 8. Поля формы */
+
+.auth-modern-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.auth-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+.auth-field-label {
+    color: var(--text);
+
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.auth-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    min-height: 48px;
+
+    padding-inline: 13px;
+
+    background: var(--surface-secondary);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    transition:
+        border-color var(--transition),
+        background var(--transition),
+        box-shadow var(--transition);
+}
+
+.auth-input-wrapper:hover {
+    border-color: var(--border-strong);
+}
+
+.auth-input-wrapper:focus-within {
+    background: var(--surface);
+
+    border-color: var(--accent);
+
+    box-shadow:
+        0 0 0 3px var(--accent-soft);
+}
+
+.auth-input-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    color: var(--text-muted);
+
+    transition: color var(--transition);
+}
+
+.auth-input-wrapper:focus-within .auth-input-icon {
+    color: var(--accent);
+}
+
+.auth-input {
+    flex: 1;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+
+    padding: 0;
+
+    background: transparent;
+    color: var(--text);
+
+    border: 0;
+    border-radius: 0;
+    outline: none;
+
+    font: inherit;
+    font-size: 14px;
+
+    box-shadow: none;
+}
+
+.auth-input:focus,
+.auth-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.auth-input::placeholder {
+    color: var(--text-muted);
+
+    font-size: 13px;
+}
+
+.auth-input:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+
+    -webkit-box-shadow:
+        0 0 0 1000px var(--surface-secondary)
+        inset;
+}
+
+
+/* 9. Кнопка просмотра пароля */
+
+.auth-password-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 32px;
+    height: 32px;
+
+    padding: 0;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    border: 0;
+    border-radius: 6px;
+
+    cursor: pointer;
+
+    transition:
+        background var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.auth-password-toggle:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.auth-password-toggle:active {
+    transform: scale(0.9);
+}
+
+.password-icon-show {
+    display: inline-flex;
+}
+
+.password-icon-hide {
+    display: none;
+}
+
+.is-password-visible .password-icon-show {
+    display: none;
+}
+
+.is-password-visible .password-icon-hide {
+    display: inline-flex;
+}
+
+
+/* 10. Ошибки валидации */
+
+.auth-input-wrapper.has-error {
+    border-color: var(--danger);
+}
+
+.auth-input-wrapper.has-error:focus-within {
+    box-shadow:
+        0 0 0 3px var(--danger-soft);
+}
+
+.auth-input-wrapper.has-error .auth-input-icon {
+    color: var(--danger);
+}
+
+.auth-field-help {
+    margin: 0;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.auth-field-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.auth-field-errors li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+
+    color: var(--danger);
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.auth-field-errors .svg-icon {
+    flex-shrink: 0;
+
+    margin-top: 2px;
+}
+
+
+/* 11. Индикатор надёжности пароля */
+
+.password-strength {
+    --strength-color: var(--text-muted);
+
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    margin-top: 2px;
+}
+
+.password-strength-bars {
+    display: grid;
+
+    grid-template-columns: repeat(4, 1fr);
+
+    gap: 5px;
+}
+
+.password-strength-bars span {
+    height: 4px;
+
+    background: var(--border);
+
+    border-radius: 10px;
+
+    transition: background var(--transition);
+}
+
+.password-strength-bars span.is-filled {
+    background: var(--strength-color);
+}
+
+.password-strength-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+}
+
+.password-strength-caption strong {
+    color: var(--strength-color);
+
+    font-weight: 600;
+}
+
+.password-strength[data-level="1"] {
+    --strength-color: var(--danger);
+}
+
+.password-strength[data-level="2"] {
+    --strength-color: var(--warning);
+}
+
+.password-strength[data-level="3"] {
+    --strength-color: var(--info);
+}
+
+.password-strength[data-level="4"] {
+    --strength-color: var(--success);
+}
+
+
+/* 12. Совпадение паролей */
+
+.auth-password-match {
+    margin-top: -12px;
+
+    font-size: 12px;
+}
+
+.auth-password-match[hidden] {
+    display: none;
+}
+
+.auth-password-match.is-matching {
+    color: var(--success);
+}
+
+.auth-password-match.is-not-matching {
+    color: var(--danger);
+}
+
+
+/* 13. Информация о регистрации */
+
+.auth-registration-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    padding: 12px;
+
+    background: var(--info-soft);
+
+    border-radius: var(--radius-sm);
+}
+
+.auth-registration-info .svg-icon {
+    flex-shrink: 0;
+
+    margin-top: 2px;
+
+    color: var(--info);
+}
+
+.auth-registration-info p {
+    margin: 0;
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* 14. Основная кнопка */
+
+.auth-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    width: 100%;
+    min-height: 48px;
+
+    margin-top: 4px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-submit > .svg-icon {
+    transition: transform var(--transition);
+}
+
+.auth-submit:hover:not(:disabled) > .svg-icon {
+    transform: translateX(3px);
+}
+
+
+/* 15. Разделитель */
+
+.auth-separator {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    margin-block: 24px;
+}
+
+.auth-separator span:first-child,
+.auth-separator span:last-child {
+    flex: 1;
+
+    height: 1px;
+
+    background: var(--border);
+}
+
+.auth-separator span:nth-child(2) {
+    color: var(--text-muted);
+
+    font-size: 12px;
+}
+
+
+/* 16. Альтернативное действие */
+
+.auth-alternative {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.auth-alternative p {
+    margin: 0;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    text-align: center;
+}
+
+.auth-alternative-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    width: 100%;
+    min-height: 44px;
+}
+
+
+/* 17. Информация о доступе */
+
+.auth-security-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    margin-top: 24px;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.auth-security-note .svg-icon {
+    flex-shrink: 0;
+
+    color: var(--accent);
+}
+
+
+/* 18. Страница регистрации */
+
+.auth-page-register .auth-modern-form {
+    gap: 16px;
+}
+
+.auth-page-register .auth-form-panel {
+    padding-block: 36px;
+}
+
+.auth-page-register .auth-form-heading {
+    margin-bottom: 24px;
+}
+
+.auth-page-register .auth-showcase-main {
+    justify-content: center;
+
+    flex: 1;
+}
+
+
+/* 19. Адаптивность */
+
+@media (max-width: 1100px) {
+
+    .auth-showcase {
+        padding: 28px;
+    }
+
+    .auth-form-panel {
+        padding-inline: 32px;
+    }
+
+}
+
+
+@media (max-width: 850px) {
+
+    .auth-page {
+        max-width: 520px;
+    }
+
+    .auth-layout {
+        grid-template-columns: minmax(0, 1fr);
+
+        min-height: auto;
+
+        border-radius: 20px;
+    }
+
+    .auth-showcase {
+        display: none;
+    }
+
+    .auth-form-panel {
+        padding: 36px;
+    }
+
+}
+
+
+@media (max-width: 480px) {
+
+    .guest-shell .site-main {
+        padding-block: 16px;
+    }
+
+    .auth-layout {
+        border-radius: 16px;
+    }
+
+    .auth-form-panel,
+    .auth-page-register .auth-form-panel {
+        padding: 24px 20px;
+    }
+
+    .auth-form-heading {
+        margin-bottom: 24px;
+    }
+
+    .auth-form-heading h1 {
+        font-size: 27px;
+    }
+
+    .auth-modern-form {
+        gap: 16px;
+    }
+
+    .auth-input {
+        font-size: 16px;
+    }
+
+    .auth-input::placeholder {
+        font-size: 12px;
+    }
+
+}
+
+
+/* 20. Уменьшенное движение */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .auth-input-wrapper,
+    .auth-input-icon,
+    .auth-password-toggle,
+    .password-strength-bars span,
+    .auth-submit > .svg-icon {
+        transition: none;
+    }
+
+    .auth-password-toggle:active,
+    .auth-submit:hover > .svg-icon {
+        transform: none;
+    }
+
+}

@@ -1,0 +1,282 @@
+/* ==================================================
+   FileEco Analytics
+   Analytics interactions
+   ================================================== */
+
+
+/* Ожидание появления графика */
+
+.analytics-page .analytics-chart-waiting {
+    animation-play-state: paused;
+}
+
+
+/* Корректное отображение кольцевой диаграммы */
+
+.analytics-page .analytics-donut-value {
+    stroke-linecap: butt;
+}
+
+
+/* Числовые значения */
+
+.analytics-page .numeric-cell {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+
+/* Названия файлов */
+
+.analytics-page .row-file-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.analytics-page .row-file-name > .svg-icon {
+    flex-shrink: 0;
+    color: var(--info);
+}
+
+.analytics-page .row-file-name > span {
+    overflow-wrap: anywhere;
+}
+
+
+/* Иконки действий */
+
+.analytics-page .icon-btn-bordered {
+    border: 1px solid var(--border);
+}
+
+.analytics-page .icon-btn-bordered:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+}
+
+.analytics-page .icon-btn-bordered:active {
+    transform: scale(0.9);
+}
+
+
+/* Карточки отчётов */
+
+.analytics-page .object-details strong {
+    overflow-wrap: anywhere;
+}
+
+.analytics-page .object-details .action-group {
+    flex-wrap: wrap;
+}
+
+
+/* Подсказки графиков */
+
+.analytics-page .analytics-bar,
+.analytics-page .analytics-stacked-bar > div {
+    cursor: default;
+}
+
+
+/* Цвет числовых результатов */
+
+.analytics-page .text-success {
+    color: var(--success);
+}
+
+
+/* Компактные таблицы */
+
+.analytics-page .inventory-table-wrapper {
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--border-strong)
+        transparent;
+}
+
+.analytics-page .inventory-table th:last-child,
+.analytics-page .inventory-table td:last-child {
+    white-space: nowrap;
+}
+
+
+/* ==================================================
+   Формы запуска аналитики
+   ================================================== */
+
+.analytics-page .analytics-run-form {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+
+    column-gap: 16px;
+    row-gap: 8px;
+
+    align-items: center;
+}
+
+
+/* Контейнер поля ввода */
+
+.analytics-page .analytics-run-form > .form-group,
+.analytics-page .analytics-run-form > .filter-field {
+    display: grid;
+
+    grid-column: 1;
+    grid-row: 1 / 4;
+
+    grid-template-rows: subgrid;
+
+    min-width: 0;
+
+    margin: 0;
+    padding: 0;
+}
+
+
+/* Название поля */
+
+.analytics-page .analytics-run-form .form-label-row,
+.analytics-page .analytics-run-form .filter-field > label {
+    grid-row: 1;
+
+    margin: 0;
+}
+
+
+/* Расположение поля ввода */
+
+.analytics-page .analytics-run-form .modern-field-wrapper,
+.analytics-page .analytics-run-form .filter-field > .form-control {
+    grid-row: 2;
+
+    margin: 0;
+}
+
+
+/* Единая высота полей ввода */
+
+.analytics-page .analytics-run-form .form-control {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+
+    box-sizing: border-box;
+}
+
+
+/* Подсказки и сообщения об ошибках */
+
+.analytics-page .analytics-run-form .form-help,
+.analytics-page .analytics-run-form .field-errors {
+    margin: 0;
+}
+
+
+/* Кнопки запуска и обновления */
+
+.analytics-page .analytics-run-form > .btn {
+    display: inline-flex;
+
+    grid-column: 2;
+    grid-row: 2;
+
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    height: 44px;
+    min-height: 44px;
+
+    margin: 0;
+    padding: 0 18px;
+
+    box-sizing: border-box;
+
+    white-space: nowrap;
+}
+
+
+/* Иконки внутри кнопок */
+
+.analytics-page .analytics-run-form > .btn .svg-icon {
+    flex-shrink: 0;
+}
+
+
+/* ==================================================
+   Адаптивность форм
+   ================================================== */
+
+@media (max-width: 768px) {
+
+    .analytics-page .analytics-run-form {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+
+        gap: 14px;
+    }
+
+    .analytics-page .analytics-run-form > .form-group,
+    .analytics-page .analytics-run-form > .filter-field {
+        display: flex;
+        flex-direction: column;
+
+        grid-column: 1;
+        grid-row: 1;
+
+        gap: 8px;
+
+        width: 100%;
+        min-width: 0;
+    }
+
+    .analytics-page .analytics-run-form > .btn {
+        grid-column: 1;
+        grid-row: 2;
+
+        width: 100%;
+
+        justify-content: center;
+    }
+
+}
+
+
+/* Адаптивность графиков */
+
+@media (max-width: 640px) {
+
+    .analytics-page .analytics-chart-row {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .analytics-page .analytics-chart-row strong {
+        font-size: 13px;
+    }
+
+    .analytics-page .analytics-chart-block {
+        padding: 16px;
+    }
+
+}
+
+
+/* ==================================================
+   Доступность
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .analytics-page .analytics-chart-waiting {
+        animation: none !important;
+    }
+
+}

@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
+{% from "components/icons.html" import icon %}
 {% from "components/form_fields.html" import render_field %}
+{% from "components/object_fields.html"
+   import render_object_fields, section_heading %}
 
 {% block title %}
 Добавление объекта — FileEco Analytics
@@ -8,15 +11,16 @@
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="inventory-page animate-fade-up">
 
-    <div class="breadcrumbs">
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
 
         <a href="{{ url_for('inventory.index') }}">
             Инвентаризация
         </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
         <a href="{{ url_for(
             'inventory.source',
@@ -25,130 +29,144 @@
             {{ source.name }}
         </a>
 
-        <span>/</span>
-        <span>Добавление объекта</span>
+        {{ icon("chevron-right", 14) }}
 
-    </div>
-
-    <section class="inventory-card source-form-card">
-
-        <span class="section-label">
-            Управление объектами
+        <span aria-current="page">
+            Добавление объекта
         </span>
 
-        <h1>Добавление объекта</h1>
+    </nav>
 
-        <p class="muted-text">
-            Заполните метаданные нового объекта
-            файловой системы.
-        </p>
 
-        <div class="inventory-info">
+    <section class="inventory-card source-form-card modern-form-card">
 
-            <strong>Источник данных</strong>
+        <header class="modern-form-header">
 
-            <p>{{ source.name }}</p>
+            <div class="form-hero-icon">
 
-            <p>
+                {{ icon("plus", 28) }}
+
+            </div>
+
+            <div>
+
+                <span class="section-label">
+                    Управление объектами
+                </span>
+
+                <h1>Добавление объекта</h1>
+
+                <p class="muted-text">
+                    Создание новой записи в каталоге
+                    метаданных.
+                </p>
+
+            </div>
+
+        </header>
+
+
+        <div class="form-context-card">
+
+            <div class="form-context-icon">
+
+                {{ icon("folder", 23) }}
+
+            </div>
+
+            <div class="form-context-content">
+
+                <small>Источник данных</small>
+
+                <strong>{{ source.name }}</strong>
+
                 <code>
                     data_sources/{{ source.relative_path }}
                 </code>
-            </p>
+
+            </div>
 
         </div>
 
-        <div class="inventory-info">
 
-            <strong>Ручная регистрация объекта</strong>
+        <div class="form-notice form-notice-warning">
 
-            <p>
-                Создаётся запись в базе данных.
-                Физический файл или каталог на диске
-                не создаётся.
-            </p>
+            {{ icon("info", 21) }}
 
-            <p>
-                Запись будет считаться неподтверждённой,
-                пока объект не будет обнаружен
-                при инвентаризации.
-            </p>
+            <div>
+
+                <strong>Ручная регистрация объекта</strong>
+
+                <p>
+                    Создаётся запись в базе данных.
+                    Физический файл или каталог на диске
+                    не создаётся.
+                </p>
+
+                <p>
+                    Запись будет считаться неподтверждённой,
+                    пока объект не будет обнаружен
+                    при инвентаризации.
+                </p>
+
+            </div>
 
         </div>
+
 
         <form method="POST">
 
             {{ form.hidden_tag() }}
 
-            {{ render_field(
-                form.relative_path,
-                placeholder="documents/report.txt",
-                help_text="Путь относительно выбранного источника."
-            ) }}
+            {{ render_object_fields(form) }}
 
-            <div class="object-form-grid">
 
-                {{ render_field(form.object_type) }}
+            <section class="modern-form-section">
 
-                {{ render_field(
-                    form.size_bytes,
-                    placeholder="0",
-                    help_text="Размер объекта в байтах."
+                {{ section_heading(
+                    "Дополнительная информация",
+                    "edit"
                 ) }}
 
-            </div>
+                {{ render_field(
+                    form.description,
+                    placeholder="Назначение и особенности объекта",
+                    help_text="Не более 2000 символов."
+                ) }}
 
-            {{ render_field(
-                form.owner_name,
-                placeholder="Имя владельца"
-            ) }}
+            </section>
 
-            <h2 class="object-form-section">
-                Временные метаданные
-            </h2>
 
-            <p class="muted-text">
-                Все даты указываются по московскому
-                времени (МСК, UTC+3).
-                Неизвестные даты можно оставить пустыми.
-            </p>
+            <div class="modern-form-footer">
 
-            <div class="object-form-grid">
+                <span class="form-required-note">
+                    * Обязательные поля
+                </span>
 
-                {{ render_field(form.created_at) }}
+                <div class="modern-form-actions">
 
-                {{ render_field(form.modified_at) }}
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id
+                       ) }}">
 
-                {{ render_field(form.accessed_at) }}
+                        Отмена
 
-            </div>
+                    </a>
 
-            <h2 class="object-form-section">
-                Дополнительные метаданные
-            </h2>
+                    <button type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-primary">
 
-            {{ render_field(
-                form.checksum,
-                placeholder="64 шестнадцатеричных символа",
-                help_text="Необязательное поле. Для каталогов контрольная сумма не используется."
-            ) }}
+                        {{ icon("save", 18) }}
 
-            {{ render_field(
-                form.description,
-                placeholder="Назначение и особенности объекта",
-                help_text="Не более 2000 символов."
-            ) }}
+                        {{ form.submit.label.text }}
 
-            <div class="inventory-actions">
+                    </button>
 
-                {{ form.submit(class="btn btn-primary") }}
-
-                <a class="btn btn-secondary"
-                   href="{{ url_for(
-                       'inventory.source',
-                       source_id=source.id
-                   ) }}">
-                    Отмена
-                </a>
+                </div>
 
             </div>
 

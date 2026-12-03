@@ -1,0 +1,250 @@
+{% from "components/icons.html" import icon %}
+
+{% macro nav_item(endpoint, label, icon_name, blueprints) %}
+
+    {% set active = request.blueprint in blueprints %}
+
+    <a href="{{ url_for(endpoint) }}"
+       class="sidebar-link{% if active %} is-active{% endif %}"
+       aria-label="{{ label }}"
+       title="{{ label }}"
+       {% if active %}aria-current="true"{% endif %}>
+
+        <span class="sidebar-link-icon">
+            {{ icon(icon_name, 20) }}
+        </span>
+
+        <span class="sidebar-link-text">
+            {{ label }}
+        </span>
+
+        {% if active %}
+            <span class="sidebar-active-indicator"></span>
+        {% endif %}
+
+    </a>
+
+{% endmacro %}
+
+
+{% macro disabled_nav_item(label, icon_name) %}
+
+    <span class="sidebar-link is-disabled"
+          aria-disabled="true"
+          title="{{ label }} — в разработке">
+
+        <span class="sidebar-link-icon">
+            {{ icon(icon_name, 20) }}
+        </span>
+
+        <span class="sidebar-link-text">
+            {{ label }}
+        </span>
+
+        <span class="sidebar-coming-soon">
+            Скоро
+        </span>
+
+    </span>
+
+{% endmacro %}
+
+
+<aside class="app-sidebar"
+       id="app-sidebar"
+       aria-label="Боковая панель">
+
+    <div class="sidebar-header">
+
+        <a href="{{ url_for('main.index') }}"
+           class="sidebar-brand"
+           aria-label="FileEco Analytics — главная"
+           title="FileEco Analytics">
+
+            <span class="brand-mark">
+                {{ icon("leaf", 25) }}
+            </span>
+
+            <span class="brand-content">
+
+                <span class="brand-name">
+                    FileEco
+                </span>
+
+                <span class="brand-description">
+                    Analytics
+                </span>
+
+            </span>
+
+        </a>
+
+        <button type="button"
+                class="icon-btn sidebar-mobile-close"
+                data-sidebar-close
+                aria-label="Закрыть меню">
+
+            {{ icon("close", 20) }}
+
+        </button>
+
+    </div>
+
+
+    <div class="sidebar-scroll">
+
+        <nav class="sidebar-nav"
+             aria-label="Главное меню">
+
+            <div class="sidebar-group">
+
+                <span class="sidebar-group-label">
+                    Рабочее пространство
+                </span>
+
+                {{ nav_item(
+                    "main.index",
+                    "Главная",
+                    "dashboard",
+                    ("main",)
+                ) }}
+
+                {{ nav_item(
+                    "inventory.index",
+                    "Инвентаризация",
+                    "folder-tree",
+                    ("inventory", "objects")
+                ) }}
+
+                {{ nav_item(
+                    "analytics.index",
+                    "Аналитика",
+                    "analytics",
+                    ("analytics",)
+                ) }}
+
+            </div>
+
+
+            <div class="sidebar-group">
+
+                <span class="sidebar-group-label">
+                    Исследования
+                </span>
+
+                {{ disabled_nav_item(
+                    "Эксперименты",
+                    "experiment"
+                ) }}
+
+                {{ disabled_nav_item(
+                    "Экология данных",
+                    "leaf"
+                ) }}
+
+            </div>
+
+
+            <div class="sidebar-group">
+
+                <span class="sidebar-group-label">
+                    Управление
+                </span>
+
+                {{ disabled_nav_item(
+                    "Жизненный цикл",
+                    "layers"
+                ) }}
+
+                {{ disabled_nav_item(
+                    "Резервные копии",
+                    "database"
+                ) }}
+
+                {% if current_user.has_role("admin") %}
+
+                    {{ disabled_nav_item(
+                        "Пользователи",
+                        "user"
+                    ) }}
+
+                {% endif %}
+
+                {{ disabled_nav_item(
+                    "О программе",
+                    "info"
+                ) }}
+
+            </div>
+
+        </nav>
+
+    </div>
+
+
+    <div class="sidebar-bottom">
+
+        <div class="sidebar-system-status">
+
+            <span class="system-status-dot"></span>
+
+            <span class="sidebar-system-text">
+                Система активна
+            </span>
+
+        </div>
+
+
+        <div class="sidebar-profile">
+
+            <div class="profile-avatar"
+                 aria-hidden="true">
+
+                {{ (
+                    current_user.full_name
+                    or current_user.username
+                )[:1]|upper }}
+
+            </div>
+
+            <div class="profile-details">
+
+                <span class="profile-name"
+                      title="{{ current_user.full_name }}">
+
+                    {{ current_user.full_name }}
+
+                </span>
+
+                <span class="profile-role">
+
+                    {{ current_user.role.title }}
+
+                </span>
+
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('auth.logout') }}"
+                  class="sidebar-logout-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="icon-btn icon-btn-danger"
+                        aria-label="Выйти из аккаунта"
+                        title="Выйти из аккаунта">
+
+                    {{ icon("logout", 19) }}
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</aside>

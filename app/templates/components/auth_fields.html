@@ -1,0 +1,151 @@
+{% from "components/icons.html" import icon %}
+
+
+{% macro auth_field(
+    field,
+    icon_name,
+    placeholder="",
+    autocomplete="",
+    password=False,
+    help_text="",
+    strength=False
+) %}
+
+    {% set input_class =
+        "auth-input is-invalid"
+        if field.errors
+        else "auth-input"
+    %}
+
+    {% set described_by =
+        (field.id ~ "-help" if help_text else "")
+        ~ (" " ~ field.id ~ "-errors" if field.errors else "")
+    %}
+
+
+    <div class="auth-field-group">
+
+        {{ field.label(class_="auth-field-label") }}
+
+
+        <div class="auth-input-wrapper{% if field.errors %} has-error{% endif %}">
+
+            <span class="auth-input-icon"
+                  aria-hidden="true">
+
+                {{ icon(icon_name, 19) }}
+
+            </span>
+
+
+            {{ field(
+                class_=input_class,
+                placeholder=placeholder,
+                autocomplete=autocomplete,
+                aria_invalid="true" if field.errors else "false",
+                aria_describedby=described_by|trim,
+                spellcheck="false"
+            ) }}
+
+
+            {% if password %}
+
+                <button type="button"
+                        class="auth-password-toggle"
+                        data-password-toggle="{{ field.id }}"
+                        aria-controls="{{ field.id }}"
+                        aria-pressed="false"
+                        aria-label="Показать пароль"
+                        title="Показать пароль">
+
+                    <span class="password-icon-show">
+
+                        {{ icon("eye", 19) }}
+
+                    </span>
+
+                    <span class="password-icon-hide">
+
+                        {{ icon("eye-off", 19) }}
+
+                    </span>
+
+                </button>
+
+            {% endif %}
+
+        </div>
+
+
+        {% if strength %}
+
+            <div class="password-strength"
+                 data-password-strength="{{ field.id }}">
+
+                <div class="password-strength-bars"
+                     aria-hidden="true">
+
+                    <span></span>
+
+                    <span></span>
+
+                    <span></span>
+
+                    <span></span>
+
+                </div>
+
+                <div class="password-strength-caption">
+
+                    <span>Надёжность пароля</span>
+
+                    <strong data-strength-label
+                            aria-live="polite">
+
+                        Не введён
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+
+        {% if help_text %}
+
+            <p class="auth-field-help"
+               id="{{ field.id }}-help">
+
+                {{ help_text }}
+
+            </p>
+
+        {% endif %}
+
+
+        {% if field.errors %}
+
+            <ul class="auth-field-errors"
+                id="{{ field.id }}-errors">
+
+                {% for error in field.errors %}
+
+                    <li>
+
+                        {{ icon("warning", 14) }}
+
+                        <span>{{ error }}</span>
+
+                    </li>
+
+                {% endfor %}
+
+            </ul>
+
+        {% endif %}
+
+    </div>
+
+{% endmacro %}

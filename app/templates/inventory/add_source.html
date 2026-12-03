@@ -1,8 +1,7 @@
-
 {% extends "base.html" %}
 
-{% from "components/form_fields.html"
-   import render_field %}
+{% from "components/icons.html" import icon %}
+{% from "components/form_fields.html" import render_field %}
 
 {% block title %}
 Подключение источника — FileEco Analytics
@@ -10,45 +9,76 @@
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="inventory-page animate-fade-up">
 
-    <div class="breadcrumbs">
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
+
         <a href="{{ url_for('inventory.index') }}">
             Инвентаризация
         </a>
-        <span>/</span>
-        <span>Подключение источника</span>
-    </div>
 
-    <div class="inventory-card source-form-card">
+        {{ icon("chevron-right", 14) }}
 
-        <span class="section-label">
-            Новый источник
+        <span aria-current="page">
+            Подключение источника
         </span>
 
-        <h1>Подключение каталога</h1>
+    </nav>
 
-        <p class="muted-text">
-            Укажите каталог, метаданные которого
-            необходимо собрать и сохранить в системе.
-        </p>
 
-        <div class="inventory-info">
+    <section class="inventory-card source-form-card modern-form-card">
 
-            <strong>Разрешённая директория</strong>
+        <header class="modern-form-header">
 
-            <p>
-                Источники должны находиться внутри
-                папки data_sources проекта.
-            </p>
+            <div class="form-hero-icon">
 
-            <p>
-                Например, для каталога
-                <code>data_sources/demo</code>
-                укажите путь <code>demo</code>.
-            </p>
+                {{ icon("folder-tree", 28) }}
+
+            </div>
+
+            <div>
+
+                <span class="section-label">
+                    Новый источник
+                </span>
+
+                <h1>Подключение каталога</h1>
+
+                <p class="muted-text">
+                    Добавьте источник для сбора и анализа
+                    метаданных файловой системы.
+                </p>
+
+            </div>
+
+        </header>
+
+
+        <div class="form-notice">
+
+            {{ icon("info", 21) }}
+
+            <div>
+
+                <strong>Разрешённая директория</strong>
+
+                <p>
+                    Источники должны находиться внутри
+                    папки <code>data_sources</code> проекта.
+                </p>
+
+                <p>
+                    Для каталога
+                    <code>data_sources/demo</code>
+                    укажите относительный путь
+                    <code>demo</code>.
+                </p>
+
+            </div>
 
         </div>
+
 
         <form method="POST"
               action="{{ url_for('inventory.add_source') }}"
@@ -56,36 +86,62 @@
 
             {{ form.hidden_tag() }}
 
-            {{ render_field(
-                form.name,
-                placeholder="Демонстрационный источник"
-            ) }}
+            <section class="modern-form-section">
 
-            {{ render_field(
-                form.relative_path,
-                placeholder="demo",
-                help_text="Относительный путь внутри data_sources."
-            ) }}
+                {{ render_field(
+                    form.name,
+                    placeholder="Демонстрационный источник",
+                    icon_name="folder"
+                ) }}
 
-            {{ render_field(
-                form.description,
-                placeholder="Краткое описание источника"
-            ) }}
+                {{ render_field(
+                    form.relative_path,
+                    placeholder="demo",
+                    help_text="Относительный путь внутри data_sources.",
+                    icon_name="folder-tree"
+                ) }}
 
-            <div class="inventory-actions">
+                {{ render_field(
+                    form.description,
+                    placeholder="Назначение и содержимое источника"
+                ) }}
 
-                {{ form.submit(class="btn btn-primary") }}
+            </section>
 
-                <a href="{{ url_for('inventory.index') }}"
-                   class="btn btn-secondary">
-                    Отмена
-                </a>
+
+            <div class="modern-form-footer">
+
+                <span class="form-required-note">
+                    * Обязательные поля
+                </span>
+
+                <div class="modern-form-actions">
+
+                    <a href="{{ url_for('inventory.index') }}"
+                       class="btn btn-secondary">
+
+                        Отмена
+
+                    </a>
+
+                    <button type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-primary">
+
+                        {{ icon("plus", 18) }}
+
+                        {{ form.submit.label.text }}
+
+                    </button>
+
+                </div>
 
             </div>
 
         </form>
 
-    </div>
+    </section>
 
 </section>
 

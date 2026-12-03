@@ -1,136 +1,603 @@
 {% extends "base.html" %}
 
+{% from "components/icons.html" import icon %}
+
+
 {% block title %}
-Главная — FileEco Analytics
+    Главная — FileEco Analytics
 {% endblock %}
+
+
+{% block extra_css %}
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/dashboard.css'
+          ) }}">
+
+{% endblock %}
+
+
+{% macro module_card(
+    title,
+    description,
+    icon_name,
+    color,
+    features,
+    endpoint=None
+) %}
+
+    {% if endpoint %}
+
+        <a href="{{ url_for(endpoint) }}"
+           class="dashboard-module dashboard-module-{{ color }}"
+           aria-label="Открыть модуль {{ title }}">
+
+    {% else %}
+
+        <article class="dashboard-module dashboard-module-{{ color }} dashboard-module-disabled">
+
+    {% endif %}
+
+
+        <div class="dashboard-module-header">
+
+            <div class="dashboard-module-icon">
+
+                {{ icon(icon_name, 26) }}
+
+            </div>
+
+            <div class="dashboard-module-arrow">
+
+                {% if endpoint %}
+
+                    {{ icon("arrow-right", 20) }}
+
+                {% else %}
+
+                    {{ icon("lock", 17) }}
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <div class="dashboard-module-content">
+
+            <h3 class="dashboard-module-title">
+
+                {{ title }}
+
+            </h3>
+
+            <p class="dashboard-module-description">
+
+                {{ description }}
+
+            </p>
+
+        </div>
+
+
+        <div class="dashboard-module-features">
+
+            {% for feature in features %}
+
+                <span class="dashboard-feature">
+
+                    {{ feature }}
+
+                </span>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="dashboard-module-footer">
+
+            {% if endpoint %}
+
+                <span class="dashboard-module-status dashboard-status-available">
+
+                    <span class="status-dot"></span>
+
+                    Доступен
+
+                </span>
+
+                <span class="dashboard-module-link">
+
+                    Открыть модуль
+
+                    {{ icon("chevron-right", 15) }}
+
+                </span>
+
+            {% else %}
+
+                <span class="dashboard-module-status dashboard-status-pending">
+
+                    <span class="status-dot"></span>
+
+                    В разработке
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+    {% if endpoint %}
+
+        </a>
+
+    {% else %}
+
+        </article>
+
+    {% endif %}
+
+{% endmacro %}
+
+
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="dashboard-page"
+         aria-label="Главная страница">
 
-    <div class="inventory-card dashboard-welcome">
 
-        <span class="status-active">
-            Система успешно запущена
-        </span>
+    <!-- Заголовок страницы -->
 
-        <h1>FileEco Analytics</h1>
-
-        <p class="dashboard-subtitle">
-            Система оценки влияния количества объектов
-            файловой системы на скорость операций с данными
-        </p>
-
-        <h2>
-            Добро пожаловать, {{ current_user.full_name }}!
-        </h2>
-
-        <p class="muted-text">
-            Вы успешно авторизованы в системе.
-        </p>
-
-        <span class="role-badge">
-            {{ current_user.role.title }}
-        </span>
-
-    </div>
-
-    <div class="page-heading">
+    <div class="dashboard-heading animate-fade-up">
 
         <div>
-            <span class="section-label">
+
+            <span class="eyebrow">
+
                 Рабочее пространство
+
             </span>
 
-            <h2>Модули системы</h2>
+            <h1>Обзор системы</h1>
+
+            <p class="dashboard-heading-description">
+
+                Управление данными и исследование
+                производительности файловой системы.
+
+            </p>
+
+        </div>
+
+        <div class="dashboard-date">
+
+            {{ icon("clock", 18) }}
+
+            <div>
+
+                <span class="dashboard-date-label">
+
+                    Московское время
+
+                </span>
+
+                <time id="dashboard-clock"
+                      class="dashboard-clock">
+
+                    —:—:—
+
+                </time>
+
+                <span id="dashboard-date"
+                      class="dashboard-current-date">
+
+                </span>
+
+            </div>
+
         </div>
 
     </div>
 
-    <div class="dashboard-module-grid">
 
-        <article class="inventory-card module-card">
 
-            <div class="module-icon">📁</div>
+    <!-- Приветственный блок -->
 
-            <h2>Инвентаризация</h2>
+    <section class="dashboard-hero animate-fade-up">
 
-            <p class="muted-text">
-                Подключение источников, сканирование
-                файловой системы, сбор и анализ метаданных.
-            </p>
+        <div class="dashboard-hero-content">
 
-            <span class="status-active">
-                Доступен
+            <div class="dashboard-hero-status">
+
+                <span class="status-dot"></span>
+
+                Система успешно запущена
+
+            </div>
+
+
+            <span class="dashboard-hero-brand">
+
+                FileEco Analytics
+
             </span>
 
-            <a href="{{ url_for('inventory.index') }}"
-               class="btn btn-primary">
-                Открыть модуль
-            </a>
+
+            <h2 class="dashboard-hero-title">
+
+                Добро пожаловать,
+                {{ current_user.full_name }}!
+
+            </h2>
+
+
+            <p class="dashboard-hero-description">
+
+                Система оценки влияния количества
+                объектов файловой системы на скорость
+                операций с данными.
+
+            </p>
+
+
+            <div class="dashboard-hero-role">
+
+                {{ icon("shield", 16) }}
+
+                {{ current_user.role.title }}
+
+            </div>
+
+
+            <div class="dashboard-hero-actions">
+
+                <a href="{{ url_for('inventory.index') }}"
+                   class="btn btn-primary">
+
+                    {{ icon("folder-tree", 18) }}
+
+                    Инвентаризация
+
+                    {{ icon("arrow-right", 17) }}
+
+                </a>
+
+                <a href="{{ url_for('analytics.index') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("analytics", 18) }}
+
+                    Аналитика
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <!-- Декоративная SVG-композиция -->
+
+        <div class="dashboard-hero-visual"
+             aria-hidden="true">
+
+            <div class="hero-orbit hero-orbit-outer"></div>
+
+            <div class="hero-orbit hero-orbit-middle"></div>
+
+            <div class="hero-orbit hero-orbit-inner"></div>
+
+
+            <div class="hero-center-icon">
+
+                {{ icon("leaf", 72) }}
+
+            </div>
+
+
+            <div class="hero-satellite hero-satellite-files">
+
+                {{ icon("folder-tree", 27) }}
+
+            </div>
+
+            <div class="hero-satellite hero-satellite-analytics">
+
+                {{ icon("analytics", 27) }}
+
+            </div>
+
+            <div class="hero-satellite hero-satellite-database">
+
+                {{ icon("database", 25) }}
+
+            </div>
+
+            <div class="hero-satellite hero-satellite-experiment">
+
+                {{ icon("experiment", 25) }}
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- Сводка по основным модулям -->
+
+    <section class="dashboard-summary stagger"
+             aria-label="Сводка по основным модулям">
+
+
+        <article class="dashboard-summary-card">
+
+            <div class="dashboard-summary-icon summary-icon-blue">
+
+                {{ icon("layers", 22) }}
+
+            </div>
+
+            <div class="dashboard-summary-content">
+
+                <span class="dashboard-summary-label">
+
+                    Основные модули
+
+                </span>
+
+                <strong class="dashboard-summary-value">
+
+                    04
+
+                </strong>
+
+            </div>
 
         </article>
 
-        <article class="inventory-card module-card">
 
-            <div class="module-icon">⏱️</div>
+        <article class="dashboard-summary-card">
 
-            <h2>Эксперименты</h2>
+            <div class="dashboard-summary-icon summary-icon-green">
 
-            <p class="muted-text">
-                Измерение скорости файловых операций
-                при различном количестве объектов.
-            </p>
+                {{ icon("success", 22) }}
 
-            <span class="status-inactive">
-                В разработке
-            </span>
+            </div>
 
-        </article>
+            <div class="dashboard-summary-content">
 
-        <article class="inventory-card module-card">
+                <span class="dashboard-summary-label">
 
-            <div class="module-icon">📊</div>
+                    Доступно
 
-            <h2>Аналитика</h2>
+                </span>
 
-            <p class="muted-text">
-                Обнаружение дубликатов, версий файлов
-                и тёмных данных. Оценка избыточности
-                и формирование рекомендаций.
-            </p>
+                <strong class="dashboard-summary-value">
 
-            <span class="status-active">
-                Доступен
-            </span>
+                    02
 
-            <a href="{{ url_for('analytics.index') }}"
-               class="btn btn-primary">
-                Открыть модуль
-            </a>
+                </strong>
+
+            </div>
 
         </article>
 
-        <article class="inventory-card module-card">
 
-            <div class="module-icon">🌱</div>
+        <article class="dashboard-summary-card">
 
-            <h2>Экология данных</h2>
+            <div class="dashboard-summary-icon summary-icon-purple">
 
-            <p class="muted-text">
-                Оценка энергопотребления,
-                экологических и экономических
-                показателей хранения данных.
-            </p>
+                {{ icon("clock", 22) }}
 
-            <span class="status-inactive">
-                В разработке
-            </span>
+            </div>
+
+            <div class="dashboard-summary-content">
+
+                <span class="dashboard-summary-label">
+
+                    В разработке
+
+                </span>
+
+                <strong class="dashboard-summary-value">
+
+                    02
+
+                </strong>
+
+            </div>
 
         </article>
 
-    </div>
+    </section>
+
+
+
+    <!-- Модули приложения -->
+
+    <section class="dashboard-modules">
+
+        <div class="dashboard-section-heading">
+
+            <div>
+
+                <h2>Модули системы</h2>
+
+                <p>
+
+                    Выберите направление работы
+
+                </p>
+
+            </div>
+
+            <span class="dashboard-section-count">
+
+                4 модуля
+
+            </span>
+
+        </div>
+
+
+        <div class="dashboard-modules-grid stagger">
+
+
+            {{ module_card(
+                title="Инвентаризация",
+                description="Управление источниками данных,
+                сканирование файловой системы и работа
+                с метаданными объектов.",
+                icon_name="folder-tree",
+                color="green",
+                features=[
+                    "Источники",
+                    "Метаданные",
+                    "Поиск"
+                ],
+                endpoint="inventory.index"
+            ) }}
+
+
+            {{ module_card(
+                title="Аналитика",
+                description="Выявление полных дубликатов,
+                версий файлов и тёмных данных.
+                Формирование рекомендаций по оптимизации.",
+                icon_name="analytics",
+                color="blue",
+                features=[
+                    "Дубликаты",
+                    "Версии",
+                    "Тёмные данные"
+                ],
+                endpoint="analytics.index"
+            ) }}
+
+
+            {{ module_card(
+                title="Эксперименты",
+                description="Исследование зависимости
+                скорости файловых операций от количества
+                объектов файловой системы.",
+                icon_name="experiment",
+                color="purple",
+                features=[
+                    "Измерения",
+                    "Производительность",
+                    "Сравнение"
+                ]
+            ) }}
+
+
+            {{ module_card(
+                title="Экология данных",
+                description="Оценка энергетической,
+                экологической и экономической
+                эффективности хранения данных.",
+                icon_name="leaf",
+                color="amber",
+                features=[
+                    "Энергия",
+                    "Экология",
+                    "Экономика"
+                ]
+            ) }}
+
+
+        </div>
+
+    </section>
+
+
+
+    <!-- Дополнительная информация -->
+
+    <section class="dashboard-information stagger"
+             aria-label="Информация о системе">
+
+
+        <article class="dashboard-info-card">
+
+            <div class="dashboard-info-icon">
+
+                {{ icon("shield", 24) }}
+
+            </div>
+
+            <div class="dashboard-info-content">
+
+                <h3>
+
+                    Безопасное рабочее пространство
+
+                </h3>
+
+                <p>
+
+                    Авторизация, ролевое разграничение
+                    доступа и журналирование операций
+                    с объектами данных.
+
+                </p>
+
+            </div>
+
+        </article>
+
+
+        <article class="dashboard-info-card">
+
+            <div class="dashboard-info-icon dashboard-info-icon-blue">
+
+                {{ icon("database", 24) }}
+
+            </div>
+
+            <div class="dashboard-info-content">
+
+                <h3>
+
+                    Гибридное хранение данных
+
+                </h3>
+
+                <p>
+
+                    SQLite для структурированных данных
+                    и MongoDB для результатов аналитики
+                    и истории инвентаризации.
+
+                </p>
+
+            </div>
+
+        </article>
+
+    </section>
+
 
 </section>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+
+    <script defer
+            src="{{ url_for(
+                'static',
+                filename='js/dashboard.js'
+            ) }}"></script>
 
 {% endblock %}

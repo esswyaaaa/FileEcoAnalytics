@@ -1,6 +1,7 @@
+{% from "components/icons.html" import icon %}
 
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 
 <head>
 
@@ -11,148 +12,414 @@
         content="width=device-width, initial-scale=1.0"
     >
 
+    <meta name="color-scheme" content="dark light">
+
+    <meta name="robots" content="noindex, nofollow">
+
     <title>
         Ошибка {{ error_code }} — FileEco Analytics
     </title>
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
+    <script src="{{ url_for(
+        'static',
+        filename='js/theme.js'
+    ) }}"></script>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/tokens.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/components.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/animations.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/errors.css') }}">
 
 </head>
 
-<body>
 
-    <header class="site-header">
+{% set error_icons = {
+    400: "warning",
+    403: "shield",
+    404: "folder",
+    405: "lock",
+    413: "file",
+    500: "error",
+    503: "database"
+} %}
 
-        <div class="container header-inner">
+{% set error_colors = {
+    400: "warning",
+    403: "danger",
+    404: "accent",
+    405: "warning",
+    413: "warning",
+    500: "danger",
+    503: "warning"
+} %}
 
-            <a
-                class="brand"
-                href="{{ url_for('main.index') }}"
-            >
 
-                <span class="brand-icon" aria-hidden="true">
+<body class="error-page error-tone-{{ error_colors.get(
+    error_code, 'warning'
+) }}">
 
-                    <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M20 4C10 4 4 9 4 16"></path>
-                        <path d="M4 16C4 21 20 21 20 4"></path>
-                        <path d="M3 21L14 10"></path>
-                    </svg>
+    <a class="skip-link" href="#error-main">
+        Перейти к содержимому
+    </a>
+
+
+    <!-- Верхняя панель -->
+
+    <header class="error-header">
+
+        <div class="error-header-inner">
+
+            <a class="error-brand"
+               href="{{ url_for('main.index') }}">
+
+                <span class="error-brand-icon">
+
+                    {{ icon("leaf", 25) }}
 
                 </span>
 
-                <span class="brand-name">
-                    FileEco Analytics
+                <span class="error-brand-text">
+
+                    <strong>FileEco Analytics</strong>
+
+                    <small>Filesystem Intelligence</small>
+
                 </span>
 
             </a>
+
+
+            <div class="error-header-actions">
+
+                <button
+                    type="button"
+                    class="icon-btn error-theme-toggle"
+                    data-theme-toggle
+                    aria-label="Переключить цветовую тему"
+                    title="Переключить цветовую тему">
+
+                    <span class="error-theme-dark">
+
+                        {{ icon("sun", 20) }}
+
+                    </span>
+
+                    <span class="error-theme-light">
+
+                        {{ icon("moon", 20) }}
+
+                    </span>
+
+                </button>
+
+            </div>
 
         </div>
 
     </header>
 
-    <main class="site-main">
 
-        <div class="container">
+    <!-- Основное содержимое -->
 
-            <section class="error-section">
+    <main class="error-main"
+          id="error-main"
+          tabindex="-1">
 
-                <div class="error-card">
+        <div class="error-background-grid"
+             aria-hidden="true">
+        </div>
 
-                    <div class="error-icon" aria-hidden="true">
+        <div class="error-background-glow"
+             aria-hidden="true">
+        </div>
 
-                        <svg
-                            width="36"
-                            height="36"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="M12 8v4"></path>
-                            <path d="M12 16h.01"></path>
-                        </svg>
 
-                    </div>
+        <section class="error-content animate-fade-up"
+                 aria-labelledby="error-title">
 
-                    <div class="error-code">
-                        {{ error_code }}
-                    </div>
 
-                    <h1 class="error-title">
-                        {{ error_title }}
-                    </h1>
+            <!-- SVG-иллюстрация -->
 
-                    <p class="error-message">
-                        {{ error_message }}
-                    </p>
+            <div class="error-illustration"
+                 aria-hidden="true">
 
-                    <div class="error-recommendation">
+                <svg
+                    class="error-orbit-svg"
+                    viewBox="0 0 320 220"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
 
-                        <h2>Что можно сделать?</h2>
+                    <circle
+                        cx="160"
+                        cy="110"
+                        r="102"
+                        fill="currentColor"
+                        opacity=".025"
+                    />
 
-                        <p>
-                            {{ error_recommendation }}
-                        </p>
+                    <circle
+                        cx="160"
+                        cy="110"
+                        r="86"
+                        stroke="currentColor"
+                        stroke-opacity=".16"
+                        stroke-dasharray="4 8"
+                    />
 
-                    </div>
+                    <circle
+                        cx="160"
+                        cy="110"
+                        r="68"
+                        stroke="currentColor"
+                        stroke-opacity=".12"
+                    />
 
-                    <div class="error-actions">
+                    <circle
+                        cx="160"
+                        cy="110"
+                        r="48"
+                        fill="currentColor"
+                        opacity=".05"
+                    />
 
-                        <a
-                            class="btn btn-primary"
-                            href="{{ url_for('main.index') }}"
-                        >
-                            На главную
-                        </a>
+                    <g class="error-orbit-points">
 
-                        <a
-                            class="btn btn-outline"
-                            href="{{ url_for('auth.login') }}"
-                        >
-                            Страница входа
-                        </a>
+                        <circle
+                            cx="74"
+                            cy="110"
+                            r="4"
+                            fill="currentColor"
+                            opacity=".65"
+                        />
 
-                    </div>
+                        <circle
+                            cx="246"
+                            cy="110"
+                            r="3"
+                            fill="currentColor"
+                            opacity=".45"
+                        />
+
+                        <circle
+                            cx="160"
+                            cy="24"
+                            r="3"
+                            fill="currentColor"
+                            opacity=".55"
+                        />
+
+                    </g>
+
+                    <g class="error-decoration"
+                       stroke="currentColor"
+                       stroke-width="1.5"
+                       stroke-linecap="round"
+                       opacity=".4">
+
+                        <path d="M56 46v14M49 53h14"/>
+
+                        <path d="M265 45v10M260 50h10"/>
+
+                        <path d="M267 166v14M260 173h14"/>
+
+                        <path d="M52 167v8M48 171h8"/>
+
+                    </g>
+
+                    <circle
+                        cx="93"
+                        cy="28"
+                        r="2"
+                        fill="currentColor"
+                        opacity=".5"
+                    />
+
+                    <circle
+                        cx="229"
+                        cy="191"
+                        r="3"
+                        fill="currentColor"
+                        opacity=".35"
+                    />
+
+                </svg>
+
+
+                <div class="error-symbol">
+
+                    {{ icon(
+                        error_icons.get(error_code, "warning"),
+                        58
+                    ) }}
 
                 </div>
 
-            </section>
 
-        </div>
+                <div class="error-symbol-indicator">
+
+                    {% if error_code == 404 %}
+
+                        {{ icon("search", 21) }}
+
+                    {% elif error_code == 403 %}
+
+                        {{ icon("lock", 21) }}
+
+                    {% elif error_code == 503 %}
+
+                        {{ icon("clock", 21) }}
+
+                    {% else %}
+
+                        {{ icon("warning", 21) }}
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+            <!-- Код ошибки -->
+
+            <div class="error-status-label">
+
+                <span class="error-status-dot"></span>
+
+                HTTP {{ error_code }}
+
+            </div>
+
+
+            <div class="error-display-code"
+                 aria-hidden="true">
+
+                {{ error_code }}
+
+            </div>
+
+
+            <h1 class="error-heading"
+                id="error-title">
+
+                {{ error_title }}
+
+            </h1>
+
+
+            <p class="error-description">
+
+                {{ error_message }}
+
+            </p>
+
+
+            <!-- Рекомендация пользователю -->
+
+            <div class="error-advice">
+
+                <div class="error-advice-icon">
+
+                    {{ icon("info", 21) }}
+
+                </div>
+
+                <div class="error-advice-content">
+
+                    <h2>Что можно сделать?</h2>
+
+                    <p>
+
+                        {{ error_recommendation }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Действия -->
+
+            <div class="error-action-buttons">
+
+                <a class="btn btn-primary"
+                   href="{{ url_for('main.index') }}">
+
+                    {{ icon("dashboard", 18) }}
+
+                    На главную
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for('auth.login') }}">
+
+                    {{ icon("user", 18) }}
+
+                    Страница входа
+
+                </a>
+
+            </div>
+
+
+            <div class="error-technical-note">
+
+                {{ icon("info", 14) }}
+
+                Код ошибки: HTTP {{ error_code }}
+
+            </div>
+
+        </section>
 
     </main>
 
-    <footer class="site-footer">
 
-        <div class="container footer-inner">
+    <!-- Нижняя панель -->
 
-            <p class="footer-brand">
-                FileEco Analytics
-            </p>
+    <footer class="error-footer">
 
-            <p class="footer-description">
+        <div class="error-footer-inner">
+
+            <div class="error-footer-brand">
+
+                {{ icon("leaf", 17) }}
+
+                <strong>FileEco Analytics</strong>
+
+            </div>
+
+            <p class="error-footer-description">
+
                 Система оценки влияния количества объектов
                 файловой системы на скорость операций с данными
+
             </p>
 
-            <p class="footer-meta">
-                Экология данных · Версия 0.1.0
-            </p>
+            <div class="error-footer-version">
+
+                Экология данных
+
+                <span class="error-footer-separator"></span>
+
+                v0.2.0
+
+            </div>
 
         </div>
 

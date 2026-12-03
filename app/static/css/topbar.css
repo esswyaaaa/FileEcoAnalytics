@@ -1,0 +1,505 @@
+/* ==================================================
+   FileEco Analytics
+   Topbar and responsive navigation
+   ================================================== */
+
+
+/* 1. Верхняя панель */
+
+.app-topbar {
+    display: flex;
+    position: sticky;
+
+    top: 0;
+
+    gap: 12px;
+
+    width: 100%;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+
+.topbar-left {
+    flex: 1;
+    min-width: 0;
+}
+
+
+.topbar-right {
+    flex-shrink: 0;
+}
+
+
+.topbar-menu-toggle {
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+
+    transition:
+        background var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+
+.topbar-menu-toggle:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+
+.topbar-menu-toggle:active {
+    transform: scale(.92);
+}
+
+
+.topbar-desktop-menu-icon {
+    display: inline-flex;
+}
+
+
+.topbar-mobile-menu-icon {
+    display: none;
+}
+
+
+.topbar-breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+}
+
+
+.breadcrumb-current {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+
+/* 2. Меню пользователя */
+
+.topbar-account {
+    position: relative;
+
+    flex-shrink: 0;
+}
+
+
+.account-trigger {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    min-height: 44px;
+
+    padding: 5px 8px;
+
+    color: var(--text);
+
+    background: transparent;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+
+    list-style: none;
+    cursor: pointer;
+
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+
+.account-trigger::-webkit-details-marker {
+    display: none;
+}
+
+
+.account-trigger::marker {
+    content: "";
+}
+
+
+.account-trigger:hover,
+.topbar-account[open] .account-trigger {
+    background: var(--surface-hover);
+    border-color: var(--border);
+}
+
+
+.account-trigger:active {
+    transform: scale(.97);
+}
+
+
+.account-chevron {
+    display: inline-flex;
+
+    color: var(--text-muted);
+
+    transition: transform var(--transition);
+}
+
+
+.topbar-account[open] .account-chevron {
+    transform: rotate(180deg);
+}
+
+
+/* 3. Выпадающая панель пользователя */
+
+.account-dropdown {
+    position: absolute;
+
+    top: calc(100% + 12px);
+    right: 0;
+
+    z-index: var(--z-dropdown);
+
+    width: 280px;
+    max-width: calc(100vw - 24px);
+
+    padding: 8px;
+
+    background: var(--surface-elevated);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-lg);
+
+    animation:
+        account-dropdown-enter
+        180ms
+        ease-out
+        both;
+}
+
+
+.account-dropdown-profile {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 12px;
+}
+
+
+.account-dropdown-profile .profile-avatar {
+    width: 44px;
+    height: 44px;
+
+    font-size: 18px;
+}
+
+
+.account-dropdown-details {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-width: 0;
+
+    gap: 4px;
+}
+
+
+.account-dropdown-details strong {
+    color: var(--text);
+
+    font-size: 14px;
+    font-weight: 650;
+
+    overflow-wrap: anywhere;
+}
+
+
+.account-dropdown-details span {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+
+.account-dropdown-details small {
+    color: var(--accent);
+
+    font-size: 11px;
+
+    overflow-wrap: anywhere;
+}
+
+
+.account-dropdown-divider {
+    height: 1px;
+
+    margin: 4px 0 8px;
+
+    background: var(--border);
+}
+
+
+/* 4. Кнопка выхода */
+
+.account-logout-form {
+    margin: 0;
+}
+
+
+.account-logout-button {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    width: 100%;
+    min-height: 44px;
+
+    padding: 12px;
+
+    background: transparent;
+    color: var(--danger);
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    font-size: 13px;
+    font-weight: 550;
+
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+
+.account-logout-button:hover {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+}
+
+
+.account-logout-button:active {
+    transform: scale(.97);
+}
+
+
+/* 5. Анимации */
+
+@keyframes account-dropdown-enter {
+
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+}
+
+
+/* 6. Планшеты и мобильные устройства */
+
+@media (max-width: 900px) {
+
+    .topbar-desktop-menu-icon {
+        display: none;
+    }
+
+    .topbar-mobile-menu-icon {
+        display: inline-flex;
+    }
+
+    .app-topbar {
+        min-height: 64px;
+
+        padding: 10px 16px;
+    }
+
+    .topbar-menu-toggle {
+        width: 44px;
+        height: 44px;
+
+        background: var(--surface-secondary);
+        border-color: var(--border);
+    }
+
+    .app-sidebar {
+        width: min(320px, 88vw);
+
+        height: 100vh;
+        height: 100dvh;
+
+        box-shadow: var(--shadow-lg);
+
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .sidebar-scroll {
+        overscroll-behavior: contain;
+
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sidebar-mobile-close {
+        flex-shrink: 0;
+
+        width: 44px;
+        height: 44px;
+    }
+
+    .sidebar-bottom {
+        background: var(--surface);
+    }
+
+    .sidebar-logout-form .icon-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    html:has(body.is-mobile-menu-open) {
+        overflow: hidden;
+    }
+
+}
+
+
+/* 7. Смартфоны */
+
+@media (max-width: 640px) {
+
+    .app-topbar {
+        min-height: 64px;
+
+        padding: 8px 12px;
+
+        gap: 8px;
+    }
+
+    .topbar-left {
+        gap: 10px;
+    }
+
+    .topbar-right {
+        gap: 6px;
+    }
+
+    .topbar-profile-details,
+    .topbar-timezone,
+    .topbar-divider,
+    .account-chevron {
+        display: none;
+    }
+
+    .breadcrumb-current {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .theme-trigger {
+        width: 44px;
+        height: 44px;
+    }
+
+    .account-trigger {
+        justify-content: center;
+
+        width: 44px;
+        height: 44px;
+
+        margin: 0;
+        padding: 4px;
+    }
+
+    .account-trigger .profile-avatar {
+        width: 34px;
+        height: 34px;
+    }
+
+    .account-dropdown {
+        right: 0;
+
+        width: min(280px, calc(100vw - 24px));
+    }
+
+    .theme-dropdown {
+        right: -44px;
+
+        width: min(240px, calc(100vw - 24px));
+    }
+
+    .sidebar-header {
+        min-height: 72px;
+
+        padding: 14px 16px;
+    }
+
+    .sidebar-link {
+        min-height: 46px;
+    }
+
+}
+
+
+/* 8. Очень узкие экраны */
+
+@media (max-width: 360px) {
+
+    .app-topbar {
+        padding-inline: 8px;
+    }
+
+    .topbar-left {
+        gap: 6px;
+    }
+
+    .topbar-right {
+        gap: 4px;
+    }
+
+    .breadcrumb-current {
+        font-size: 12px;
+    }
+
+}
+
+
+/* 9. Доступность */
+
+.account-trigger:focus-visible,
+.account-logout-button:focus-visible,
+.topbar-menu-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+    .account-dropdown,
+    .account-trigger,
+    .account-chevron,
+    .account-logout-button,
+    .topbar-menu-toggle {
+        animation: none !important;
+        transition: none !important;
+    }
+
+}

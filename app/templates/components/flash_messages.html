@@ -1,47 +1,119 @@
+{% from "components/icons.html" import icon %}
 
-{% with messages = get_flashed_messages(with_categories=true) %}
+{% set notification_types = {
 
-    {% if messages %}
+    "success": {
+        "title": "Успешно",
+        "icon": "success",
+        "duration": 4000
+    },
 
-        <div
-            class="flash-messages"
-            aria-live="polite"
-        >
+    "info": {
+        "title": "Информация",
+        "icon": "info",
+        "duration": 5000
+    },
 
-            {% for category, message in messages %}
+    "warning": {
+        "title": "Предупреждение",
+        "icon": "warning",
+        "duration": 7000
+    },
 
-                <div
-                    class="alert alert-{{ category }}"
-                    role="alert"
-                >
+    "error": {
+        "title": "Ошибка",
+        "icon": "error",
+        "duration": 12000
+    }
 
-                    <span
-                        class="alert-icon"
-                        aria-hidden="true"
-                    >
+} %}
 
-                        {% if category == "success" %}
-                            ✓
-                        {% elif category == "danger" %}
-                            ×
-                        {% elif category == "warning" %}
-                            !
-                        {% else %}
-                            i
-                        {% endif %}
 
-                    </span>
+{% with messages = get_flashed_messages(
+    with_categories=true
+) %}
 
-                    <span class="alert-message">
-                        {{ message }}
-                    </span>
+<div class="toast-container"
+     id="toast-container"
+     aria-label="Уведомления">
+
+    {% for category, message in messages %}
+
+        {% set normalized_category =
+            "error" if category == "danger"
+            else category
+        %}
+
+        {% if normalized_category not in notification_types %}
+
+            {% set normalized_category = "info" %}
+
+        {% endif %}
+
+        {% set notification =
+            notification_types[normalized_category]
+        %}
+
+
+        <div class="toast toast-{{ normalized_category }}"
+             data-toast
+             data-toast-duration="{{ notification.duration }}">
+
+            <div class="toast-content">
+
+                <div class="toast-icon"
+                     aria-hidden="true">
+
+                    {{ icon(
+                        notification.icon,
+                        21
+                    ) }}
 
                 </div>
 
-            {% endfor %}
+
+                <div class="toast-body"
+                     role="{% if normalized_category == 'error' %}alert{% else %}status{% endif %}">
+
+                    <div class="toast-title">
+
+                        {{ notification.title }}
+
+                    </div>
+
+                    <div class="toast-message">
+
+                        {{ message }}
+
+                    </div>
+
+                </div>
+
+
+                <button type="button"
+                        class="icon-btn toast-close"
+                        data-toast-close
+                        aria-label="Закрыть уведомление"
+                        title="Закрыть уведомление">
+
+                    {{ icon("close", 17) }}
+
+                </button>
+
+            </div>
+
+
+            <div class="toast-progress-track"
+                 aria-hidden="true">
+
+                <div class="toast-progress"></div>
+
+            </div>
 
         </div>
 
-    {% endif %}
+    {% endfor %}
+
+</div>
 
 {% endwith %}

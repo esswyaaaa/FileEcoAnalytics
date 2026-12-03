@@ -1,0 +1,614 @@
+/* ==================================================
+   FileEco Analytics
+   Modern Forms
+   ================================================== */
+
+
+/* 1. Основная карточка */
+
+.modern-form-card {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 36px);
+    border-radius: var(--radius-lg);
+}
+
+.modern-form-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.modern-form-header > div:last-child {
+    min-width: 0;
+}
+
+.modern-form-header h1 {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 4vw, 32px);
+    letter-spacing: -0.04em;
+}
+
+.modern-form-header p {
+    margin: 0;
+}
+
+.form-hero-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: 17px;
+}
+
+.form-hero-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger-border);
+}
+
+.danger-section-label {
+    color: var(--danger);
+}
+
+
+/* 2. Поля ввода */
+
+.modern-form-group {
+    margin-bottom: 20px;
+    min-width: 0;
+}
+
+.form-label-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 7px;
+}
+
+.form-label-row .form-label {
+    margin: 0;
+}
+
+.required-mark {
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.modern-field-wrapper {
+    position: relative;
+    min-width: 0;
+}
+
+.modern-field-wrapper .form-control {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 9px;
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.modern-field-wrapper .form-control:hover {
+    border-color: var(--border-strong);
+}
+
+.modern-field-wrapper .form-control:focus {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.modern-field-icon {
+    position: absolute;
+    top: 22px;
+    left: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+    transition: color var(--transition);
+}
+
+.has-field-icon .form-control {
+    padding-left: 41px;
+}
+
+.has-field-icon:focus-within .modern-field-icon {
+    color: var(--accent);
+}
+
+.modern-field-wrapper textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.has-field-error .form-control {
+    border-color: var(--danger);
+}
+
+.has-field-error .form-control:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.has-field-error .modern-field-icon {
+    color: var(--danger);
+}
+
+.modern-form-group .form-help {
+    display: block;
+    margin-top: 7px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.modern-form-group .field-errors {
+    margin-top: 8px;
+}
+
+.field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.field-error .svg-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+
+/* 3. Разделы формы */
+
+.modern-form-section {
+    min-width: 0;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.modern-form-section-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.form-section-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.modern-form-section-heading h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.modern-form-section-heading p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.modern-form-section .object-form-grid {
+    column-gap: 18px;
+    row-gap: 0;
+}
+
+
+/* 4. Контекст объекта */
+
+.form-context-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 22px 0;
+    padding: 16px;
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.form-context-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    background: var(--info-soft);
+    color: var(--info);
+    border-radius: 11px;
+}
+
+.form-context-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.form-context-content small {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.form-context-content strong {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.form-context-content code {
+    color: var(--text-secondary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+
+/* 5. Информационные сообщения */
+
+.form-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 20px 0;
+    padding: 16px;
+    background: var(--info-soft);
+    color: var(--info);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.form-notice > .svg-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.form-notice > div {
+    min-width: 0;
+}
+
+.form-notice strong {
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-notice p {
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.form-notice code {
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.form-notice-warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+.form-notice-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger-border);
+}
+
+
+/* 6. Защищённые метаданные */
+
+.readonly-metadata-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.readonly-metadata-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 15px;
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.readonly-metadata-item > span {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.readonly-metadata-item > strong {
+    max-width: 100%;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.readonly-metadata-item > .status-active {
+    color: var(--success);
+}
+
+.readonly-metadata-item > .status-inactive {
+    color: var(--text-secondary);
+}
+
+
+/* 7. Нижняя панель формы */
+
+.modern-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+}
+
+.form-required-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.modern-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.modern-form-actions .btn {
+    min-height: 42px;
+}
+
+
+/* 8. Подтверждение удаления */
+
+.delete-form-card {
+    max-width: 680px;
+}
+
+.modern-confirmation {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin: 20px 0;
+    padding: 17px;
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition:
+        background var(--transition),
+        border-color var(--transition);
+}
+
+.modern-confirmation:hover {
+    border-color: var(--border-strong);
+}
+
+.modern-confirmation:has(input:checked) {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+}
+
+.modern-confirmation:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.modern-confirmation input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    accent-color: var(--danger);
+    cursor: pointer;
+}
+
+.modern-confirmation > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.modern-confirmation strong {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.modern-confirmation small {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+[data-delete-submit]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+
+/* 9. Модальное окно удаления */
+
+.object-delete-dialog {
+    width: min(680px, calc(100% - 32px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+}
+
+.object-delete-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(5px);
+}
+
+.object-delete-dialog[open] {
+    animation: scale-in 200ms var(--ease-out) both;
+}
+
+.object-delete-dialog .modern-form-card {
+    max-width: none;
+    padding: 26px;
+    border: none;
+    box-shadow: none;
+}
+
+.object-delete-dialog .modern-form-header {
+    padding-right: 28px;
+}
+
+.object-delete-dialog .modern-form-header h1 {
+    font-size: 24px;
+}
+
+.object-delete-dialog .readonly-metadata-grid {
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+
+.object-delete-dialog .modern-form-footer {
+    justify-content: flex-end;
+}
+
+.object-delete-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    z-index: 1;
+}
+
+
+/* 10. Адаптивность */
+
+@media (max-width: 640px) {
+
+    .modern-form-card {
+        padding: 20px;
+    }
+
+    .modern-form-header {
+        gap: 12px;
+    }
+
+    .form-hero-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+    }
+
+    .form-hero-icon .svg-icon {
+        width: 23px;
+        height: 23px;
+    }
+
+    .modern-form-header h1 {
+        font-size: 24px;
+    }
+
+    .modern-form-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .modern-form-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .modern-form-actions .btn {
+        flex: 1;
+    }
+
+    .object-delete-dialog .modern-form-card {
+        padding: 20px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .modern-form-card {
+        padding: 15px;
+    }
+
+    .modern-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .modern-form-actions .btn {
+        width: 100%;
+    }
+
+    .readonly-metadata-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .modern-field-wrapper .form-control,
+    .modern-field-icon,
+    .modern-confirmation {
+        transition: none;
+    }
+
+    .object-delete-dialog[open] {
+        animation: none;
+    }
+
+}

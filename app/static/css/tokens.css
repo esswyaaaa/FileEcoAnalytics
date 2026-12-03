@@ -1,0 +1,223 @@
+/* ==================================================
+   FileEco Analytics
+   Design System — Tokens
+   ================================================== */
+
+:root {
+    color-scheme: dark;
+
+    /* Основные цвета */
+
+    --bg: #0c1017;
+    --surface: #151b25;
+    --surface-secondary: #1b2330;
+    --surface-hover: #202a38;
+    --surface-elevated: #202936;
+    --input-bg: #101620;
+
+    --border: #293241;
+    --border-strong: #3b485b;
+
+    --text: #f1f5f9;
+    --text-secondary: #a0aec0;
+    --text-muted: #8492a6;
+
+    /* Акцентные цвета */
+
+    --accent: #34d399;
+    --accent-hover: #6ee7b7;
+    --accent-active: #10b981;
+    --accent-contrast: #052e24;
+    --accent-soft: rgba(52, 211, 153, 0.10);
+    --accent-border: rgba(52, 211, 153, 0.25);
+
+    /* Семантические цвета */
+
+    --success: #6ee7b7;
+    --success-soft: rgba(52, 211, 153, 0.10);
+
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.10);
+    --danger-border: rgba(248, 113, 113, 0.25);
+
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.10);
+
+    --info: #60a5fa;
+    --info-soft: rgba(96, 165, 250, 0.10);
+
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.10);
+
+    /* Типографика */
+
+    --font-family:
+        "Segoe UI Variable",
+        "Segoe UI",
+        -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+
+    --font-mono:
+        "Cascadia Code",
+        "Consolas",
+        monospace;
+
+    --font-xs: 12px;
+    --font-sm: 13px;
+    --font-base: 14px;
+    --font-md: 16px;
+    --font-lg: 18px;
+    --font-xl: 22px;
+    --font-2xl: 28px;
+    --font-3xl: 34px;
+
+    /* Отступы */
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+    /* Скругления */
+
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius-full: 9999px;
+
+    /* Тени */
+
+    --shadow-sm:
+        0 2px 6px rgba(0, 0, 0, 0.12);
+
+    --shadow-md:
+        0 8px 24px rgba(0, 0, 0, 0.18);
+
+    --shadow-lg:
+        0 20px 50px rgba(0, 0, 0, 0.28);
+
+    --shadow-card: var(--shadow-sm);
+
+    --focus-ring:
+        0 0 0 3px var(--accent-soft);
+
+    /* Размеры интерфейса */
+
+    --sidebar-width: 248px;
+    --sidebar-collapsed-width: 72px;
+    --topbar-height: 64px;
+
+    --container-width: 1600px;
+    --control-height: 42px;
+
+    /* Анимации */
+
+    --duration-fast: 120ms;
+    --duration-normal: 180ms;
+    --duration-slow: 280ms;
+
+    --ease-standard:
+        cubic-bezier(0.2, 0, 0, 1);
+
+    --ease-out:
+        cubic-bezier(0.16, 1, 0.3, 1);
+
+    --transition:
+        var(--duration-normal) var(--ease-standard);
+
+    /* Уровни наложения */
+
+    --z-sidebar: 100;
+    --z-topbar: 110;
+    --z-dropdown: 200;
+    --z-overlay: 300;
+    --z-modal: 400;
+    --z-toast: 500;
+    --z-tooltip: 600;
+
+    /* Совместимость с существующими стилями */
+
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-secondary: var(--surface-secondary);
+
+    --color-primary: var(--accent);
+    --color-primary-hover: var(--accent-hover);
+    --color-primary-dark: var(--accent-contrast);
+
+    --color-text: var(--text);
+    --color-text-secondary: var(--text-secondary);
+
+    --color-border: var(--border);
+    --color-border-input: var(--border-strong);
+
+    --color-success: var(--success);
+    --color-danger: var(--danger);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+}
+
+
+/* ==================================================
+   Светлая тема
+   ================================================== */
+
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-secondary: #f0f3f7;
+    --surface-hover: #e9eef4;
+    --surface-elevated: #ffffff;
+    --input-bg: #ffffff;
+
+    --border: #e0e5ec;
+    --border-strong: #cbd5e1;
+
+    --text: #172033;
+    --text-secondary: #526174;
+    --text-muted: #64748b;
+
+    --accent: #047857;
+    --accent-hover: #065f46;
+    --accent-active: #064e3b;
+    --accent-contrast: #ffffff;
+
+    --accent-soft: rgba(4, 120, 87, 0.08);
+    --accent-border: rgba(4, 120, 87, 0.20);
+
+    --success: #047857;
+    --success-soft: #ecfdf5;
+
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+
+    --warning: #92400e;
+    --warning-soft: #fffbeb;
+
+    --info: #1d4ed8;
+    --info-soft: #eff6ff;
+
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+
+    --shadow-sm:
+        0 2px 6px rgba(15, 23, 42, 0.04);
+
+    --shadow-md:
+        0 8px 24px rgba(15, 23, 42, 0.08);
+
+    --shadow-lg:
+        0 20px 50px rgba(15, 23, 42, 0.12);
+}

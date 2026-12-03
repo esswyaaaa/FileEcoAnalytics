@@ -1,117 +1,212 @@
 {% extends "base.html" %}
 
+{% from "components/icons.html" import icon %}
+
 {% block title %}
 Аналитика — FileEco Analytics
 {% endblock %}
+
 
 {% block content %}
 
 <section class="inventory-page analytics-page">
 
-    <div class="breadcrumbs">
-        <a href="{{ url_for('main.index') }}">Главная</a>
-        <span>/</span>
-        <span>Аналитика</span>
-    </div>
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
 
-    <div class="page-heading">
+        <a href="{{ url_for('main.index') }}">
+            Главная
+        </a>
+
+        {{ icon("chevron-right", 14) }}
+
+        <span aria-current="page">
+            Аналитика
+        </span>
+
+    </nav>
+
+
+    <header class="page-header">
 
         <div>
-            <span class="section-label">
+
+            <span class="eyebrow">
                 Анализ избыточности данных
             </span>
 
             <h1>Аналитика файловой системы</h1>
 
-            <p class="muted-text">
-                Выберите источник для комплексного анализа.
+            <p class="page-description">
+                Исследуйте структуру данных,
+                выявляйте избыточность и оценивайте
+                потенциал оптимизации хранилища.
             </p>
+
         </div>
 
-        <a href="{{ url_for('inventory.index') }}"
-           class="btn btn-secondary">
-            К инвентаризации
-        </a>
+        <div class="page-actions">
+
+            <a href="{{ url_for('inventory.index') }}"
+               class="btn btn-secondary">
+
+                {{ icon("folder-tree", 18) }}
+
+                К инвентаризации
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <div class="analytics-feature-grid stagger">
+
+        {% for item in [
+
+            (
+                "copy",
+                "purple",
+                "Дубликаты",
+                "Поиск идентичных файлов по SHA-256 и размеру."
+            ),
+
+            (
+                "layers",
+                "blue",
+                "Версии",
+                "История изменений и выявление версионных копий."
+            ),
+
+            (
+                "clock",
+                "amber",
+                "Тёмные данные",
+                "Обнаружение длительно неиспользуемых файлов."
+            ),
+
+            (
+                "leaf",
+                "green",
+                "Рекомендации",
+                "Оценка потенциального сокращения объёма."
+            )
+
+        ] %}
+
+            <article class="inventory-card">
+
+                <div class="analytics-feature-icon
+                            analytics-icon-{{ item[1] }}">
+
+                    {{ icon(item[0], 22) }}
+
+                </div>
+
+                <h3>{{ item[2] }}</h3>
+
+                <p class="muted-text">
+                    {{ item[3] }}
+                </p>
+
+            </article>
+
+        {% endfor %}
 
     </div>
 
-    <div class="analytics-feature-grid">
 
-        <article class="inventory-card">
-            <div class="module-icon">🔍</div>
-            <h3>Дубликаты</h3>
-            <p class="muted-text">
-                Поиск одинаковых файлов по SHA-256.
-            </p>
-        </article>
+    <div class="alert alert-info">
 
-        <article class="inventory-card">
-            <div class="module-icon">📑</div>
-            <h3>Версии</h3>
-            <p class="muted-text">
-                История изменений и поиск версионных копий.
-            </p>
-        </article>
+        {{ icon("shield", 20) }}
 
-        <article class="inventory-card">
-            <div class="module-icon">🕒</div>
-            <h3>Тёмные данные</h3>
-            <p class="muted-text">
-                Выявление длительно неиспользуемых файлов.
-            </p>
-        </article>
+        <div>
 
-        <article class="inventory-card">
-            <div class="module-icon">🌱</div>
-            <h3>Рекомендации</h3>
-            <p class="muted-text">
-                Оценка потенциального сокращения объёма.
+            <strong>Безопасный анализ данных</strong>
+
+            <p>
+
+                Анализ выполняется на основе последней
+                инвентаризации. Содержимое физических
+                файлов не изменяется.
+
             </p>
-        </article>
+
+        </div>
 
     </div>
 
-    <div class="inventory-info">
-        Анализ выполняется на основе результатов последней
-        инвентаризации и не изменяет содержимое файлов.
+
+    <div class="analytics-section-heading">
+
+        <div>
+
+            <h2>Доступные источники данных</h2>
+
+            <p class="muted-text">
+                Выберите источник для исследования.
+            </p>
+
+        </div>
+
+        <span class="badge">
+            {{ sources|length }} источников
+        </span>
+
     </div>
 
-    <h2>Доступные источники данных</h2>
 
     {% if sources %}
 
-        <div class="source-grid">
+        <div class="source-grid stagger">
 
             {% for source in sources %}
 
-                <article class="inventory-card analytics-source-card">
+                <article class="inventory-card
+                                analytics-source-card">
 
                     <div class="analytics-section-heading">
 
-                        <div class="source-icon">📁</div>
+                        <div class="analytics-feature-icon
+                                    analytics-icon-green">
+
+                            {{ icon("folder", 24) }}
+
+                        </div>
 
                         {% if source.is_active %}
+
                             <span class="status-active">
                                 Активен
                             </span>
+
                         {% else %}
+
                             <span class="status-inactive">
                                 Отключён
                             </span>
+
                         {% endif %}
 
                     </div>
 
+
                     <h2>{{ source.name }}</h2>
 
                     <p class="source-path">
+
                         {{ source.relative_path }}
+
                     </p>
 
                     <p class="muted-text">
-                        {{ source.description or
-                           "Описание отсутствует" }}
+
+                        {{ source.description
+                           or "Описание отсутствует" }}
+
                     </p>
+
 
                     <div class="analytics-source-meta">
 
@@ -121,27 +216,45 @@
                             {{ source.owner.username }}
                         </strong>
 
-                        <span>Последняя инвентаризация (МСК)</span>
+                        <span>
+                            Последняя инвентаризация (МСК)
+                        </span>
 
                         <strong>
+
                             {% if source.last_scan_at %}
-                                {{ source.last_scan_at|moscow_datetime }}
+
+                                {{ source.last_scan_at
+                                   |moscow_datetime }}
+
                             {% else %}
+
                                 Не проводилась
+
                             {% endif %}
+
                         </strong>
 
                     </div>
 
-                    {% if source.is_active and source.last_scan_at %}
+
+                    {% if source.is_active
+                          and source.last_scan_at %}
 
                         <a href="{{ url_for(
                             'analytics.source',
                             source_id=source.id
                         ) }}"
-                           class="btn btn-primary">
+                           class="btn btn-primary btn-block">
+
+                            {{ icon("analytics", 18) }}
+
                             Открыть аналитику
+
+                            {{ icon("arrow-right", 16) }}
+
                         </a>
+
 
                         <div class="inventory-actions">
 
@@ -149,39 +262,58 @@
                                 'analytics.versions',
                                 source_id=source.id
                             ) }}"
-                               class="btn btn-secondary btn-small">
+                               class="btn btn-secondary btn-sm">
+
+                                {{ icon("layers", 16) }}
+
                                 Версии
+
                             </a>
+
 
                             <a href="{{ url_for(
                                 'analytics.history',
                                 source_id=source.id
                             ) }}"
-                               class="btn btn-secondary btn-small">
+                               class="btn btn-secondary btn-sm">
+
+                                {{ icon("history", 16) }}
+
                                 История анализов
+
                             </a>
 
                         </div>
 
+
                     {% elif source.is_active %}
 
                         <span class="status-unconfirmed">
+
                             Требуется инвентаризация
+
                         </span>
 
                         <a href="{{ url_for(
                             'inventory.source',
                             source_id=source.id
                         ) }}"
-                           class="btn btn-secondary">
+                           class="btn btn-secondary btn-block">
+
+                            {{ icon("folder", 18) }}
+
                             Открыть источник
+
                         </a>
+
 
                     {% else %}
 
                         <p class="muted-text">
+
                             Аналитика отключённого источника
                             недоступна.
+
                         </p>
 
                     {% endif %}
@@ -196,18 +328,29 @@
 
         <div class="inventory-card empty-state">
 
-            <div class="module-icon">📂</div>
+            <div class="analytics-feature-icon
+                        analytics-icon-green">
+
+                {{ icon("folder-tree", 26) }}
+
+            </div>
 
             <h2>Нет доступных источников</h2>
 
             <p class="muted-text">
+
                 Для анализа необходим зарегистрированный
                 и проинвентаризированный источник данных.
+
             </p>
 
             <a href="{{ url_for('inventory.index') }}"
                class="btn btn-primary">
+
+                {{ icon("arrow-right", 18) }}
+
                 Перейти к инвентаризации
+
             </a>
 
         </div>

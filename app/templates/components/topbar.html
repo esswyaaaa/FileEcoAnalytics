@@ -1,0 +1,301 @@
+{% from "components/icons.html" import icon %}
+
+
+{% set section_names = {
+    "main": "Главная",
+    "inventory": "Инвентаризация",
+    "objects": "Управление объектами",
+    "analytics": "Аналитика"
+} %}
+
+
+<header class="app-topbar">
+
+    <!-- Левая часть панели -->
+
+    <div class="topbar-left">
+
+        <button type="button"
+                class="icon-btn topbar-menu-toggle"
+                data-sidebar-toggle
+                aria-controls="app-sidebar"
+                aria-expanded="false"
+                aria-label="Открыть меню"
+                title="Открыть меню">
+
+            <span class="topbar-desktop-menu-icon">
+
+                {{ icon("sidebar", 21) }}
+
+            </span>
+
+            <span class="topbar-mobile-menu-icon">
+
+                {{ icon("menu", 23) }}
+
+            </span>
+
+        </button>
+
+
+        <span class="topbar-divider"></span>
+
+
+        <nav class="topbar-breadcrumb"
+             aria-label="Текущий раздел">
+
+            <a href="{{ url_for('main.index') }}"
+               class="breadcrumb-root"
+               aria-label="Главная">
+
+                {{ icon("dashboard", 17) }}
+
+            </a>
+
+            <span class="breadcrumb-separator">
+
+                {{ icon("chevron-right", 14) }}
+
+            </span>
+
+            <span class="breadcrumb-current"
+                  aria-current="page">
+
+                {{ section_names.get(
+                    request.blueprint,
+                    "Рабочее пространство"
+                ) }}
+
+            </span>
+
+        </nav>
+
+    </div>
+
+
+    <!-- Правая часть панели -->
+
+    <div class="topbar-right">
+
+        <div class="topbar-timezone"
+             title="Московское время, UTC+3">
+
+            {{ icon("clock", 16) }}
+
+            <span>МСК · UTC+3</span>
+
+        </div>
+
+
+        <span class="topbar-divider"></span>
+
+
+        <!-- Выбор цветовой темы -->
+
+        <details class="theme-menu"
+                 data-theme-menu>
+
+            <summary class="icon-btn theme-trigger"
+                     aria-label="Выбрать цветовую тему"
+                     title="Цветовая тема">
+
+                <span class="theme-icon-dark">
+
+                    {{ icon("sun", 20) }}
+
+                </span>
+
+                <span class="theme-icon-light">
+
+                    {{ icon("moon", 20) }}
+
+                </span>
+
+            </summary>
+
+
+            <div class="theme-dropdown">
+
+                <div class="theme-dropdown-header">
+
+                    <strong>Цветовая тема</strong>
+
+                    <span>Настройте внешний вид системы</span>
+
+                </div>
+
+
+                <button type="button"
+                        class="theme-option"
+                        data-theme-value="light">
+
+                    {{ icon("sun", 18) }}
+
+                    <span>Светлая</span>
+
+                    <span class="theme-option-check">
+
+                        {{ icon("success", 16) }}
+
+                    </span>
+
+                </button>
+
+
+                <button type="button"
+                        class="theme-option"
+                        data-theme-value="dark">
+
+                    {{ icon("moon", 18) }}
+
+                    <span>Тёмная</span>
+
+                    <span class="theme-option-check">
+
+                        {{ icon("success", 16) }}
+
+                    </span>
+
+                </button>
+
+
+                <button type="button"
+                        class="theme-option"
+                        data-theme-value="system">
+
+                    {{ icon("settings", 18) }}
+
+                    <span>Системная</span>
+
+                    <span class="theme-option-check">
+
+                        {{ icon("success", 16) }}
+
+                    </span>
+
+                </button>
+
+            </div>
+
+        </details>
+
+
+        <span class="topbar-divider"></span>
+
+
+        <!-- Меню пользователя -->
+
+        <details class="topbar-account"
+                 data-dropdown>
+
+            <summary class="topbar-profile account-trigger"
+                     aria-label="Меню пользователя"
+                     title="Меню пользователя">
+
+                <div class="profile-avatar profile-avatar-small"
+                     aria-hidden="true">
+
+                    {{ (
+                        current_user.full_name
+                        or current_user.username
+                    )[:1]|upper }}
+
+                </div>
+
+
+                <div class="topbar-profile-details">
+
+                    <span class="topbar-profile-name">
+
+                        {{ current_user.full_name
+                           or current_user.username }}
+
+                    </span>
+
+                    <span class="topbar-profile-role">
+
+                        {{ current_user.role.title }}
+
+                    </span>
+
+                </div>
+
+
+                <span class="account-chevron">
+
+                    {{ icon("chevron-down", 15) }}
+
+                </span>
+
+            </summary>
+
+
+            <div class="account-dropdown">
+
+                <div class="account-dropdown-profile">
+
+                    <div class="profile-avatar"
+                         aria-hidden="true">
+
+                        {{ (
+                            current_user.full_name
+                            or current_user.username
+                        )[:1]|upper }}
+
+                    </div>
+
+                    <div class="account-dropdown-details">
+
+                        <strong>
+
+                            {{ current_user.full_name
+                               or current_user.username }}
+
+                        </strong>
+
+                        <span>
+
+                            @{{ current_user.username }}
+
+                        </span>
+
+                        <small>
+
+                            {{ current_user.role.title }}
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <div class="account-dropdown-divider"></div>
+
+
+                <form method="POST"
+                      action="{{ url_for('auth.logout') }}"
+                      class="account-logout-form">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="account-logout-button">
+
+                        {{ icon("logout", 19) }}
+
+                        <span>Выйти из системы</span>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </details>
+
+    </div>
+
+</header>

@@ -1,53 +1,89 @@
+{% from "components/icons.html" import icon %}
 
-{% macro render_field(field, placeholder="", autocomplete="", help_text="") %}
+{% macro render_field(
+    field,
+    placeholder="",
+    autocomplete="",
+    help_text="",
+    icon_name=""
+) %}
 
-    <div class="form-group">
+    {% set described_by = [] %}
 
-        {{ field.label(class_="form-label") }}
+    {% if help_text %}
+        {% set described_by = described_by + [field.id ~ "-help"] %}
+    {% endif %}
 
-        {% if field.errors %}
+    {% if field.errors %}
+        {% set described_by = described_by + [field.id ~ "-errors"] %}
+    {% endif %}
+
+    <div class="form-group modern-form-group">
+
+        <div class="form-label-row">
+
+            {{ field.label(class_="form-label") }}
+
+            {% if field.flags.required %}
+
+                <span class="required-mark"
+                      aria-hidden="true">*</span>
+
+            {% endif %}
+
+        </div>
+
+        <div class="modern-field-wrapper
+                    {% if icon_name %}has-field-icon{% endif %}
+                    {% if field.errors %}has-field-error{% endif %}">
+
+            {% if icon_name %}
+
+                <span class="modern-field-icon">
+
+                    {{ icon(icon_name, 18) }}
+
+                </span>
+
+            {% endif %}
 
             {{ field(
-                class_="form-control is-invalid",
-                placeholder=placeholder,
-                autocomplete=autocomplete,
-                aria_invalid="true",
-                aria_describedby=field.id ~ "-errors"
+                class_="form-control is-invalid"
+                    if field.errors
+                    else "form-control",
+                placeholder=placeholder if placeholder else false,
+                autocomplete=autocomplete if autocomplete else false,
+                aria_invalid="true" if field.errors else "false",
+                aria_describedby=described_by|join(" ")
+                    if described_by else false
             ) }}
 
-        {% else %}
-
-            {{ field(
-                class_="form-control",
-                placeholder=placeholder,
-                autocomplete=autocomplete,
-                aria_describedby=field.id ~ "-help" if help_text else false
-            ) }}
-
-        {% endif %}
+        </div>
 
         {% if help_text %}
 
-            <small
-                class="form-help"
-                id="{{ field.id }}-help"
-            >
+            <small class="form-help"
+                   id="{{ field.id }}-help">
+
                 {{ help_text }}
+
             </small>
 
         {% endif %}
 
         {% if field.errors %}
 
-            <div
-                class="field-errors"
-                id="{{ field.id }}-errors"
-            >
+            <div class="field-errors"
+                 id="{{ field.id }}-errors">
 
                 {% for error in field.errors %}
 
                     <span class="field-error">
-                        {{ error }}
+
+                        {{ icon("error", 15) }}
+
+                        <span>{{ error }}</span>
+
                     </span>
 
                 {% endfor %}

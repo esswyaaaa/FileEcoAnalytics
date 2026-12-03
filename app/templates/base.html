@@ -1,5 +1,8 @@
+{% from "components/icons.html" import icon %}
+
 <!DOCTYPE html>
-<html lang="ru">
+
+<html lang="ru" data-theme="dark">
 
 <head>
 
@@ -8,131 +11,222 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
+    <meta name="color-scheme"
+          content="dark light">
+
+    <meta name="description"
+          content="FileEco Analytics — система исследования
+          файловых операций и оптимизации хранения данных.">
+
     <title>
         {% block title %}FileEco Analytics{% endblock %}
     </title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Применение сохранённой темы -->
+
+    <script src="{{ url_for(
+        'static',
+        filename='js/theme.js'
+    ) }}"></script>
+
+
+    <!-- Дизайн-система -->
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/inventory.css') }}">
+          href="{{ url_for(
+              'static',
+              filename='css/tokens.css'
+          ) }}">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/analytics.css') }}">
+          href="{{ url_for(
+              'static',
+              filename='css/style.css'
+          ) }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/components.css'
+          ) }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/layout.css'
+          ) }}">
+
+
+    <!-- Стили функциональных модулей -->
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/inventory.css'
+          ) }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/analytics.css'
+          ) }}">
+
+
+    <!-- Анимации и уведомления -->
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/animations.css'
+          ) }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/notifications.css'
+          ) }}">
+
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics_interactions.css') }}">
+    
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/topbar.css') }}">
+
+    {% block extra_css %}{% endblock %}
+
+
+    <!-- JavaScript -->
+
+    <script defer
+            src="{{ url_for(
+                'static',
+                filename='js/app.js'
+            ) }}"></script>
+
+    <script defer
+            src="{{ url_for(
+                'static',
+                filename='js/notifications.js'
+            ) }}"></script>
 
 </head>
 
-<body>
 
-    <header class="site-header">
+<body class="{% if current_user.is_authenticated %}app-body{% else %}guest-body{% endif %}">
 
-        <div class="container header-inner">
+    <a href="#main-content"
+       class="skip-link">
 
-            <a href="{{ url_for('main.index') }}"
-               class="brand">
+        Перейти к содержимому
 
-                <svg width="32"
-                     height="32"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+    </a>
 
-                    <path d="M20 4C12 4 5 7 5 15
-                             a5 5 0 0 0 5 5
-                             C18 20 20 12 20 4Z"/>
 
-                    <path d="M4 21L15 10"/>
+    {% if current_user.is_authenticated %}
 
-                </svg>
+        <div class="app-shell"
+             id="app-shell">
 
-                <span>FileEco Analytics</span>
+            {% include "components/sidebar.html" %}
 
-            </a>
+            <div class="sidebar-overlay"
+                 data-sidebar-close
+                 aria-hidden="true"></div>
 
-            <nav class="main-nav"
-                 aria-label="Главное меню">
 
-                {% if current_user.is_authenticated %}
+            <div class="app-workspace">
 
-                    <a href="{{ url_for('main.index') }}"
-                       {% if request.blueprint == "main" %}
-                           class="nav-active"
-                           aria-current="page"
-                       {% endif %}>
-                        Главная
-                    </a>
+                {% include "components/topbar.html" %}
 
-                    <a href="{{ url_for('inventory.index') }}"
-                       {% if request.blueprint in ("inventory", "objects") %}
-                           class="nav-active"
-                           aria-current="true"
-                       {% endif %}>
-                        Инвентаризация
-                    </a>
+    {% else %}
 
-                    <a href="{{ url_for('analytics.index') }}"
-                       {% if request.blueprint == "analytics" %}
-                           class="nav-active"
-                           aria-current="true"
-                       {% endif %}>
-                        Аналитика
-                    </a>
+        <div class="guest-shell">
 
-                    <div class="user-info">
+            <header class="guest-header">
 
-                        <span class="user-name">
-                            {{ current_user.full_name }}
+                <div class="guest-header-inner">
+
+                    <a href="{{ url_for('auth.login') }}"
+                       class="sidebar-brand">
+
+                        <span class="brand-mark">
+
+                            {{ icon("leaf", 25) }}
+
                         </span>
 
-                        <span class="user-role">
-                            {{ current_user.role.title }}
+                        <span class="brand-content">
+
+                            <span class="brand-name">
+                                FileEco
+                            </span>
+
+                            <span class="brand-description">
+                                Analytics
+                            </span>
+
                         </span>
+
+                    </a>
+
+
+                    <div class="guest-header-actions">
+
+                        <button type="button"
+                                class="icon-btn"
+                                data-theme-toggle
+                                aria-label="Переключить тему">
+
+                            <span class="theme-icon-dark">
+
+                                {{ icon("sun", 20) }}
+
+                            </span>
+
+                            <span class="theme-icon-light">
+
+                                {{ icon("moon", 20) }}
+
+                            </span>
+
+                        </button>
+
+                        {% if request.endpoint == "auth.login" %}
+
+                            <a href="{{ url_for('auth.register') }}"
+                               class="btn btn-secondary">
+
+                                Регистрация
+
+                            </a>
+
+                        {% else %}
+
+                            <a href="{{ url_for('auth.login') }}"
+                               class="btn btn-secondary">
+
+                                Войти
+
+                            </a>
+
+                        {% endif %}
 
                     </div>
 
-                    <form method="POST"
-                          action="{{ url_for('auth.logout') }}"
-                          class="logout-form">
+                </div>
 
-                        <input type="hidden"
-                               name="csrf_token"
-                               value="{{ csrf_token() }}">
+            </header>
 
-                        <button type="submit"
-                                class="btn btn-secondary">
-                            Выйти
-                        </button>
+    {% endif %}
 
-                    </form>
 
-                {% else %}
-
-                    <a href="{{ url_for('auth.login') }}">
-                        Войти
-                    </a>
-
-                    <a href="{{ url_for('auth.register') }}">
-                        Регистрация
-                    </a>
-
-                {% endif %}
-
-            </nav>
-
-        </div>
-
-    </header>
-
-    <main class="site-main">
+    <main class="site-main"
+          id="main-content"
+          tabindex="-1">
 
         <div class="container">
-
-            {% include "components/flash_messages.html" %}
 
             {% block content %}{% endblock %}
 
@@ -140,22 +234,57 @@
 
     </main>
 
+
     <footer class="site-footer">
 
         <div class="container footer-inner">
 
-            <p>
-                Система оценки влияния количества объектов
-                файловой системы на скорость операций
-                с данными
-            </p>
+            <div class="footer-brand">
 
-            <span>FileEco Analytics · v0.2.0</span>
+                {{ icon("leaf", 15) }}
+
+                <span>FileEco Analytics</span>
+
+            </div>
+
+            <span class="footer-description">
+
+                Исследование и оптимизация файловых систем
+
+            </span>
+
+            <span class="footer-version">
+
+                v0.2.0
+
+            </span>
 
         </div>
 
     </footer>
 
+
+    {% if current_user.is_authenticated %}
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Глобальные уведомления -->
+
+    {% include "components/flash_messages.html" %}
+
+
+    {% block extra_js %}{% endblock %}
+
+    <script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
 </body>
 
 </html>

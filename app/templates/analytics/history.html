@@ -1,5 +1,13 @@
-
 {% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+{% from "components/analytics_charts.html" import
+    metric,
+    show_size,
+    optimization_chart,
+    inactivity_chart
+%}
+
 
 {% block title %}
 История анализов — {{ source.name }}
@@ -11,16 +19,30 @@
 {% endmacro %}
 
 
-{% macro show_size(value) %}
-    {% if value >= 1073741824 %}
-        {{ "%.2f"|format(value / 1073741824) }} ГиБ
-    {% elif value >= 1048576 %}
-        {{ "%.2f"|format(value / 1048576) }} МиБ
-    {% elif value >= 1024 %}
-        {{ "%.2f"|format(value / 1024) }} КиБ
+{% macro saved_status(saved, short=false) %}
+
+    {% if saved %}
+
+        <span class="analytics-status status-confirmed">
+
+            {{ icon("success", 14) }}
+
+            {{ "Полный" if short else "Сохранён полностью" }}
+
+        </span>
+
     {% else %}
-        {{ value }} Б
+
+        <span class="analytics-status status-pending">
+
+            {{ icon("warning", 14) }}
+
+            {{ "Частичный" if short else "Сохранён частично" }}
+
+        </span>
+
     {% endif %}
+
 {% endmacro %}
 
 
@@ -28,17 +50,20 @@
 
 <section class="inventory-page analytics-page">
 
-    <div class="breadcrumbs">
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
 
-        <a href="{{ url_for('main.index') }}">Главная</a>
+        <a href="{{ url_for('main.index') }}">
+            Главная
+        </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
         <a href="{{ url_for('analytics.index') }}">
             Аналитика
         </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
         <a href="{{ url_for(
             'analytics.source',
@@ -47,17 +72,39 @@
             {{ source.name }}
         </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
-        <span>История анализов</span>
+        {% if snapshot is not none %}
 
-    </div>
+            <a href="{{ url_for(
+                'analytics.history',
+                source_id=source.id
+            ) }}">
+                История анализов
+            </a>
 
-    <div class="page-heading">
+            {{ icon("chevron-right", 14) }}
+
+            <span aria-current="page">
+                Отчёт
+            </span>
+
+        {% else %}
+
+            <span aria-current="page">
+                История анализов
+            </span>
+
+        {% endif %}
+
+    </nav>
+
+
+    <header class="page-header">
 
         <div>
 
-            <span class="section-label">
+            <span class="eyebrow">
                 Исторические результаты
             </span>
 
@@ -71,20 +118,41 @@
 
             </h1>
 
+            <p class="page-description">
+
+                {% if snapshot is not none %}
+
+                    Детальный отчёт о состоянии данных
+                    на момент выполнения анализа.
+
+                {% else %}
+
+                    Просматривайте результаты предыдущих
+                    исследований файловой системы.
+
+                {% endif %}
+
+            </p>
+
             <p class="muted-text">
                 Источник: {{ source.name }}
             </p>
 
         </div>
 
-        <div class="source-header-actions">
+
+        <div class="page-actions">
 
             <a href="{{ url_for(
                 'analytics.source',
                 source_id=source.id
             ) }}"
                class="btn btn-secondary">
+
+                {{ icon("analytics", 18) }}
+
                 К текущей аналитике
+
             </a>
 
             {% if snapshot is not none %}
@@ -94,230 +162,689 @@
                     source_id=source.id
                 ) }}"
                    class="btn btn-secondary">
+
+                    {{ icon("history", 18) }}
+
                     Все анализы
+
                 </a>
 
             {% endif %}
 
         </div>
 
-    </div>
+    </header>
+
 
     {% if not history_available %}
 
-        <div class="inventory-warning">
+        <article class="inventory-card empty-state">
 
-            История анализов недоступна.
-            Возможно, источник отключён или отсутствует
-            подключение к MongoDB.
+            <div class="analytics-feature-icon
+                        analytics-icon-amber">
 
-        </div>
+                {{ icon("database", 26) }}
+
+            </div>
+
+            <h2>История анализов недоступна</h2>
+
+            <p class="muted-text">
+
+                Возможно, источник отключён или отсутствует
+                подключение к MongoDB.
+
+            </p>
+
+            <a href="{{ url_for(
+                'analytics.history',
+                source_id=source.id
+            ) }}"
+               class="btn btn-secondary">
+
+                {{ icon("refresh", 18) }}
+
+                Повторить загрузку
+
+            </a>
+
+        </article>
+
 
     {% elif snapshot is not none %}
 
         {% set stats = snapshot.statistics %}
 
-        <article class="inventory-card">
+
+        <!-- Сведения о сохранённом анализе -->
+
+        <article class="inventory-card animate-fade-up">
 
             <div class="analytics-section-heading">
 
-                <h2>Сведения об анализе</h2>
+                <div class="action-group">
 
-                {% if snapshot.recommendations_saved %}
+                    <div class="analytics-feature-icon
+                                analytics-icon-blue">
 
-                    <span class="status-active">
-                        Сохранён полностью
-                    </span>
+                        {{ icon("history", 22) }}
 
-                {% else %}
+                    </div>
 
-                    <span class="status-unconfirmed">
-                        Сохранён частично
-                    </span>
+                    <div>
 
-                {% endif %}
+                        <h2>Сведения об анализе</h2>
+
+                        <p class="muted-text">
+
+                            {{ show_date(snapshot.analyzed_at) }} МСК
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                {{ saved_status(
+                    snapshot.recommendations_saved
+                ) }}
 
             </div>
+
 
             <div class="object-details">
 
                 <div>
+
                     <span>Идентификатор</span>
-                    <strong class="analytics-checksum">
-                        {{ snapshot["_id"] }}
-                    </strong>
-                </div>
 
-                <div>
-                    <span>Источник на момент анализа</span>
-                    <strong>{{ snapshot.source_name }}</strong>
-                </div>
+                    <div class="action-group">
 
-                <div>
-                    <span>Дата анализа (МСК)</span>
-                    <strong>
-                        {{ show_date(snapshot.analyzed_at) }}
-                    </strong>
-                </div>
+                        <strong class="analytics-checksum">
 
-                <div>
-                    <span>Дата инвентаризации (МСК)</span>
-                    <strong>
-                        {{ show_date(snapshot.last_scan_at) }}
-                    </strong>
-                </div>
+                            {{ snapshot["_id"] }}
 
-                <div>
-                    <span>Пользователь</span>
-                    <strong>{{ snapshot.username }}</strong>
-                </div>
+                        </strong>
 
-                <div>
-                    <span>Порог неактивности</span>
-                    <strong>
-                        {{ snapshot.inactivity_days }} дней
-                    </strong>
-                </div>
+                        <button
+                            type="button"
+                            class="icon-btn icon-btn-sm"
+                            data-copy-text="{{ snapshot['_id'] }}"
+                            title="Копировать идентификатор"
+                            aria-label="Копировать идентификатор">
 
-                <div>
-                    <span>Длительность</span>
-                    <strong>
-                        {{ "%.6f"|format(
-                            snapshot.duration_seconds
-                        ) }} с
-                    </strong>
-                </div>
+                            {{ icon("copy", 15) }}
 
-            </div>
-
-        </article>
-
-        <div class="analytics-metric-grid">
-
-            {% for label, value in [
-
-                ("Проанализировано файлов",
-                 stats.total_files_count),
-
-                ("Общий объём",
-                 show_size(stats.total_size_bytes)),
-
-                ("Группы дубликатов",
-                 snapshot.duplicate_statistics.duplicate_groups_count),
-
-                ("Потенциальные группы версий",
-                 snapshot.version_statistics.version_groups_count),
-
-                ("Тёмные файлы",
-                 snapshot.dark_data_statistics.dark_files_count),
-
-                ("Кандидаты на оптимизацию",
-                 stats.candidate_files_count),
-
-                ("Потенциальное сокращение",
-                 show_size(stats.potential_released_bytes)),
-
-                ("Сокращение, %",
-                 stats.potential_reduction_percent),
-
-                ("К удалению",
-                 stats.delete_candidates_count),
-
-                ("К архивированию",
-                 stats.archive_candidates_count),
-
-                ("Защищённые файлы",
-                 stats.protected_files_count),
-
-                ("Прогнозируемый объём",
-                 show_size(stats.projected_size_bytes))
-
-            ] %}
-
-                <article class="inventory-card analytics-metric">
-
-                    <span>{{ label }}</span>
-
-                    <strong>{{ value }}</strong>
-
-                </article>
-
-            {% endfor %}
-
-        </div>
-
-        <article class="inventory-card">
-
-            <h2>Распределение по периоду неактивности</h2>
-
-            {% set maximum =
-                snapshot.inactivity_distribution
-                |map(attribute="files_count")
-                |max %}
-
-            <div class="analytics-histogram">
-
-                {% for interval in snapshot.inactivity_distribution %}
-
-                    <div class="analytics-histogram-column">
-
-                        <div class="analytics-bar-track">
-
-                            {% set height =
-                                interval.files_count / maximum * 100
-                                if maximum > 0 else 0 %}
-
-                            <div class="analytics-bar"
-                                 style="height: {{ height }}%">
-                            </div>
-
-                        </div>
-
-                        <strong>{{ interval.files_count }}</strong>
-
-                        <span>{{ interval.label }}</span>
+                        </button>
 
                     </div>
 
-                {% endfor %}
+                </div>
+
+
+                <div>
+
+                    <span>Источник на момент анализа</span>
+
+                    <strong>
+
+                        {{ snapshot.source_name }}
+
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>Дата анализа (МСК)</span>
+
+                    <strong>
+
+                        {{ show_date(snapshot.analyzed_at) }}
+
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>Дата инвентаризации (МСК)</span>
+
+                    <strong>
+
+                        {{ show_date(snapshot.last_scan_at) }}
+
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>Пользователь</span>
+
+                    <strong>
+
+                        {{ snapshot.username }}
+
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>Порог неактивности</span>
+
+                    <strong>
+
+                        {{ snapshot.inactivity_days }} дней
+
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>Длительность</span>
+
+                    <strong>
+
+                        {{ "%.6f"|format(
+                            snapshot.duration_seconds
+                        ) }} с
+
+                    </strong>
+
+                </div>
 
             </div>
 
         </article>
 
+
+        <!-- Основные показатели -->
+
+        <div class="analytics-section-heading">
+
+            <div>
+
+                <h2>Ключевые показатели</h2>
+
+                <p class="muted-text">
+
+                    Сводная статистика сохранённого анализа.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="analytics-metric-grid stagger">
+
+            {{ metric(
+                "Проанализировано файлов",
+                stats.total_files_count,
+                icon_name="file"
+            ) }}
+
+            {{ metric(
+                "Общий объём",
+                show_size(stats.total_size_bytes),
+                icon_name="database"
+            ) }}
+
+            {{ metric(
+                "Группы дубликатов",
+                snapshot.duplicate_statistics.duplicate_groups_count,
+                icon_name="copy"
+            ) }}
+
+            {{ metric(
+                "Потенциальные группы версий",
+                snapshot.version_statistics.version_groups_count,
+                icon_name="layers"
+            ) }}
+
+            {{ metric(
+                "Тёмные файлы",
+                snapshot.dark_data_statistics.dark_files_count,
+                icon_name="clock"
+            ) }}
+
+            {{ metric(
+                "Кандидаты на оптимизацию",
+                stats.candidate_files_count,
+                icon_name="filter"
+            ) }}
+
+            {{ metric(
+                "Потенциальное сокращение",
+                show_size(stats.potential_released_bytes),
+                icon_name="leaf",
+                accent=true
+            ) }}
+
+            {{ metric(
+                "Сокращение, %",
+                "%.2f"|format(
+                    stats.potential_reduction_percent
+                ) ~ "%",
+                icon_name="analytics",
+                accent=true
+            ) }}
+
+            {{ metric(
+                "К удалению",
+                stats.delete_candidates_count,
+                note=show_size(stats.delete_size_bytes),
+                icon_name="delete"
+            ) }}
+
+            {{ metric(
+                "К архивированию",
+                stats.archive_candidates_count,
+                note=show_size(stats.archive_size_bytes),
+                icon_name="archive"
+            ) }}
+
+            {{ metric(
+                "Защищённые файлы",
+                stats.protected_files_count,
+                icon_name="shield"
+            ) }}
+
+            {{ metric(
+                "Прогнозируемый объём",
+                show_size(stats.projected_size_bytes),
+                icon_name="database"
+            ) }}
+
+        </div>
+
+
+        <!-- Диаграмма оптимизации -->
+
+        {{ optimization_chart(stats) }}
+
+
+        <!-- Распределение объёма -->
+
         <article class="inventory-card">
 
-            <h2>Сохранённые рекомендации</h2>
+            <div class="analytics-section-heading">
 
-            <div class="inventory-info">
-                Отчёт отражает состояние метаданных
-                на момент выполнения анализа.
-                Последующие изменения файлов и решения
-                дата-стюарда не изменяют этот отчёт.
+                <div>
+
+                    <h2>Распределение объёма данных</h2>
+
+                    <p class="muted-text">
+
+                        Прогноз по сохранённым рекомендациям.
+
+                    </p>
+
+                </div>
+
+                <div class="analytics-feature-icon
+                            analytics-icon-green">
+
+                    {{ icon("analytics", 22) }}
+
+                </div>
+
             </div>
+
+
+            {% if stats.total_size_bytes > 0 %}
+
+                {% set remaining_percent =
+                    stats.projected_size_bytes
+                    / stats.total_size_bytes * 100
+                %}
+
+                {% set archive_percent =
+                    stats.archive_size_bytes
+                    / stats.total_size_bytes * 100
+                %}
+
+                {% set delete_percent =
+                    stats.delete_size_bytes
+                    / stats.total_size_bytes * 100
+                %}
+
+
+                <div class="analytics-stacked-bar"
+                     role="img"
+                     aria-label="Распределение объёма:
+                         сохранить {{ remaining_percent|round(2) }}%,
+                         архивировать {{ archive_percent|round(2) }}%,
+                         удалить {{ delete_percent|round(2) }}%">
+
+                    <div class="segment-keep"
+                         style="width: {{ remaining_percent }}%"
+                         title="Сохранить">
+                    </div>
+
+                    <div class="segment-archive"
+                         style="width: {{ archive_percent }}%"
+                         title="Архивировать">
+                    </div>
+
+                    <div class="segment-delete"
+                         style="width: {{ delete_percent }}%"
+                         title="Удалить">
+                    </div>
+
+                </div>
+
+
+                <div class="analytics-legend">
+
+                    <span>
+
+                        <i class="legend-keep"></i>
+
+                        Сохранить
+
+                    </span>
+
+                    <span>
+
+                        <i class="legend-archive"></i>
+
+                        Архивировать
+
+                    </span>
+
+                    <span>
+
+                        <i class="legend-delete"></i>
+
+                        Удалить
+
+                    </span>
+
+                </div>
+
+
+                <div class="analytics-chart-summary">
+
+                    <div class="analytics-chart-row">
+
+                        <span class="action-group">
+
+                            {{ icon("shield", 18) }}
+
+                            Сохранить
+
+                        </span>
+
+                        <strong>
+
+                            {{ show_size(
+                                stats.projected_size_bytes
+                            ) }}
+
+                            ·
+
+                            {{ "%.2f"|format(
+                                remaining_percent
+                            ) }}%
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="analytics-chart-row">
+
+                        <span class="action-group">
+
+                            {{ icon("archive", 18) }}
+
+                            Архивировать
+
+                        </span>
+
+                        <strong>
+
+                            {{ show_size(
+                                stats.archive_size_bytes
+                            ) }}
+
+                            ·
+
+                            {{ "%.2f"|format(
+                                archive_percent
+                            ) }}%
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="analytics-chart-row">
+
+                        <span class="action-group">
+
+                            {{ icon("delete", 18) }}
+
+                            Удалить
+
+                        </span>
+
+                        <strong>
+
+                            {{ show_size(
+                                stats.delete_size_bytes
+                            ) }}
+
+                            ·
+
+                            {{ "%.2f"|format(
+                                delete_percent
+                            ) }}%
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <div class="analytics-feature-icon
+                                analytics-icon-blue">
+
+                        {{ icon("analytics", 24) }}
+
+                    </div>
+
+                    <h3>Объём данных равен нулю</h3>
+
+                    <p class="muted-text">
+
+                        Процентное распределение
+                        невозможно рассчитать.
+
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </article>
+
+
+        <!-- Гистограмма неактивности -->
+
+        <article class="inventory-card">
+
+            <div class="analytics-section-heading">
+
+                <div>
+
+                    <h2>
+                        Распределение по периоду неактивности
+                    </h2>
+
+                    <p class="muted-text">
+
+                        Количество файлов по интервалам
+                        времени с последнего обращения.
+
+                    </p>
+
+                </div>
+
+                <div class="analytics-feature-icon
+                            analytics-icon-amber">
+
+                    {{ icon("clock", 22) }}
+
+                </div>
+
+            </div>
+
+
+            {{ inactivity_chart(
+                snapshot.inactivity_distribution
+            ) }}
+
+
+            <div class="analytics-inline-metrics">
+
+                <span>
+
+                    Порог неактивности:
+                    {{ snapshot.inactivity_days }} дней
+
+                </span>
+
+                <span>
+
+                    Тёмных файлов:
+                    {{ snapshot.dark_data_statistics.dark_files_count }}
+
+                </span>
+
+            </div>
+
+        </article>
+
+
+        <!-- Сохранённые рекомендации -->
+
+        <article class="inventory-card">
+
+            <div class="analytics-section-heading">
+
+                <div>
+
+                    <h2>Сохранённые рекомендации</h2>
+
+                    <p class="muted-text">
+
+                        Результаты оптимизационного анализа.
+
+                    </p>
+
+                </div>
+
+                <div class="analytics-feature-icon
+                            analytics-icon-green">
+
+                    {{ icon("leaf", 22) }}
+
+                </div>
+
+            </div>
+
+
+            <div class="alert alert-info">
+
+                {{ icon("info", 20) }}
+
+                <div>
+
+                    <strong>Исторический отчёт</strong>
+
+                    <p>
+
+                        Отчёт отражает состояние метаданных
+                        на момент выполнения анализа.
+
+                        Последующие изменения файлов и решения
+                        дата-стюарда не изменяют этот отчёт.
+
+                    </p>
+
+                </div>
+
+            </div>
+
 
             {% if not snapshot.recommendations_saved %}
 
-                <div class="inventory-warning">
-                    Перечень рекомендаций сохранён не полностью.
-                    Для получения нового полного отчёта
-                    необходимо повторить анализ.
+                <div class="alert alert-warning">
+
+                    {{ icon("warning", 20) }}
+
+                    <div>
+
+                        <strong>
+                            Отчёт сохранён частично
+                        </strong>
+
+                        <p>
+
+                            Перечень рекомендаций сохранён
+                            не полностью.
+
+                            Для получения нового полного отчёта
+                            необходимо повторить анализ.
+
+                        </p>
+
+                    </div>
+
                 </div>
 
+
             {% elif snapshot.recommendations %}
+
+                {% set action_icons = {
+                    "keep": "shield",
+                    "archive": "archive",
+                    "delete": "delete",
+                    "review": "eye"
+                } %}
+
 
                 <div class="inventory-table-wrapper">
 
                     <table class="inventory-table">
 
                         <thead>
+
                             <tr>
+
                                 <th>Файл</th>
                                 <th>Размер</th>
                                 <th>Причины</th>
                                 <th>Рекомендация</th>
                                 <th>Потенциальное сокращение</th>
+
                             </tr>
+
                         </thead>
 
                         <tbody>
@@ -327,31 +854,69 @@
                                 <tr>
 
                                     <td>
-                                        {{ item.relative_path }}
+
+                                        <div class="action-group">
+
+                                            {{ icon("file", 17) }}
+
+                                            <span>
+
+                                                {{ item.relative_path }}
+
+                                            </span>
+
+                                        </div>
+
                                     </td>
 
+
                                     <td>
-                                        {{ show_size(item.size_bytes) }}
+
+                                        {{ show_size(
+                                            item.size_bytes
+                                        ) }}
+
                                     </td>
+
 
                                     <td class="analytics-reasons">
 
                                         {% for reason in item.reason_titles %}
-                                            <div>{{ reason }}</div>
+
+                                            <div>
+
+                                                {{ reason }}
+
+                                            </div>
+
                                         {% endfor %}
 
+
                                         {% for reason in item.protection_titles %}
+
                                             <div class="analytics-protection">
+
                                                 {{ reason }}
+
                                             </div>
+
                                         {% endfor %}
 
                                     </td>
+
 
                                     <td>
 
                                         <span class="analytics-status
                                                      action-{{ item.action }}">
+
+                                            {{ icon(
+                                                action_icons.get(
+                                                    item.action,
+                                                    "info"
+                                                ),
+                                                14
+                                            ) }}
 
                                             {{ item.action_title }}
 
@@ -359,10 +924,13 @@
 
                                     </td>
 
-                                    <td>
+
+                                    <td class="numeric-cell">
+
                                         {{ show_size(
                                             item.potential_released_bytes
                                         ) }}
+
                                     </td>
 
                                 </tr>
@@ -375,40 +943,103 @@
 
                 </div>
 
+
             {% else %}
 
                 <div class="empty-state">
+
+                    <div class="analytics-feature-icon
+                                analytics-icon-green">
+
+                        {{ icon("success", 26) }}
+
+                    </div>
+
                     <h3>Рекомендации отсутствуют</h3>
+
+                    <p class="muted-text">
+
+                        В сохранённом отчёте нет
+                        записей рекомендаций.
+
+                    </p>
+
                 </div>
 
             {% endif %}
 
         </article>
 
+
     {% elif snapshots %}
+
+        <!-- Сводка истории -->
+
+        <div class="analytics-metric-grid stagger">
+
+            {{ metric(
+                "Отображаемых анализов",
+                snapshots|length,
+                note="До 20 последних записей",
+                icon_name="history"
+            ) }}
+
+            {{ metric(
+                "Полностью сохранённых",
+                snapshots
+                    |selectattr("recommendations_saved")
+                    |list
+                    |length,
+                icon_name="success"
+            ) }}
+
+            {{ metric(
+                "Частично сохранённых",
+                snapshots
+                    |rejectattr("recommendations_saved")
+                    |list
+                    |length,
+                icon_name="database"
+            ) }}
+
+        </div>
+
+
+        <!-- Таблица истории -->
 
         <article class="inventory-card">
 
             <div class="analytics-section-heading">
 
-                <h2>Последние комплексные анализы</h2>
+                <div>
 
-                <span class="muted-text">
+                    <h2>Последние комплексные анализы</h2>
+
+                    <p class="muted-text">
+
+                        Отображается до 20 последних анализов.
+
+                    </p>
+
+                </div>
+
+                <span class="badge">
+
                     Записей: {{ snapshots|length }}
+
                 </span>
 
             </div>
 
-            <p class="muted-text">
-                Отображается до 20 последних анализов.
-            </p>
 
             <div class="inventory-table-wrapper">
 
                 <table class="inventory-table">
 
                     <thead>
+
                         <tr>
+
                             <th>Дата (МСК)</th>
                             <th>Пользователь</th>
                             <th>Порог, дней</th>
@@ -418,7 +1049,9 @@
                             <th>Потенциальное сокращение</th>
                             <th>Статус</th>
                             <th>Действие</th>
+
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -428,48 +1061,89 @@
                             <tr>
 
                                 <td>
-                                    {{ show_date(item.analyzed_at) }}
+
+                                    <div class="action-group">
+
+                                        {{ icon("clock", 16) }}
+
+                                        <span>
+
+                                            {{ show_date(
+                                                item.analyzed_at
+                                            ) }}
+
+                                        </span>
+
+                                    </div>
+
                                 </td>
 
-                                <td>{{ item.username }}</td>
-
-                                <td>{{ item.inactivity_days }}</td>
 
                                 <td>
+
+                                    {{ item.username }}
+
+                                </td>
+
+
+                                <td class="numeric-cell">
+
+                                    {{ item.inactivity_days }}
+
+                                </td>
+
+
+                                <td class="numeric-cell">
+
                                     {{ item.statistics.total_files_count }}
+
                                 </td>
 
-                                <td>
+
+                                <td class="numeric-cell">
+
                                     {{ item.duplicate_statistics.duplicate_groups_count }}
+
                                 </td>
 
-                                <td>
+
+                                <td class="numeric-cell">
+
                                     {{ item.dark_data_statistics.dark_files_count }}
+
                                 </td>
 
+
                                 <td>
-                                    {{ show_size(
-                                        item.statistics.potential_released_bytes
+
+                                    <strong class="text-success">
+
+                                        {{ show_size(
+                                            item.statistics.potential_released_bytes
+                                        ) }}
+
+                                    </strong>
+
+                                    <div class="muted-text">
+
+                                        {{ "%.2f"|format(
+                                            item.statistics.potential_reduction_percent
+                                        ) }}%
+
+                                    </div>
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ saved_status(
+                                        item.recommendations_saved,
+                                        short=true
                                     ) }}
-                                </td>
-
-                                <td>
-
-                                    {% if item.recommendations_saved %}
-
-                                        <span class="status-active">
-                                            Полный
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="status-unconfirmed">
-                                            Частичный
-                                        </span>
-
-                                    {% endif %}
 
                                 </td>
+
 
                                 <td>
 
@@ -478,8 +1152,12 @@
                                         source_id=source.id,
                                         analysis_id=item['_id']
                                     ) }}"
-                                       class="btn btn-secondary btn-small">
-                                        Открыть
+                                       class="icon-btn icon-btn-bordered"
+                                       title="Открыть отчёт"
+                                       aria-label="Открыть отчёт от {{ show_date(item.analyzed_at) }}">
+
+                                        {{ icon("eye", 18) }}
+
                                     </a>
 
                                 </td>
@@ -496,17 +1174,27 @@
 
         </article>
 
+
     {% else %}
 
-        <div class="inventory-card empty-state">
+        <!-- Пустая история -->
 
-            <div class="module-icon">📊</div>
+        <article class="inventory-card empty-state">
+
+            <div class="analytics-feature-icon
+                        analytics-icon-blue">
+
+                {{ icon("history", 28) }}
+
+            </div>
 
             <h2>История анализов пока отсутствует</h2>
 
             <p class="muted-text">
+
                 Здесь будут отображаться результаты
                 сохранённых комплексных анализов.
+
             </p>
 
             <a href="{{ url_for(
@@ -514,10 +1202,16 @@
                 source_id=source.id
             ) }}"
                class="btn btn-primary">
+
+                {{ icon("analytics", 18) }}
+
                 Перейти к аналитике
+
+                {{ icon("arrow-right", 16) }}
+
             </a>
 
-        </div>
+        </article>
 
     {% endif %}
 

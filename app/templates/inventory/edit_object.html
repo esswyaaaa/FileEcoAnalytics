@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
+{% from "components/icons.html" import icon %}
 {% from "components/form_fields.html" import render_field %}
+{% from "components/object_fields.html"
+   import render_object_fields, section_heading %}
 
 {% block title %}
 Редактирование объекта — FileEco Analytics
@@ -8,15 +11,16 @@
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="inventory-page animate-fade-up">
 
-    <div class="breadcrumbs">
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
 
         <a href="{{ url_for('inventory.index') }}">
             Инвентаризация
         </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
         <a href="{{ url_for(
             'inventory.source',
@@ -26,138 +30,211 @@
             {{ source.name }}
         </a>
 
-        <span>/</span>
-        <span>Редактирование</span>
+        {{ icon("chevron-right", 14) }}
 
-    </div>
-
-    <section class="inventory-card source-form-card">
-
-        <span class="section-label">
-            Управление объектами
+        <span aria-current="page">
+            Редактирование
         </span>
 
-        <h1>Редактирование объекта</h1>
+    </nav>
 
-        <p class="muted-text">
-            Изменение метаданных существующей записи.
-        </p>
 
-        <div class="inventory-info">
+    <section class="inventory-card source-form-card modern-form-card">
 
-            <strong>{{ file_object.name }}</strong>
+        <header class="modern-form-header">
 
-            <p>
+            <div class="form-hero-icon">
+
+                {{ icon("edit", 27) }}
+
+            </div>
+
+            <div>
+
+                <span class="section-label">
+                    Управление объектами
+                </span>
+
+                <h1>Редактирование объекта</h1>
+
+                <p class="muted-text">
+                    Изменение метаданных существующей записи.
+                </p>
+
+            </div>
+
+        </header>
+
+
+        <div class="form-context-card">
+
+            <div class="form-context-icon">
+
+                {{ icon(
+                    "folder" if file_object.is_directory else "file",
+                    24
+                ) }}
+
+            </div>
+
+            <div class="form-context-content">
+
+                <small>Объект #{{ file_object.id }}</small>
+
+                <strong>{{ file_object.name }}</strong>
+
                 <code>{{ file_object.relative_path }}</code>
-            </p>
 
-            <p>
-                Идентификатор: {{ file_object.id }}
-            </p>
+            </div>
 
-            <p>
-                Происхождение:
-                {{ file_object.origin_title }}
-            </p>
+            {% if file_object.is_automatic %}
+
+                <span class="origin-automatic">
+                    {{ file_object.origin_title }}
+                </span>
+
+            {% else %}
+
+                <span class="origin-manual">
+                    {{ file_object.origin_title }}
+                </span>
+
+            {% endif %}
 
         </div>
 
+
         {% if file_object.is_automatic %}
 
-            <div class="inventory-info">
+            <div class="form-notice">
 
-                <strong>
-                    Автоматически обнаруженный объект
-                </strong>
-
-                <p>
-                    Фактические метаданные получены
-                    из файловой системы.
-                </p>
-
-                <p>
-                    Для обеспечения достоверности
-                    результатов исследования вручную
-                    можно изменить только описание.
-                </p>
-
-            </div>
-
-            <h2>Фактические метаданные</h2>
-
-            <div class="object-details">
+                {{ icon("lock", 21) }}
 
                 <div>
-                    <span>Название</span>
-                    <strong>{{ file_object.name }}</strong>
-                </div>
 
-                <div>
-                    <span>Тип</span>
                     <strong>
-                        {{ "Каталог"
-                           if file_object.is_directory
-                           else "Файл" }}
+                        Автоматически обнаруженный объект
                     </strong>
-                </div>
 
-                <div>
-                    <span>Размер</span>
-                    <strong>
-                        {{ file_object.size_bytes }} байт
-                    </strong>
-                </div>
+                    <p>
+                        Фактические метаданные получены
+                        из файловой системы.
+                    </p>
 
-                <div>
-                    <span>Владелец</span>
-                    <strong>
-                        {{ file_object.owner_name
-                           or "Не определён" }}
-                    </strong>
-                </div>
-
-                <div>
-                    <span>Состояние</span>
-
-                    {% if file_object.is_present %}
-
-                        <strong class="status-active">
-                            Доступен
-                        </strong>
-
-                    {% else %}
-
-                        <strong class="status-inactive">
-                            Отсутствует
-                        </strong>
-
-                    {% endif %}
+                    <p>
+                        Для обеспечения достоверности
+                        результатов исследования вручную
+                        можно изменить только описание.
+                    </p>
 
                 </div>
 
             </div>
+
+
+            <section class="modern-form-section">
+
+                {{ section_heading(
+                    "Фактические метаданные",
+                    "shield",
+                    "Защищённые данные инвентаризации."
+                ) }}
+
+                <div class="readonly-metadata-grid">
+
+                    <div class="readonly-metadata-item">
+
+                        <span>Название</span>
+
+                        <strong>{{ file_object.name }}</strong>
+
+                    </div>
+
+                    <div class="readonly-metadata-item">
+
+                        <span>Тип</span>
+
+                        <strong>
+                            {{ "Каталог"
+                               if file_object.is_directory
+                               else "Файл" }}
+                        </strong>
+
+                    </div>
+
+                    <div class="readonly-metadata-item">
+
+                        <span>Размер</span>
+
+                        <strong>
+                            {{ file_object.size_bytes }} байт
+                        </strong>
+
+                    </div>
+
+                    <div class="readonly-metadata-item">
+
+                        <span>Владелец</span>
+
+                        <strong>
+                            {{ file_object.owner_name
+                               or "Не определён" }}
+                        </strong>
+
+                    </div>
+
+                    <div class="readonly-metadata-item">
+
+                        <span>Состояние</span>
+
+                        {% if file_object.is_present %}
+
+                            <strong class="status-active">
+                                Доступен
+                            </strong>
+
+                        {% else %}
+
+                            <strong class="status-inactive">
+                                Отсутствует
+                            </strong>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </section>
 
         {% else %}
 
-            <div class="inventory-info">
+            <div class="form-notice form-notice-warning">
 
-                <strong>
-                    Ручная неподтверждённая запись
-                </strong>
+                {{ icon("info", 21) }}
 
-                <p>
-                    Вы можете изменить все введённые
-                    вручную метаданные объекта.
-                </p>
+                <div>
 
-                <p>
-                    Изменения не затрагивают физические
-                    файлы и каталоги.
-                </p>
+                    <strong>
+                        Ручная неподтверждённая запись
+                    </strong>
+
+                    <p>
+                        Вы можете изменить все введённые
+                        вручную метаданные объекта.
+                    </p>
+
+                    <p>
+                        Изменения не затрагивают физические
+                        файлы и каталоги.
+                    </p>
+
+                </div>
 
             </div>
 
         {% endif %}
+
 
         <form method="POST">
 
@@ -165,76 +242,83 @@
 
             {% if file_object.is_manual %}
 
-                {{ render_field(
-                    form.relative_path,
-                    placeholder="documents/report.txt"
-                ) }}
-
-                <div class="object-form-grid">
-
-                    {{ render_field(form.object_type) }}
-
-                    {{ render_field(form.size_bytes) }}
-
-                </div>
-
-                {{ render_field(form.owner_name) }}
-
-                <h2 class="object-form-section">
-                    Временные метаданные
-                </h2>
-
-                <p class="muted-text">
-                    Все даты отображаются и редактируются
-                    по московскому времени (МСК, UTC+3).
-                    Неизвестные даты можно оставить пустыми.
-                </p>
-
-                <div class="object-form-grid">
-
-                    {{ render_field(form.created_at) }}
-
-                    {{ render_field(form.modified_at) }}
-
-                    {{ render_field(form.accessed_at) }}
-
-                </div>
-
-                <h2 class="object-form-section">
-                    Дополнительные метаданные
-                </h2>
-
-                {{ render_field(form.checksum) }}
+                {{ render_object_fields(form) }}
 
             {% endif %}
 
-            {{ render_field(
-                form.description,
-                placeholder="Описание объекта",
-                help_text="Не более 2000 символов."
-            ) }}
 
-            <div class="inventory-info">
+            <section class="modern-form-section">
 
-                Все изменения будут зафиксированы
-                в журнале действий с указанием
-                пользователя, времени и характера
-                изменения.
+                {{ section_heading(
+                    "Описание объекта",
+                    "edit",
+                    "Дополнительная информация о назначении объекта."
+                ) }}
+
+                {{ render_field(
+                    form.description,
+                    placeholder="Описание объекта",
+                    help_text="Не более 2000 символов."
+                ) }}
+
+            </section>
+
+
+            <div class="form-notice">
+
+                {{ icon("history", 20) }}
+
+                <div>
+
+                    <strong>Журналирование изменений</strong>
+
+                    <p>
+                        Все изменения будут зафиксированы
+                        в журнале действий с указанием
+                        пользователя, времени и характера
+                        изменения.
+                    </p>
+
+                </div>
 
             </div>
 
-            <div class="inventory-actions">
 
-                {{ form.submit(class="btn btn-primary") }}
+            <div class="modern-form-footer">
 
-                <a class="btn btn-secondary"
-                   href="{{ url_for(
-                       'inventory.source',
-                       source_id=source.id,
-                       presence='all'
-                   ) }}">
-                    Отмена
-                </a>
+                <span class="form-required-note">
+
+                    {{ icon("shield", 15) }}
+
+                    Изменения журналируются
+
+                </span>
+
+                <div class="modern-form-actions">
+
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id,
+                           presence='all'
+                       ) }}">
+
+                        Отмена
+
+                    </a>
+
+                    <button type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-primary">
+
+                        {{ icon("save", 18) }}
+
+                        {{ form.submit.label.text }}
+
+                    </button>
+
+                </div>
 
             </div>
 

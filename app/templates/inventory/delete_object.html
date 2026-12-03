@@ -1,5 +1,6 @@
-
 {% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
 
 {% block title %}
 Удаление объекта — FileEco Analytics
@@ -7,15 +8,16 @@
 
 {% block content %}
 
-<section class="inventory-page">
+<section class="inventory-page animate-fade-up">
 
-    <div class="breadcrumbs">
+    <nav class="breadcrumbs"
+         aria-label="Навигационная цепочка">
 
         <a href="{{ url_for('inventory.index') }}">
             Инвентаризация
         </a>
 
-        <span>/</span>
+        {{ icon("chevron-right", 14) }}
 
         <a href="{{ url_for(
             'inventory.source',
@@ -25,120 +27,194 @@
             {{ source.name }}
         </a>
 
-        <span>/</span>
-        <span>Удаление</span>
+        {{ icon("chevron-right", 14) }}
 
-    </div>
+        <span aria-current="page">Удаление</span>
 
-    <section class="inventory-card source-form-card">
+    </nav>
 
-        <span class="section-label">
-            Управление объектами
-        </span>
 
-        <h1>Удаление объекта</h1>
+    <section class="inventory-card source-form-card modern-form-card delete-form-card"
+             data-delete-content>
 
-        <p class="muted-text">
-            Подтвердите удаление записи
-            из каталога метаданных.
-        </p>
+        <header class="modern-form-header">
 
-        <div class="object-details">
+            <div class="form-hero-icon form-hero-danger">
 
-            <div>
-                <span>Идентификатор</span>
-                <strong>{{ file_object.id }}</strong>
+                {{ icon("delete", 28) }}
+
             </div>
 
             <div>
-                <span>Название</span>
+
+                <span class="section-label danger-section-label">
+                    Удаление записи
+                </span>
+
+                <h1 id="delete-object-title">
+                    Удаление объекта
+                </h1>
+
+                <p class="muted-text">
+                    Подтвердите удаление записи
+                    из каталога метаданных.
+                </p>
+
+            </div>
+
+        </header>
+
+
+        <div class="form-context-card">
+
+            <div class="form-context-icon">
+
+                {{ icon(
+                    "folder" if file_object.is_directory else "file",
+                    24
+                ) }}
+
+            </div>
+
+            <div class="form-context-content">
+
+                <small>Объект #{{ file_object.id }}</small>
+
                 <strong>{{ file_object.name }}</strong>
+
+                <code>{{ file_object.relative_path }}</code>
+
             </div>
 
-            <div>
-                <span>Относительный путь</span>
-                <strong>
-                    {{ file_object.relative_path }}
-                </strong>
-            </div>
+        </div>
 
-            <div>
+
+        <div class="readonly-metadata-grid">
+
+            <div class="readonly-metadata-item">
+
                 <span>Тип объекта</span>
+
                 <strong>
                     {{ "Каталог"
                        if file_object.is_directory
                        else "Файл" }}
                 </strong>
+
             </div>
 
-            <div>
+            <div class="readonly-metadata-item">
+
                 <span>Размер</span>
+
                 <strong>
                     {{ file_object.size_bytes }} байт
                 </strong>
+
             </div>
 
-            <div>
+            <div class="readonly-metadata-item">
+
                 <span>Происхождение</span>
+
                 <strong>
                     {{ file_object.origin_title }}
                 </strong>
+
             </div>
 
         </div>
 
-        <div class="inventory-warning">
 
-            <strong>Внимание!</strong>
+        <div class="form-notice form-notice-danger">
 
-            <p>
-                Запись будет удалена из базы данных.
-                Отменить эту операцию через текущую
-                форму невозможно.
-            </p>
+            {{ icon("warning", 22) }}
 
-            <p>
-                Физический файл или каталог
-                на диске удалён не будет.
-            </p>
+            <div>
 
-            {% if file_object.is_automatic %}
+                <strong>Внимание!</strong>
 
                 <p>
-                    Если объект продолжает существовать
-                    на диске, при следующей инвентаризации
-                    он будет зарегистрирован повторно.
+                    Запись будет удалена из базы данных.
+                    Отменить эту операцию через текущую
+                    форму невозможно.
                 </p>
 
-            {% endif %}
+                <p>
+                    Физический файл или каталог
+                    на диске удалён не будет.
+                </p>
 
-            <p>
-                Информация об удалении сохранится
-                в журнале действий.
-            </p>
+                {% if file_object.is_automatic %}
+
+                    <p>
+                        Если объект продолжает существовать
+                        на диске, при следующей инвентаризации
+                        он будет зарегистрирован повторно.
+                    </p>
+
+                {% endif %}
+
+                <p>
+                    Информация об удалении сохранится
+                    в журнале действий.
+                </p>
+
+            </div>
 
         </div>
 
-        <form method="POST">
+
+        <form method="POST"
+              action="{{ url_for(
+                  'objects.delete',
+                  object_id=file_object.id
+              ) }}"
+              data-delete-form>
 
             {{ form.hidden_tag() }}
 
-            <div class="object-confirmation">
+            <label class="modern-confirmation">
 
-                {{ form.confirm(class="confirmation-checkbox") }}
+                {{ form.confirm(
+                    class="confirmation-checkbox",
+                    aria_invalid="true"
+                        if form.confirm.errors
+                        else "false",
+                    aria_describedby="delete-confirm-errors"
+                        if form.confirm.errors
+                        else false
+                ) }}
 
-                {{ form.confirm.label }}
+                <span>
 
-            </div>
+                    <strong>
+                        {{ form.confirm.label.text }}
+                    </strong>
+
+                    <small>
+                        Я понимаю последствия удаления
+                        записи из каталога.
+                    </small>
+
+                </span>
+
+            </label>
+
 
             {% if form.confirm.errors %}
 
-                <div class="field-errors">
+                <div class="field-errors"
+                     id="delete-confirm-errors">
 
                     {% for error in form.confirm.errors %}
 
                         <span class="field-error">
+
+                            {{ icon("error", 15) }}
+
                             {{ error }}
+
                         </span>
 
                     {% endfor %}
@@ -147,18 +223,36 @@
 
             {% endif %}
 
-            <div class="inventory-actions">
 
-                {{ form.submit(class="btn btn-danger") }}
+            <div class="modern-form-footer">
 
-                <a class="btn btn-secondary"
-                   href="{{ url_for(
-                       'inventory.source',
-                       source_id=source.id,
-                       presence='all'
-                   ) }}">
-                    Отмена
-                </a>
+                <div class="modern-form-actions">
+
+                    <a class="btn btn-secondary"
+                       data-delete-cancel
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id,
+                           presence='all'
+                       ) }}">
+
+                        Отмена
+
+                    </a>
+
+                    <button type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-danger"
+                            data-delete-submit>
+
+                        {{ icon("delete", 18) }}
+
+                        {{ form.submit.label.text }}
+
+                    </button>
+
+                </div>
 
             </div>
 
@@ -167,5 +261,10 @@
     </section>
 
 </section>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/object_forms.js'
+) }}" defer></script>
 
 {% endblock %}

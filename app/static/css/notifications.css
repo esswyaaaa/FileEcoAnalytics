@@ -1,0 +1,237 @@
+/* ==================================================
+   FileEco Analytics
+   Toast Notifications
+   ================================================== */
+
+
+/* Контейнер */
+
+.toast-container {
+    position: fixed;
+
+    top: calc(var(--topbar-height) + 16px);
+    right: 24px;
+
+    z-index: var(--z-toast);
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: min(390px, calc(100vw - 32px));
+
+    max-height: calc(100dvh - 100px);
+
+    overflow-y: auto;
+
+    pointer-events: none;
+}
+
+.toast-container:empty {
+    display: none;
+}
+
+
+/* Основная карточка */
+
+.toast {
+    --toast-color: var(--info);
+    --toast-soft: var(--info-soft);
+
+    position: relative;
+
+    flex-shrink: 0;
+
+    width: 100%;
+
+    overflow: hidden;
+
+    background: var(--surface-elevated);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    box-shadow: var(--shadow-lg);
+
+    pointer-events: auto;
+}
+
+
+/* Цветовые состояния */
+
+.toast-success {
+    --toast-color: var(--success);
+    --toast-soft: var(--success-soft);
+}
+
+.toast-info {
+    --toast-color: var(--info);
+    --toast-soft: var(--info-soft);
+}
+
+.toast-warning {
+    --toast-color: var(--warning);
+    --toast-soft: var(--warning-soft);
+}
+
+.toast-error {
+    --toast-color: var(--danger);
+    --toast-soft: var(--danger-soft);
+}
+
+
+/* Содержимое */
+
+.toast-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 16px;
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 38px;
+    height: 38px;
+
+    background: var(--toast-soft);
+    color: var(--toast-color);
+
+    border-radius: var(--radius-sm);
+}
+
+.toast-body {
+    flex: 1;
+    min-width: 0;
+
+    padding-top: 1px;
+}
+
+.toast-title {
+    margin-bottom: 4px;
+
+    color: var(--text);
+
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.toast-message {
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+
+/* Кнопка закрытия */
+
+.toast-close {
+    width: 26px;
+    height: 26px;
+
+    margin-top: -3px;
+    margin-right: -4px;
+
+    color: var(--text-muted);
+}
+
+.toast-close:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+
+/* Полоска оставшегося времени */
+
+.toast-progress-track {
+    width: 100%;
+    height: 3px;
+
+    overflow: hidden;
+
+    background: var(--toast-soft);
+}
+
+.toast-progress {
+    width: 100%;
+    height: 100%;
+
+    background: var(--toast-color);
+
+    transform-origin: left center;
+
+    animation-play-state: paused;
+}
+
+
+/* Состояние закрытия */
+
+.toast.is-leaving {
+    pointer-events: none;
+}
+
+
+/* Страницы авторизации */
+
+.guest-body .toast-container {
+    top: 92px;
+}
+
+
+/* Адаптивность */
+
+@media (max-width: 640px) {
+
+    .toast-container,
+    .guest-body .toast-container {
+        top: 76px;
+        right: 12px;
+        left: 12px;
+
+        width: auto;
+
+        max-height: calc(100dvh - 92px);
+
+        gap: 8px;
+    }
+
+    .toast-content {
+        gap: 10px;
+
+        padding: 13px;
+    }
+
+    .toast-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .toast-title,
+    .toast-message {
+        font-size: 12px;
+    }
+
+}
+
+
+/* Уменьшенное движение */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .toast-progress-track {
+        display: none;
+    }
+
+}
