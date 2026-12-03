@@ -1,0 +1,161 @@
+
+{% extends "base.html" %}
+
+{% from "components/form_fields.html" import render_field %}
+
+{% block title %}
+Добавление объекта — FileEco Analytics
+{% endblock %}
+
+{% block content %}
+
+<section class="inventory-page">
+
+    <div class="breadcrumbs">
+
+        <a href="{{ url_for('inventory.index') }}">
+            Инвентаризация
+        </a>
+
+        <span>/</span>
+
+        <a href="{{ url_for(
+            'inventory.source',
+            source_id=source.id
+        ) }}">
+            {{ source.name }}
+        </a>
+
+        <span>/</span>
+        <span>Добавление объекта</span>
+
+    </div>
+
+    <section class="inventory-card source-form-card">
+
+        <span class="section-label">
+            Управление объектами
+        </span>
+
+        <h1>Добавление объекта</h1>
+
+        <p class="muted-text">
+            Заполните метаданные нового объекта
+            файловой системы.
+        </p>
+
+        <div class="inventory-info">
+
+            <strong>Источник данных</strong>
+
+            <p>{{ source.name }}</p>
+
+            <p>
+                <code>
+                    data_sources/{{ source.relative_path }}
+                </code>
+            </p>
+
+        </div>
+
+        <div class="inventory-info">
+
+            <strong>Ручная регистрация объекта</strong>
+
+            <p>
+                Создаётся запись в базе данных.
+                Физический файл или каталог на диске
+                не создаётся.
+            </p>
+
+            <p>
+                Запись будет считаться неподтверждённой,
+                пока объект не будет обнаружен
+                при инвентаризации.
+            </p>
+
+        </div>
+
+        <form method="POST">
+
+            {{ form.hidden_tag() }}
+
+            {{ render_field(
+                form.relative_path,
+                placeholder="documents/report.txt",
+                help_text="Путь относительно выбранного источника."
+            ) }}
+
+            <div class="object-form-grid">
+
+                {{ render_field(form.object_type) }}
+
+                {{ render_field(
+                    form.size_bytes,
+                    placeholder="0",
+                    help_text="Размер объекта в байтах."
+                ) }}
+
+            </div>
+
+            {{ render_field(
+                form.owner_name,
+                placeholder="Имя владельца"
+            ) }}
+
+            <h2 class="object-form-section">
+                Временные метаданные
+            </h2>
+
+            <p class="muted-text">
+                Все даты указываются в UTC.
+                Неизвестные даты можно оставить пустыми.
+            </p>
+
+            <div class="object-form-grid">
+
+                {{ render_field(form.created_at) }}
+
+                {{ render_field(form.modified_at) }}
+
+                {{ render_field(form.accessed_at) }}
+
+            </div>
+
+            <h2 class="object-form-section">
+                Дополнительные метаданные
+            </h2>
+
+            {{ render_field(
+                form.checksum,
+                placeholder="64 шестнадцатеричных символа",
+                help_text="Необязательное поле. Для каталогов контрольная сумма не используется."
+            ) }}
+
+            {{ render_field(
+                form.description,
+                placeholder="Назначение и особенности объекта",
+                help_text="Не более 2000 символов."
+            ) }}
+
+            <div class="inventory-actions">
+
+                {{ form.submit(class="btn btn-primary") }}
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for(
+                       'inventory.source',
+                       source_id=source.id
+                   ) }}">
+                    Отмена
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</section>
+
+{% endblock %}

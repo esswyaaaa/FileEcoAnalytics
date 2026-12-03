@@ -13,6 +13,33 @@
     {% endif %}
 {% endmacro %}
 
+{% macro filter_select(name, title, choices, selected) %}
+
+    <div class="filter-field">
+
+        <label for="{{ name }}">{{ title }}</label>
+
+        <select id="{{ name }}"
+                name="{{ name }}"
+                class="form-control">
+
+            {% for value, label in choices %}
+
+                <option value="{{ value }}"
+                    {% if selected == value %}
+                        selected
+                    {% endif %}>
+                    {{ label }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+{% endmacro %}
+
 {% block content %}
 
 <section class="inventory-page">
@@ -53,30 +80,61 @@
 
         </div>
 
-        {% if can_scan and source.is_active %}
+        <div class="source-header-actions">
 
-            <form method="POST"
-                  action="{{ url_for(
-                      'inventory.scan',
-                      source_id=source.id
-                  ) }}">
+            {% if can_manage_objects %}
 
-                {{ scan_form.hidden_tag() }}
+                <a class="btn btn-primary"
+                   href="{{ url_for(
+                       'objects.add',
+                       source_id=source.id
+                   ) }}">
+                    + Добавить объект
+                </a>
 
-                {{ scan_form.submit(
-                    class="btn btn-primary"
-                ) }}
+            {% endif %}
 
-            </form>
+            {% if can_scan and source.is_active %}
 
-        {% endif %}
+                <form method="POST"
+                      action="{{ url_for(
+                          'inventory.scan',
+                          source_id=source.id
+                      ) }}">
+
+                    {{ scan_form.hidden_tag() }}
+
+                    {{ scan_form.submit(
+                        class="btn btn-secondary"
+                    ) }}
+
+                </form>
+
+            {% endif %}
+
+        </div>
 
     </div>
+
+    {% if not can_manage_objects %}
+
+        <div class="inventory-info">
+
+            <strong>Режим просмотра</strong>
+
+            <p>
+                Изменение записей данного источника
+                недоступно.
+            </p>
+
+        </div>
+
+    {% endif %}
 
     <div class="inventory-stat-grid">
 
         <div class="inventory-card stat-card">
-            <span>Всего объектов</span>
+            <span>Всего объектов на диске</span>
             <strong>{{ statistics.objects_count }}</strong>
         </div>
 
@@ -91,21 +149,73 @@
         </div>
 
         <div class="inventory-card stat-card">
+
             <span>Объём данных</span>
+
             <strong>
                 {{ "%.2f"|format(
                     statistics.total_size_bytes / 1024
                 ) }} КиБ
             </strong>
+
             <small>
                 {{ statistics.total_size_bytes }} байт
             </small>
+
         </div>
 
         <div class="inventory-card stat-card">
             <span>Отсутствующие объекты</span>
             <strong>{{ statistics.missing_count }}</strong>
         </div>
+
+        <div class="inventory-card stat-card stat-manual">
+
+            <span>Ручные записи</span>
+
+            <strong>{{ statistics.manual_count }}</strong>
+
+            <a class="stat-link"
+               href="{{ url_for(
+                   'inventory.source',
+                   source_id=source.id,
+                   presence='unconfirmed'
+               ) }}">
+                Просмотреть записи
+            </a>
+
+        </div>
+
+        <div class="inventory-card stat-card">
+
+            <span>Всего записей в каталоге</span>
+
+            <strong>{{ statistics.catalog_count }}</strong>
+
+            <a class="stat-link"
+               href="{{ url_for(
+                   'inventory.source',
+                   source_id=source.id,
+                   presence='all'
+               ) }}">
+                Показать все
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="inventory-info">
+
+        <strong>Достоверность метаданных</strong>
+
+        <p>
+            В статистику объектов на диске и объёма
+            данных включаются только автоматически
+            обнаруженные и присутствующие объекты.
+            Ручные неподтверждённые записи учитываются
+            отдельно.
+        </p>
 
     </div>
 
@@ -122,6 +232,7 @@
             <div class="inventory-filter-grid">
 
                 <div class="filter-field">
+
                     <label for="search">Поиск</label>
 
                     <input type="search"
@@ -129,35 +240,23 @@
                            name="search"
                            class="form-control"
                            value="{{ filters.search }}"
-                           placeholder="Имя, путь, владелец, SHA-256">
+                           placeholder="Имя, путь, описание, SHA-256">
+
                 </div>
 
-                <div class="filter-field">
-                    <label for="type">Тип объекта</label>
-
-                    <select id="type"
-                            name="type"
-                            class="form-control">
-
-                        {% for value, label in [
-                            ("", "Все типы"),
-                            ("file", "Файлы"),
-                            ("directory", "Каталоги")
-                        ] %}
-
-                            <option value="{{ value }}"
-                                {% if filters.type == value %}
-                                    selected
-                                {% endif %}>
-                                {{ label }}
-                            </option>
-
-                        {% endfor %}
-
-                    </select>
-                </div>
+                {{ filter_select(
+                    "type",
+                    "Тип объекта",
+                    [
+                        ("", "Все типы"),
+                        ("file", "Файлы"),
+                        ("directory", "Каталоги")
+                    ],
+                    filters.type
+                ) }}
 
                 <div class="filter-field">
+
                     <label for="extension">Расширение</label>
 
                     <input type="text"
@@ -166,34 +265,34 @@
                            class="form-control"
                            value="{{ filters.extension }}"
                            placeholder=".txt">
+
                 </div>
 
-                <div class="filter-field">
-                    <label for="presence">Статус</label>
+                {{ filter_select(
+                    "presence",
+                    "Статус",
+                    [
+                        ("present", "Доступные"),
+                        ("missing", "Отсутствующие"),
+                        ("unconfirmed", "Неподтверждённые"),
+                        ("all", "Все объекты")
+                    ],
+                    filters.presence
+                ) }}
 
-                    <select id="presence"
-                            name="presence"
-                            class="form-control">
-
-                        {% for value, label in [
-                            ("present", "Доступные"),
-                            ("missing", "Отсутствующие"),
-                            ("all", "Все объекты")
-                        ] %}
-
-                            <option value="{{ value }}"
-                                {% if filters.presence == value %}
-                                    selected
-                                {% endif %}>
-                                {{ label }}
-                            </option>
-
-                        {% endfor %}
-
-                    </select>
-                </div>
+                {{ filter_select(
+                    "origin",
+                    "Происхождение",
+                    [
+                        ("all", "Все записи"),
+                        ("automatic", "Инвентаризация"),
+                        ("manual", "Ручное добавление")
+                    ],
+                    filters.origin
+                ) }}
 
                 <div class="filter-field">
+
                     <label for="min_size">
                         Минимальный размер, байт
                     </label>
@@ -202,13 +301,16 @@
                            id="min_size"
                            name="min_size"
                            min="0"
+                           max="9223372036854775807"
                            class="form-control"
                            value="{{ filters.min_size
                                if filters.min_size is not none
                                else '' }}">
+
                 </div>
 
                 <div class="filter-field">
+
                     <label for="max_size">
                         Максимальный размер, байт
                     </label>
@@ -217,13 +319,16 @@
                            id="max_size"
                            name="max_size"
                            min="0"
+                           max="9223372036854775807"
                            class="form-control"
                            value="{{ filters.max_size
                                if filters.max_size is not none
                                else '' }}">
+
                 </div>
 
                 <div class="filter-field">
+
                     <label for="accessed_before">
                         Последнее обращение не позднее (UTC)
                     </label>
@@ -233,63 +338,44 @@
                            name="accessed_before"
                            class="form-control"
                            value="{{ filters.accessed_before }}">
+
                 </div>
 
-                <div class="filter-field">
-                    <label for="sort">Сортировка</label>
+                {{ filter_select(
+                    "sort",
+                    "Сортировка",
+                    [
+                        ("name", "По названию"),
+                        ("type", "По типу"),
+                        ("size", "По размеру"),
+                        ("created", "По дате создания"),
+                        ("modified", "По дате изменения"),
+                        ("accessed", "По дате обращения"),
+                        ("scanned", "По дате сканирования"),
+                        ("owner", "По владельцу"),
+                        ("origin", "По происхождению"),
+                        ("updated", "По дате редактирования")
+                    ],
+                    filters.sort
+                ) }}
 
-                    <select id="sort"
-                            name="sort"
-                            class="form-control">
-
-                        {% for value, label in [
-                            ("name", "По названию"),
-                            ("type", "По типу"),
-                            ("size", "По размеру"),
-                            ("created", "По дате создания"),
-                            ("modified", "По дате изменения"),
-                            ("accessed", "По дате обращения"),
-                            ("scanned", "По дате сканирования"),
-                            ("owner", "По владельцу")
-                        ] %}
-
-                            <option value="{{ value }}"
-                                {% if filters.sort == value %}
-                                    selected
-                                {% endif %}>
-                                {{ label }}
-                            </option>
-
-                        {% endfor %}
-
-                    </select>
-                </div>
-
-                <div class="filter-field">
-                    <label for="order">Порядок</label>
-
-                    <select id="order"
-                            name="order"
-                            class="form-control">
-
-                        <option value="asc"
-                            {% if filters.order == "asc" %}
-                                selected
-                            {% endif %}>
-                            По возрастанию
-                        </option>
-
-                        <option value="desc"
-                            {% if filters.order == "desc" %}
-                                selected
-                            {% endif %}>
-                            По убыванию
-                        </option>
-
-                    </select>
-                </div>
+                {{ filter_select(
+                    "order",
+                    "Порядок",
+                    [
+                        ("asc", "По возрастанию"),
+                        ("desc", "По убыванию")
+                    ],
+                    filters.order
+                ) }}
 
             </div>
+
+            <p class="muted-text">
+                Для просмотра ручных записей выберите
+                статус «Неподтверждённые» или
+                «Все объекты».
+            </p>
 
             <div class="inventory-actions">
 
@@ -331,10 +417,19 @@
                 <table class="inventory-table">
 
                     <thead>
+
                         <tr>
+
                             <th>Название</th>
+
+                            {% if can_manage_objects %}
+                                <th>Действия</th>
+                            {% endif %}
+
                             <th>Относительный путь</th>
                             <th>Тип</th>
+                            <th>Происхождение</th>
+                            <th>Статус</th>
                             <th>Расширение</th>
                             <th>Размер, байт</th>
                             <th>Владелец</th>
@@ -343,8 +438,13 @@
                             <th>Обращение (UTC)</th>
                             <th>SHA-256</th>
                             <th>Сканирование (UTC)</th>
-                            <th>Статус</th>
+                            <th>Описание</th>
+                            <th>Добавил вручную</th>
+                            <th>Редактировал</th>
+                            <th>Редактирование (UTC)</th>
+
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -354,6 +454,7 @@
                             <tr>
 
                                 <td>
+
                                     {% if item.is_directory %}
                                         📁
                                     {% else %}
@@ -361,16 +462,85 @@
                                     {% endif %}
 
                                     {{ item.name }}
+
                                 </td>
+
+                                {% if can_manage_objects %}
+
+                                    <td>
+
+                                        <div class="object-row-actions">
+
+                                            <a class="btn btn-edit btn-small"
+                                               href="{{ url_for(
+                                                   'objects.edit',
+                                                   object_id=item.id
+                                               ) }}">
+                                                Изменить
+                                            </a>
+
+                                            <a class="btn btn-danger-outline btn-small"
+                                               href="{{ url_for(
+                                                   'objects.delete',
+                                                   object_id=item.id
+                                               ) }}">
+                                                Удалить
+                                            </a>
+
+                                        </div>
+
+                                    </td>
+
+                                {% endif %}
 
                                 <td>{{ item.relative_path }}</td>
 
                                 <td>
-                                    {% if item.is_directory %}
-                                        Каталог
+                                    {{ "Каталог"
+                                       if item.is_directory
+                                       else "Файл" }}
+                                </td>
+
+                                <td>
+
+                                    {% if item.is_manual %}
+
+                                        <span class="origin-manual">
+                                            Ручное добавление
+                                        </span>
+
                                     {% else %}
-                                        Файл
+
+                                        <span class="origin-automatic">
+                                            Инвентаризация
+                                        </span>
+
                                     {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.is_manual %}
+
+                                        <span class="status-unconfirmed">
+                                            Не подтверждён
+                                        </span>
+
+                                    {% elif item.is_present %}
+
+                                        <span class="status-active">
+                                            Доступен
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="status-inactive">
+                                            Отсутствует
+                                        </span>
+
+                                    {% endif %}
+
                                 </td>
 
                                 <td>{{ item.extension or "—" }}</td>
@@ -378,15 +548,21 @@
                                 <td>{{ item.size_bytes }}</td>
 
                                 <td>
-                                    {{ item.owner_name or
-                                       "Не определён" }}
+                                    {{ item.owner_name
+                                       or "Не определён" }}
                                 </td>
 
-                                <td>{{ show_date(item.created_at) }}</td>
+                                <td>
+                                    {{ show_date(item.created_at) }}
+                                </td>
 
-                                <td>{{ show_date(item.modified_at) }}</td>
+                                <td>
+                                    {{ show_date(item.modified_at) }}
+                                </td>
 
-                                <td>{{ show_date(item.accessed_at) }}</td>
+                                <td>
+                                    {{ show_date(item.accessed_at) }}
+                                </td>
 
                                 <td class="checksum-cell">
 
@@ -410,24 +586,40 @@
 
                                 </td>
 
-                                <td>{{ show_date(item.scanned_at) }}</td>
+                                <td>
+                                    {{ show_date(item.scanned_at) }}
+                                </td>
+
+                                <td class="object-description-cell">
+                                    {{ item.description or "—" }}
+                                </td>
 
                                 <td>
 
-                                    {% if item.is_present %}
+                                    {% if item.created_by %}
 
-                                        <span class="status-active">
-                                            Доступен
-                                        </span>
+                                        {{ item.created_by.username }}
 
                                     {% else %}
-
-                                        <span class="status-inactive">
-                                            Отсутствует
-                                        </span>
-
+                                        —
                                     {% endif %}
 
+                                </td>
+
+                                <td>
+
+                                    {% if item.updated_by %}
+
+                                        {{ item.updated_by.username }}
+
+                                    {% else %}
+                                        —
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+                                    {{ show_date(item.updated_at) }}
                                 </td>
 
                             </tr>
@@ -440,48 +632,6 @@
 
             </div>
 
-            {% if pagination.pages > 1 %}
-
-                <nav class="inventory-pagination"
-                     aria-label="Страницы результатов">
-
-                    {% if pagination.has_prev %}
-
-                        <a class="btn btn-secondary"
-                           href="{{ url_for(
-                               'inventory.source',
-                               source_id=source.id,
-                               page=pagination.prev_num,
-                               **filters
-                           ) }}">
-                            Назад
-                        </a>
-
-                    {% endif %}
-
-                    <span>
-                        Страница {{ pagination.page }}
-                        из {{ pagination.pages }}
-                    </span>
-
-                    {% if pagination.has_next %}
-
-                        <a class="btn btn-secondary"
-                           href="{{ url_for(
-                               'inventory.source',
-                               source_id=source.id,
-                               page=pagination.next_num,
-                               **filters
-                           ) }}">
-                            Далее
-                        </a>
-
-                    {% endif %}
-
-                </nav>
-
-            {% endif %}
-
         {% else %}
 
             <div class="empty-state">
@@ -493,15 +643,78 @@
                 <p class="muted-text">
 
                     {% if not source.last_scan_at %}
-                        Запустите первую инвентаризацию.
+
+                        Запустите первую инвентаризацию
+                        или добавьте объект вручную,
+                        если у вас есть соответствующие права.
+
                     {% else %}
+
                         Измените параметры поиска
                         или повторите сканирование.
+
                     {% endif %}
 
                 </p>
 
             </div>
+
+        {% endif %}
+
+        {% if pagination.pages > 1
+              or pagination.page > 1 %}
+
+            <nav class="inventory-pagination"
+                 aria-label="Страницы результатов">
+
+                {% if pagination.has_prev %}
+
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id,
+                           page=pagination.prev_num,
+                           **filters
+                       ) }}">
+                        Назад
+                    </a>
+
+                {% endif %}
+
+                <span>
+                    Страница {{ pagination.page }}
+                    из {{ pagination.pages }}
+                </span>
+
+                {% if pagination.has_next %}
+
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id,
+                           page=pagination.next_num,
+                           **filters
+                       ) }}">
+                        Далее
+                    </a>
+
+                {% endif %}
+
+                {% if pagination.page > pagination.pages %}
+
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(
+                           'inventory.source',
+                           source_id=source.id,
+                           page=1,
+                           **filters
+                       ) }}">
+                        На первую страницу
+                    </a>
+
+                {% endif %}
+
+            </nav>
 
         {% endif %}
 
@@ -519,8 +732,10 @@
         {% if not history_available %}
 
             <div class="inventory-info">
+
                 История временно недоступна.
                 Актуальные метаданные остаются в SQLite.
+
             </div>
 
         {% elif snapshots %}
@@ -530,6 +745,7 @@
                 <table class="inventory-table">
 
                     <thead>
+
                         <tr>
                             <th>Дата (UTC)</th>
                             <th>Объектов</th>
@@ -539,8 +755,10 @@
                             <th>Новых</th>
                             <th>Изменённых</th>
                             <th>Отсутствующих</th>
+                            <th>Подтверждённых</th>
                             <th>Длительность, с</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -548,23 +766,53 @@
                         {% for snapshot in snapshots %}
 
                             <tr>
+
                                 <td>
-                                    {{ show_date(snapshot.scanned_at) }}
+                                    {{ show_date(
+                                        snapshot.scanned_at
+                                    ) }}
                                 </td>
 
-                                <td>{{ snapshot.objects_count }}</td>
-                                <td>{{ snapshot.files_count }}</td>
-                                <td>{{ snapshot.directories_count }}</td>
-                                <td>{{ snapshot.total_size_bytes }}</td>
-                                <td>{{ snapshot.new_objects }}</td>
-                                <td>{{ snapshot.updated_objects }}</td>
-                                <td>{{ snapshot.missing_objects }}</td>
+                                <td>
+                                    {{ snapshot.objects_count }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.files_count }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.directories_count }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.total_size_bytes }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.new_objects }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.updated_objects }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.missing_objects }}
+                                </td>
+
+                                <td>
+                                    {{ snapshot.get(
+                                        "confirmed_objects", 0
+                                    ) }}
+                                </td>
 
                                 <td>
                                     {{ "%.4f"|format(
                                         snapshot.duration_seconds
                                     ) }}
                                 </td>
+
                             </tr>
 
                         {% endfor %}

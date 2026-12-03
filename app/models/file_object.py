@@ -23,6 +23,10 @@ class FileObject(db.Model):
             "object_type IN ('file', 'directory')",
             name="ck_file_object_type"
         ),
+        db.CheckConstraint(
+            "origin IN ('automatic', 'manual')",
+            name="ck_file_object_origin"
+        ),
     )
 
     id = db.Column(
@@ -96,7 +100,7 @@ class FileObject(db.Model):
     scanned_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
-        nullable=False
+        nullable=True
     )
 
     is_present = db.Column(
@@ -105,10 +109,66 @@ class FileObject(db.Model):
         nullable=False
     )
 
+    # Происхождение записи
+
+    origin = db.Column(
+        db.String(20),
+        default="automatic",
+        server_default="automatic",
+        nullable=False,
+        index=True
+    )
+
+    # Дополнительное описание объекта
+
+    description = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    # Пользователь, создавший запись вручную
+
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True,
+        index=True
+    )
+
+    # Пользователь, последним изменивший запись вручную
+
+    updated_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True,
+        index=True
+    )
+
+    # Время последнего ручного редактирования
+
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    # Связи с другими таблицами
+
     source = db.relationship(
         "DataSource",
         back_populates="objects"
     )
+
+    created_by = db.relationship(
+        "User",
+        foreign_keys=[created_by_id]
+    )
+
+    updated_by = db.relationship(
+        "User",
+        foreign_keys=[updated_by_id]
+    )
+
+    # Вычисляемые свойства
 
     @property
     def size_kb(self):
@@ -125,6 +185,21 @@ class FileObject(db.Model):
     @property
     def is_directory(self):
         return self.object_type == "directory"
+
+    @property
+    def is_manual(self):
+        return self.origin == "manual"
+
+    @property
+    def is_automatic(self):
+        return self.origin == "automatic"
+
+    @property
+    def origin_title(self):
+        if self.is_manual:
+            return "Ручное добавление"
+
+        return "Инвентаризация"
 
     def __repr__(self):
         return f"<FileObject {self.id}: {self.name}>"

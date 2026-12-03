@@ -1,0 +1,242 @@
+
+{% extends "base.html" %}
+
+{% from "components/form_fields.html" import render_field %}
+
+{% block title %}
+Редактирование объекта — FileEco Analytics
+{% endblock %}
+
+{% block content %}
+
+<section class="inventory-page">
+
+    <div class="breadcrumbs">
+
+        <a href="{{ url_for('inventory.index') }}">
+            Инвентаризация
+        </a>
+
+        <span>/</span>
+
+        <a href="{{ url_for(
+            'inventory.source',
+            source_id=source.id,
+            presence='all'
+        ) }}">
+            {{ source.name }}
+        </a>
+
+        <span>/</span>
+        <span>Редактирование</span>
+
+    </div>
+
+    <section class="inventory-card source-form-card">
+
+        <span class="section-label">
+            Управление объектами
+        </span>
+
+        <h1>Редактирование объекта</h1>
+
+        <p class="muted-text">
+            Изменение метаданных существующей записи.
+        </p>
+
+        <div class="inventory-info">
+
+            <strong>{{ file_object.name }}</strong>
+
+            <p>
+                <code>{{ file_object.relative_path }}</code>
+            </p>
+
+            <p>
+                Идентификатор: {{ file_object.id }}
+            </p>
+
+            <p>
+                Происхождение:
+                {{ file_object.origin_title }}
+            </p>
+
+        </div>
+
+        {% if file_object.is_automatic %}
+
+            <div class="inventory-info">
+
+                <strong>
+                    Автоматически обнаруженный объект
+                </strong>
+
+                <p>
+                    Фактические метаданные получены
+                    из файловой системы.
+                </p>
+
+                <p>
+                    Для обеспечения достоверности
+                    результатов исследования вручную
+                    можно изменить только описание.
+                </p>
+
+            </div>
+
+            <h2>Фактические метаданные</h2>
+
+            <div class="object-details">
+
+                <div>
+                    <span>Название</span>
+                    <strong>{{ file_object.name }}</strong>
+                </div>
+
+                <div>
+                    <span>Тип</span>
+                    <strong>
+                        {{ "Каталог"
+                           if file_object.is_directory
+                           else "Файл" }}
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Размер</span>
+                    <strong>
+                        {{ file_object.size_bytes }} байт
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Владелец</span>
+                    <strong>
+                        {{ file_object.owner_name
+                           or "Не определён" }}
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Состояние</span>
+
+                    {% if file_object.is_present %}
+
+                        <strong class="status-active">
+                            Доступен
+                        </strong>
+
+                    {% else %}
+
+                        <strong class="status-inactive">
+                            Отсутствует
+                        </strong>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <div class="inventory-info">
+
+                <strong>
+                    Ручная неподтверждённая запись
+                </strong>
+
+                <p>
+                    Вы можете изменить все введённые
+                    вручную метаданные объекта.
+                </p>
+
+                <p>
+                    Изменения не затрагивают физические
+                    файлы и каталоги.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <form method="POST">
+
+            {{ form.hidden_tag() }}
+
+            {% if file_object.is_manual %}
+
+                {{ render_field(
+                    form.relative_path,
+                    placeholder="documents/report.txt"
+                ) }}
+
+                <div class="object-form-grid">
+
+                    {{ render_field(form.object_type) }}
+
+                    {{ render_field(form.size_bytes) }}
+
+                </div>
+
+                {{ render_field(form.owner_name) }}
+
+                <h2 class="object-form-section">
+                    Временные метаданные
+                </h2>
+
+                <div class="object-form-grid">
+
+                    {{ render_field(form.created_at) }}
+
+                    {{ render_field(form.modified_at) }}
+
+                    {{ render_field(form.accessed_at) }}
+
+                </div>
+
+                <h2 class="object-form-section">
+                    Дополнительные метаданные
+                </h2>
+
+                {{ render_field(form.checksum) }}
+
+            {% endif %}
+
+            {{ render_field(
+                form.description,
+                placeholder="Описание объекта",
+                help_text="Не более 2000 символов."
+            ) }}
+
+            <div class="inventory-info">
+
+                Все изменения будут зафиксированы
+                в журнале действий с указанием
+                пользователя, времени и характера
+                изменения.
+
+            </div>
+
+            <div class="inventory-actions">
+
+                {{ form.submit(class="btn btn-primary") }}
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for(
+                       'inventory.source',
+                       source_id=source.id,
+                       presence='all'
+                   ) }}">
+                    Отмена
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</section>
+
+{% endblock %}

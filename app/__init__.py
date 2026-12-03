@@ -2,26 +2,33 @@
 from pathlib import Path
 
 from flask import Flask
+
 from sqlalchemy import event
 
 from config import Config
-from app.extensions import db, login_manager, migrate, csrf
+
+from app.extensions import (
+    db,
+    login_manager,
+    migrate,
+    csrf
+)
+
 from app.mongo import init_mongo
 
 
 def create_app(test_config=None):
-    """Создание и настройка приложения Flask."""
+    """Фабрика приложения FileEco Analytics."""
 
     app = Flask(__name__)
 
-    # Загрузка основной конфигурации
     app.config.from_object(Config)
 
-    # Применение отдельной конфигурации для тестирования
     if test_config is not None:
         app.config.update(test_config)
 
-    # Проверка обязательных параметров
+    # Проверка обязательных настроек.
+
     if not app.config["SECRET_KEY"]:
         raise RuntimeError(
             "Не задан SECRET_KEY в файле .env"
@@ -32,52 +39,84 @@ def create_app(test_config=None):
             "Не задан ENCRYPTION_KEY в файле .env"
         )
 
-    # Создание директории instance
+    # Создание директории экземпляра приложения.
+
     Path(app.instance_path).mkdir(
         parents=True,
         exist_ok=True
     )
 
-    # Инициализация расширений Flask
+    # Инициализация расширений Flask.
+
     db.init_app(app)
-    migrate.init_app(app, db)
+
+    migrate.init_app(
+        app,
+        db
+    )
+
     login_manager.init_app(app)
+
     csrf.init_app(app)
 
-    # Включение поддержки внешних ключей SQLite
+    # Поддержка внешних ключей SQLite.
+
     with app.app_context():
+
         if db.engine.dialect.name == "sqlite":
 
-            @event.listens_for(db.engine, "connect")
+            @event.listens_for(
+                db.engine,
+                "connect"
+            )
             def enable_foreign_keys(
                 dbapi_connection,
                 connection_record
             ):
                 cursor = dbapi_connection.cursor()
-                cursor.execute("PRAGMA foreign_keys=ON")
+
+                cursor.execute(
+                    "PRAGMA foreign_keys=ON"
+                )
+
                 cursor.close()
 
-    # Импорт моделей базы данных
+    # Подключение моделей.
+
     from app import models
 
-    # Инициализация MongoDB
+    # Подключение MongoDB.
+
     init_mongo(app)
 
-    # Регистрация маршрутов приложения
+    # Импорт маршрутов приложения.
+
     from app.routes.main import main_bp
+
     from app.routes.auth import auth_bp
+
     from app.routes.inventory import inventory_bp
 
+    from app.routes.objects import objects_bp
+
+    # Регистрация Blueprint.
+
     app.register_blueprint(main_bp)
+
     app.register_blueprint(auth_bp)
+
     app.register_blueprint(inventory_bp)
 
-    # Регистрация CLI-команд
+    app.register_blueprint(objects_bp)
+
+    # Регистрация консольных команд.
+
     from app.commands import register_commands
 
     register_commands(app)
 
-    # Регистрация обработчиков ошибок
+    # Регистрация обработчиков ошибок.
+
     from app.errors import register_error_handlers
 
     register_error_handlers(app)

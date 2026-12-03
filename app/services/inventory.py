@@ -5,7 +5,7 @@ import stat
 import time
 
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import win32security
 
@@ -24,11 +24,13 @@ class InventoryError(Exception):
 
 def utc_now():
     """Текущее время UTC."""
+
     return datetime.now(timezone.utc)
 
 
 def timestamp_to_datetime(timestamp):
     """Преобразование системного времени в UTC."""
+
     return datetime.fromtimestamp(
         timestamp,
         tz=timezone.utc
@@ -118,6 +120,12 @@ def resolve_source_path(relative_path):
     return candidate
 
 
+def normalize_path(relative_path):
+    """Нормализация пути для сравнения в Windows."""
+
+    return PureWindowsPath(relative_path)
+
+
 def calculate_checksum(file_path):
     """Вычисление контрольной суммы SHA-256."""
 
@@ -173,8 +181,10 @@ def collect_metadata(path, source_path, scanned_at):
 
     if stat.S_ISDIR(info.st_mode):
         object_type = "directory"
+
     elif stat.S_ISREG(info.st_mode):
         object_type = "file"
+
     else:
         return None
 
@@ -239,6 +249,8 @@ def collect_metadata(path, source_path, scanned_at):
         "scanned_at": scanned_at,
 
         "is_present": True,
+
+        "origin": "automatic",
     }
 
 
@@ -304,10 +316,12 @@ def scan_directory(source_path):
         "objects_count": len(records),
         "total_size_bytes": total_size,
         "skipped_count": skipped_count,
+
         "unknown_owners_count": sum(
             item["owner_name"] is None
             for item in records
         ),
+
         "duration_seconds": (
             time.perf_counter() - started
         ),
@@ -332,13 +346,16 @@ def save_inventory_snapshot(
         "objects_count": result["objects_count"],
         "total_size_bytes": result["total_size_bytes"],
         "skipped_count": result["skipped_count"],
+
         "unknown_owners_count": result[
             "unknown_owners_count"
         ],
+
         "duration_seconds": result["duration_seconds"],
         "new_objects": result["new_objects"],
         "updated_objects": result["updated_objects"],
         "missing_objects": result["missing_objects"],
+        "confirmed_objects": result["confirmed_objects"],
     }
 
     mongo_db.inventory_snapshots.insert_one(snapshot)
@@ -371,19 +388,52 @@ def inventory_source(source_id, user_id):
         )
     ).all()
 
-    existing_by_path = {
-        item.relative_path: item
-        for item in existing_objects
-    }
+    # Формирование словаря существующих объектов
+    # с учётом особенностей путей Windows.
+
+    existing_by_path = {}
+
+    for item in existing_objects:
+
+        path_key = normalize_path(
+            item.relative_path
+        )
+
+        if path_key in existing_by_path:
+            raise InventoryError(
+                "В базе данных обнаружены "
+                "конфликтующие пути объектов."
+            )
+
+        existing_by_path[path_key] = item
+
+    # Проверка конфликтующих путей
+    # среди обнаруженных объектов.
 
     discovered_paths = set()
+
+    for metadata in result["records"]:
+
+        path_key = normalize_path(
+            metadata["relative_path"]
+        )
+
+        if path_key in discovered_paths:
+            raise InventoryError(
+                "Обнаружены объекты с конфликтующими "
+                "путями. Проверьте структуру каталога."
+            )
+
+        discovered_paths.add(path_key)
 
     new_objects = 0
     updated_objects = 0
     missing_objects = 0
+    confirmed_objects = 0
 
     comparable_fields = (
         "name",
+        "relative_path",
         "object_type",
         "extension",
         "size_bytes",
@@ -393,85 +443,116 @@ def inventory_source(source_id, user_id):
         "accessed_at",
         "checksum",
         "is_present",
+        "origin",
     )
 
     def normalize(value):
+
         if isinstance(value, datetime):
+
             if value.tzinfo is None:
                 return value.replace(
                     tzinfo=timezone.utc
                 )
+
         return value
 
-    for metadata in result["records"]:
+    try:
 
-        relative_path = metadata["relative_path"]
+        for metadata in result["records"]:
 
-        discovered_paths.add(relative_path)
+            relative_path = metadata["relative_path"]
 
-        existing = existing_by_path.get(
-            relative_path
+            path_key = normalize_path(
+                relative_path
+            )
+
+            existing = existing_by_path.get(
+                path_key
+            )
+
+            if existing is None:
+
+                file_object = FileObject(
+                    source_id=source_id,
+                    **metadata
+                )
+
+                db.session.add(file_object)
+
+                new_objects += 1
+
+            else:
+
+                was_manual = existing.is_manual
+
+                changed = any(
+                    normalize(getattr(existing, field))
+                    != normalize(metadata[field])
+                    for field in comparable_fields
+                )
+
+                # Обновляются только фактические
+                # метаданные файловой системы.
+                #
+                # Пользовательское описание и сведения
+                # о ручном редактировании сохраняются.
+
+                for field, value in metadata.items():
+                    setattr(existing, field, value)
+
+                if was_manual:
+                    confirmed_objects += 1
+
+                if changed:
+                    updated_objects += 1
+
+        # Отметка отсутствующих объектов.
+        # Ручные неподтверждённые записи не изменяются.
+
+        for existing in existing_objects:
+
+            if existing.is_manual:
+                continue
+
+            path_key = normalize_path(
+                existing.relative_path
+            )
+
+            if (
+                path_key not in discovered_paths
+                and existing.is_present
+            ):
+                existing.is_present = False
+                missing_objects += 1
+
+        source.last_scan_at = result["scanned_at"]
+
+        result["new_objects"] = new_objects
+        result["updated_objects"] = updated_objects
+        result["missing_objects"] = missing_objects
+        result["confirmed_objects"] = confirmed_objects
+
+        audit = AuditLog(
+            user_id=user_id,
+            action="inventory_scan",
+            entity_type="data_source",
+            entity_id=source_id,
+
+            details=(
+                f"Инвентаризация источника: {source.name}. "
+                f"Объектов: {result['objects_count']}. "
+                f"Новых: {new_objects}. "
+                f"Изменённых: {updated_objects}. "
+                f"Отсутствующих: {missing_objects}. "
+                f"Подтверждённых ручных записей: "
+                f"{confirmed_objects}."
+            ),
+
+            status="success"
         )
 
-        if existing is None:
-
-            file_object = FileObject(
-                source_id=source_id,
-                **metadata
-            )
-
-            db.session.add(file_object)
-
-            new_objects += 1
-
-        else:
-
-            changed = any(
-                normalize(getattr(existing, field))
-                != normalize(metadata[field])
-                for field in comparable_fields
-            )
-
-            for field, value in metadata.items():
-                setattr(existing, field, value)
-
-            if changed:
-                updated_objects += 1
-
-    for existing in existing_objects:
-
-        if (
-            existing.relative_path
-            not in discovered_paths
-            and existing.is_present
-        ):
-            existing.is_present = False
-            missing_objects += 1
-
-    source.last_scan_at = result["scanned_at"]
-
-    result["new_objects"] = new_objects
-    result["updated_objects"] = updated_objects
-    result["missing_objects"] = missing_objects
-
-    audit = AuditLog(
-        user_id=user_id,
-        action="inventory_scan",
-        entity_type="data_source",
-        entity_id=source_id,
-        details=(
-            f"Инвентаризация источника: {source.name}. "
-            f"Объектов: {result['objects_count']}. "
-            f"Новых: {new_objects}. "
-            f"Изменённых: {updated_objects}. "
-            f"Отсутствующих: {missing_objects}."
-        ),
-        status="success"
-    )
-
-    db.session.add(audit)
-
-    try:
+        db.session.add(audit)
         db.session.commit()
 
     except Exception:

@@ -1,0 +1,171 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Удаление объекта — FileEco Analytics
+{% endblock %}
+
+{% block content %}
+
+<section class="inventory-page">
+
+    <div class="breadcrumbs">
+
+        <a href="{{ url_for('inventory.index') }}">
+            Инвентаризация
+        </a>
+
+        <span>/</span>
+
+        <a href="{{ url_for(
+            'inventory.source',
+            source_id=source.id,
+            presence='all'
+        ) }}">
+            {{ source.name }}
+        </a>
+
+        <span>/</span>
+        <span>Удаление</span>
+
+    </div>
+
+    <section class="inventory-card source-form-card">
+
+        <span class="section-label">
+            Управление объектами
+        </span>
+
+        <h1>Удаление объекта</h1>
+
+        <p class="muted-text">
+            Подтвердите удаление записи
+            из каталога метаданных.
+        </p>
+
+        <div class="object-details">
+
+            <div>
+                <span>Идентификатор</span>
+                <strong>{{ file_object.id }}</strong>
+            </div>
+
+            <div>
+                <span>Название</span>
+                <strong>{{ file_object.name }}</strong>
+            </div>
+
+            <div>
+                <span>Относительный путь</span>
+                <strong>
+                    {{ file_object.relative_path }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Тип объекта</span>
+                <strong>
+                    {{ "Каталог"
+                       if file_object.is_directory
+                       else "Файл" }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Размер</span>
+                <strong>
+                    {{ file_object.size_bytes }} байт
+                </strong>
+            </div>
+
+            <div>
+                <span>Происхождение</span>
+                <strong>
+                    {{ file_object.origin_title }}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="inventory-warning">
+
+            <strong>Внимание!</strong>
+
+            <p>
+                Запись будет удалена из базы данных.
+                Отменить эту операцию через текущую
+                форму невозможно.
+            </p>
+
+            <p>
+                Физический файл или каталог
+                на диске удалён не будет.
+            </p>
+
+            {% if file_object.is_automatic %}
+
+                <p>
+                    Если объект продолжает существовать
+                    на диске, при следующей инвентаризации
+                    он будет зарегистрирован повторно.
+                </p>
+
+            {% endif %}
+
+            <p>
+                Информация об удалении сохранится
+                в журнале действий.
+            </p>
+
+        </div>
+
+        <form method="POST">
+
+            {{ form.hidden_tag() }}
+
+            <div class="object-confirmation">
+
+                {{ form.confirm(class="confirmation-checkbox") }}
+
+                {{ form.confirm.label }}
+
+            </div>
+
+            {% if form.confirm.errors %}
+
+                <div class="field-errors">
+
+                    {% for error in form.confirm.errors %}
+
+                        <span class="field-error">
+                            {{ error }}
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+            <div class="inventory-actions">
+
+                {{ form.submit(class="btn btn-danger") }}
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for(
+                       'inventory.source',
+                       source_id=source.id,
+                       presence='all'
+                   ) }}">
+                    Отмена
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</section>
+
+{% endblock %}

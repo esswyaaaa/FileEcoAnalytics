@@ -82,6 +82,21 @@ def can_scan_source(source):
     )
 
 
+def can_manage_objects(source):
+    """Право добавления, изменения и удаления объектов."""
+
+    if not source.is_active:
+        return False
+
+    if current_user.has_role("steward", "admin"):
+        return True
+
+    return (
+        current_user.has_role("owner")
+        and source.owner_id == current_user.id
+    )
+
+
 def get_accessible_source(source_id):
     """Получение источника с проверкой доступа."""
 
@@ -212,10 +227,12 @@ def add_source():
                 action="source_create",
                 entity_type="data_source",
                 entity_id=source.id,
+
                 details=(
                     f"Подключён источник: "
                     f"{source.name}"
                 ),
+
                 status="success"
             )
 
@@ -294,6 +311,8 @@ def source(source_id):
 
     scan_form = InventoryScanForm()
 
+    # Получение параметров поиска и фильтрации.
+
     search = request.args.get(
         "search", ""
     ).strip()[:255]
@@ -308,6 +327,10 @@ def source(source_id):
 
     presence = request.args.get(
         "presence", "present"
+    )
+
+    origin = request.args.get(
+        "origin", "all"
     )
 
     sort_by = request.args.get(
@@ -335,42 +358,99 @@ def source(source_id):
         request.args.get("page", 1, type=int)
     )
 
+    # Проверка допустимых значений фильтров.
+
+    if presence not in (
+        "present",
+        "missing",
+        "unconfirmed",
+        "all"
+    ):
+        presence = "present"
+
+    if origin not in (
+        "automatic",
+        "manual",
+        "all"
+    ):
+        origin = "all"
+
+    if order not in ("asc", "desc"):
+        order = "asc"
+
+    # Формирование основного запроса.
+
     statement = select(FileObject).where(
         FileObject.source_id == source_id
     )
 
-    if presence == "missing":
+    # Фильтрация по происхождению записи.
+
+    if origin in ("automatic", "manual"):
+
         statement = statement.where(
+            FileObject.origin == origin
+        )
+
+    # Фильтрация по состоянию объекта.
+
+    if presence == "missing":
+
+        statement = statement.where(
+            FileObject.origin == "automatic",
             FileObject.is_present.is_(False)
         )
 
-    elif presence != "all":
+    elif presence == "unconfirmed":
+
         statement = statement.where(
+            FileObject.origin == "manual"
+        )
+
+    elif presence == "present":
+
+        statement = statement.where(
+            FileObject.origin == "automatic",
             FileObject.is_present.is_(True)
         )
 
+    # Поиск по метаданным и описанию.
+
     if search:
+
         statement = statement.where(
             or_(
                 FileObject.name.contains(
                     search, autoescape=True
                 ),
+
                 FileObject.relative_path.contains(
                     search, autoescape=True
                 ),
+
                 FileObject.owner_name.contains(
                     search, autoescape=True
                 ),
+
                 FileObject.checksum.contains(
+                    search, autoescape=True
+                ),
+
+                FileObject.description.contains(
                     search, autoescape=True
                 )
             )
         )
 
+    # Фильтрация по типу объекта.
+
     if object_type in ("file", "directory"):
+
         statement = statement.where(
             FileObject.object_type == object_type
         )
+
+    # Фильтрация по расширению.
 
     if extension:
 
@@ -381,12 +461,16 @@ def source(source_id):
             FileObject.extension == extension
         )
 
+    # Проверка диапазона размеров.
+
+    max_sqlite_integer = 9223372036854775807
+
     if (
         min_size is not None
-        and min_size < 0
+        and not 0 <= min_size <= max_sqlite_integer
     ) or (
         max_size is not None
-        and max_size < 0
+        and not 0 <= max_size <= max_sqlite_integer
     ) or (
         min_size is not None
         and max_size is not None
@@ -401,14 +485,18 @@ def source(source_id):
         max_size = None
 
     if min_size is not None:
+
         statement = statement.where(
             FileObject.size_bytes >= min_size
         )
 
     if max_size is not None:
+
         statement = statement.where(
             FileObject.size_bytes <= max_size
         )
+
+    # Фильтрация по дате последнего обращения.
 
     if accessed_before:
 
@@ -423,10 +511,13 @@ def source(source_id):
             )
 
         except (ValueError, OverflowError):
+
             flash(
                 "Укажите корректную дату обращения.",
                 "warning"
             )
+
+    # Сортировка объектов.
 
     allowed_sort_fields = {
         "name": FileObject.name,
@@ -436,25 +527,37 @@ def source(source_id):
         "modified": FileObject.modified_at,
         "accessed": FileObject.accessed_at,
         "scanned": FileObject.scanned_at,
-        "owner": FileObject.owner_name
+        "owner": FileObject.owner_name,
+        "origin": FileObject.origin,
+        "updated": FileObject.updated_at,
     }
 
-    sort_column = allowed_sort_fields.get(
-        sort_by,
-        FileObject.name
-    )
+    if sort_by not in allowed_sort_fields:
+        sort_by = "name"
+
+    sort_column = allowed_sort_fields[sort_by]
 
     if order == "desc":
+
         statement = statement.order_by(
             sort_column.desc()
         )
+
     else:
+
         statement = statement.order_by(
             sort_column.asc()
         )
 
     statement = statement.order_by(
         FileObject.id.asc()
+    )
+
+    # Постраничный вывод.
+
+    page = min(
+        page,
+        max_sqlite_integer // 25
     )
 
     pagination = db.paginate(
@@ -464,8 +567,12 @@ def source(source_id):
         error_out=False
     )
 
+    # Статистика реальных объектов.
+    # Ручные записи не включаются в расчёты.
+
     present_filter = (
         FileObject.source_id == source_id,
+        FileObject.origin == "automatic",
         FileObject.is_present.is_(True)
     )
 
@@ -497,23 +604,51 @@ def source(source_id):
         )
     )
 
+    # Количество отсутствующих реальных объектов.
+
     missing_count = db.session.scalar(
         select(func.count(FileObject.id))
         .where(
             FileObject.source_id == source_id,
+            FileObject.origin == "automatic",
             FileObject.is_present.is_(False)
+        )
+    )
+
+    # Количество ручных неподтверждённых записей.
+
+    manual_count = db.session.scalar(
+        select(func.count(FileObject.id))
+        .where(
+            FileObject.source_id == source_id,
+            FileObject.origin == "manual"
         )
     )
 
     statistics = {
         "files_count": files_count,
+
         "directories_count": directories_count,
+
         "objects_count": (
             files_count + directories_count
         ),
+
         "total_size_bytes": total_size,
-        "missing_count": missing_count
+
+        "missing_count": missing_count,
+
+        "manual_count": manual_count,
+
+        "catalog_count": (
+            files_count
+            + directories_count
+            + missing_count
+            + manual_count
+        ),
     }
+
+    # Получение истории инвентаризации из MongoDB.
 
     snapshots = []
     history_available = True
@@ -536,11 +671,14 @@ def source(source_id):
             "История инвентаризации недоступна."
         )
 
+    # Сохранение параметров фильтрации.
+
     filters = {
         "search": search,
         "type": object_type,
         "extension": extension,
         "presence": presence,
+        "origin": origin,
         "sort": sort_by,
         "order": order,
         "min_size": min_size,
@@ -550,15 +688,26 @@ def source(source_id):
 
     return render_template(
         "inventory/source.html",
+
         source=source,
+
         objects=pagination.items,
+
         pagination=pagination,
+
         statistics=statistics,
+
         snapshots=snapshots,
+
         history_available=history_available,
+
         filters=filters,
+
         scan_form=scan_form,
-        can_scan=can_scan_source(source)
+
+        can_scan=can_scan_source(source),
+
+        can_manage_objects=can_manage_objects(source)
     )
 
 
@@ -595,7 +744,16 @@ def scan(source_id):
             "success"
         )
 
+        if result["confirmed_objects"]:
+
+            flash(
+                f"Подтверждено ручных записей: "
+                f"{result['confirmed_objects']}.",
+                "success"
+            )
+
         if result["skipped_count"]:
+
             flash(
                 f"Пропущено объектов: "
                 f"{result['skipped_count']}.",
@@ -603,6 +761,7 @@ def scan(source_id):
             )
 
         if result["unknown_owners_count"]:
+
             flash(
                 "Для некоторых объектов не удалось "
                 "определить владельца.",
@@ -610,6 +769,7 @@ def scan(source_id):
             )
 
         if not result["snapshot_saved"]:
+
             flash(
                 "Метаданные сохранены, но история "
                 "инвентаризации временно недоступна.",
