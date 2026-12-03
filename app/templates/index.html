@@ -1,113 +1,123 @@
 
 {% extends "base.html" %}
 
-
-{% block title %}Главная{% endblock %}
-
+{% block title %}
+Главная — FileEco Analytics
+{% endblock %}
 
 {% block content %}
 
-<section class="dashboard-section">
+<section class="inventory-page">
 
-    <div class="welcome-card">
+    <div class="inventory-card dashboard-welcome">
 
-        <div class="welcome-badge">
-            <span class="status-dot"></span>
+        <span class="status-active">
             Система успешно запущена
-        </div>
+        </span>
 
-        <h1 class="welcome-title">
-            FileEco Analytics
-        </h1>
+        <h1>FileEco Analytics</h1>
 
-        <p class="welcome-description">
+        <p class="dashboard-subtitle">
             Система оценки влияния количества объектов
             файловой системы на скорость операций с данными
         </p>
 
-        <div class="welcome-user">
+        <h2>
+            Добро пожаловать, {{ current_user.full_name }}!
+        </h2>
 
-            <h2>
-                Добро пожаловать, {{ current_user.full_name }}!
-            </h2>
+        <p class="muted-text">
+            Вы успешно авторизованы в системе.
+        </p>
 
-            <p>
-                Вы успешно авторизованы в системе.
-            </p>
+        <span class="role-badge">
+            {{ current_user.role.title }}
+        </span>
 
-            <span class="role-badge">
-                {{ current_user.role.title }}
+    </div>
+
+    <div class="page-heading">
+
+        <div>
+            <span class="section-label">
+                Рабочее пространство
             </span>
 
+            <h2>Модули системы</h2>
         </div>
 
     </div>
 
-    <div class="dashboard-grid">
+    <div class="dashboard-module-grid">
 
-        <article class="feature-card">
+        <article class="inventory-card module-card">
 
-            <span class="feature-number">01</span>
+            <div class="module-icon">📁</div>
 
             <h2>Инвентаризация</h2>
 
-            <p>
-                Учёт объектов файловой системы,
-                их характеристик и метаданных.
+            <p class="muted-text">
+                Подключение источников, сканирование
+                файловой системы, сбор и анализ метаданных.
             </p>
 
-            <span class="feature-status">
-                В разработке
+            <span class="status-active">
+                Доступен
             </span>
+
+            <a href="{{ url_for('inventory.index') }}"
+               class="btn btn-primary">
+                Открыть модуль
+            </a>
 
         </article>
 
-        <article class="feature-card">
+        <article class="inventory-card module-card">
 
-            <span class="feature-number">02</span>
+            <div class="module-icon">⏱️</div>
 
             <h2>Эксперименты</h2>
 
-            <p>
-                Исследование зависимости скорости
-                файловых операций от количества объектов.
+            <p class="muted-text">
+                Измерение скорости файловых операций
+                при различном количестве объектов.
             </p>
 
-            <span class="feature-status">
+            <span class="status-inactive">
                 В разработке
             </span>
 
         </article>
 
-        <article class="feature-card">
+        <article class="inventory-card module-card">
 
-            <span class="feature-number">03</span>
+            <div class="module-icon">📊</div>
 
             <h2>Аналитика</h2>
 
-            <p>
-                Сравнение результатов экспериментов
-                и визуализация показателей производительности.
+            <p class="muted-text">
+                Статистическая обработка результатов,
+                сравнительный анализ и визуализация.
             </p>
 
-            <span class="feature-status">
+            <span class="status-inactive">
                 В разработке
             </span>
 
         </article>
 
-        <article class="feature-card">
+        <article class="inventory-card module-card">
 
-            <span class="feature-number">04</span>
+            <div class="module-icon">🌱</div>
 
             <h2>Экология данных</h2>
 
-            <p>
-                Оценка ресурсных затрат и разработка
-                рекомендаций по оптимизации хранения данных.
+            <p class="muted-text">
+                Выявление избыточности, оценка
+                экологичности и формирование рекомендаций.
             </p>
 
-            <span class="feature-status">
+            <span class="status-inactive">
                 В разработке
             </span>
 

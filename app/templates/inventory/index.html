@@ -1,0 +1,147 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Инвентаризация — FileEco Analytics
+{% endblock %}
+
+{% block content %}
+
+<section class="inventory-page">
+
+    <div class="page-heading">
+
+        <div>
+            <span class="section-label">
+                Управление данными
+            </span>
+
+            <h1>Инвентаризация</h1>
+
+            <p class="muted-text">
+                Подключение источников и сбор метаданных
+                объектов файловой системы.
+            </p>
+        </div>
+
+        {% if can_manage %}
+            <a href="{{ url_for('inventory.add_source') }}"
+               class="btn btn-primary">
+                + Подключить источник
+            </a>
+        {% endif %}
+
+    </div>
+
+    {% if sources %}
+
+        <div class="source-grid">
+
+            {% for source in sources %}
+
+                <article class="inventory-card">
+
+                    <div class="source-card-heading">
+
+                        <span class="source-icon">📁</span>
+
+                        {% if source.is_active %}
+                            <span class="status-active">
+                                Активен
+                            </span>
+                        {% else %}
+                            <span class="status-inactive">
+                                Отключён
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <h2>{{ source.name }}</h2>
+
+                    <p class="source-path">
+                        data_sources/{{ source.relative_path }}
+                    </p>
+
+                    <p class="muted-text">
+                        {{ source.description or
+                           "Описание отсутствует." }}
+                    </p>
+
+                    <div class="source-details">
+
+                        <div>
+                            <span>Владелец</span>
+                            <strong>
+                                {{ source.owner.full_name }}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Дата подключения (UTC)</span>
+                            <strong>
+                                {{ source.created_at.strftime(
+                                    '%d.%m.%Y %H:%M'
+                                ) }}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Последнее сканирование (UTC)</span>
+
+                            <strong>
+                                {% if source.last_scan_at %}
+                                    {{ source.last_scan_at.strftime(
+                                        '%d.%m.%Y %H:%M'
+                                    ) }}
+                                {% else %}
+                                    Не проводилось
+                                {% endif %}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                    <a href="{{ url_for(
+                        'inventory.source',
+                        source_id=source.id
+                    ) }}"
+                       class="btn btn-primary">
+                        Открыть источник
+                    </a>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="inventory-card empty-state">
+
+            <div class="empty-icon">📂</div>
+
+            <h2>Источники пока отсутствуют</h2>
+
+            <p class="muted-text">
+                Подключённые каталоги будут
+                отображаться на этой странице.
+            </p>
+
+            {% if can_manage %}
+                <a href="{{ url_for(
+                    'inventory.add_source'
+                ) }}"
+                   class="btn btn-primary">
+                    Подключить первый источник
+                </a>
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

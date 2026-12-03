@@ -36,3 +36,6 @@ archives/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# User data sources
+data_sources/

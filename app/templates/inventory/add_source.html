@@ -1,0 +1,92 @@
+
+{% extends "base.html" %}
+
+{% from "components/form_fields.html"
+   import render_field %}
+
+{% block title %}
+Подключение источника — FileEco Analytics
+{% endblock %}
+
+{% block content %}
+
+<section class="inventory-page">
+
+    <div class="breadcrumbs">
+        <a href="{{ url_for('inventory.index') }}">
+            Инвентаризация
+        </a>
+        <span>/</span>
+        <span>Подключение источника</span>
+    </div>
+
+    <div class="inventory-card source-form-card">
+
+        <span class="section-label">
+            Новый источник
+        </span>
+
+        <h1>Подключение каталога</h1>
+
+        <p class="muted-text">
+            Укажите каталог, метаданные которого
+            необходимо собрать и сохранить в системе.
+        </p>
+
+        <div class="inventory-info">
+
+            <strong>Разрешённая директория</strong>
+
+            <p>
+                Источники должны находиться внутри
+                папки data_sources проекта.
+            </p>
+
+            <p>
+                Например, для каталога
+                <code>data_sources/demo</code>
+                укажите путь <code>demo</code>.
+            </p>
+
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('inventory.add_source') }}"
+              novalidate>
+
+            {{ form.hidden_tag() }}
+
+            {{ render_field(
+                form.name,
+                placeholder="Демонстрационный источник"
+            ) }}
+
+            {{ render_field(
+                form.relative_path,
+                placeholder="demo",
+                help_text="Относительный путь внутри data_sources."
+            ) }}
+
+            {{ render_field(
+                form.description,
+                placeholder="Краткое описание источника"
+            ) }}
+
+            <div class="inventory-actions">
+
+                {{ form.submit(class="btn btn-primary") }}
+
+                <a href="{{ url_for('inventory.index') }}"
+                   class="btn btn-secondary">
+                    Отмена
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

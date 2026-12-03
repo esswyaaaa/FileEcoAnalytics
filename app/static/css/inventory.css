@@ -1,0 +1,560 @@
+
+/* =========================================
+   FileEco Analytics
+   Модуль инвентаризации
+   ========================================= */
+
+.inventory-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    padding: 24px 0 40px;
+}
+
+.inventory-page h1,
+.inventory-page h2,
+.inventory-page h3 {
+    color: #f1f5f9;
+    margin-top: 0;
+    overflow-wrap: anywhere;
+}
+
+.inventory-page h1 {
+    font-size: clamp(26px, 4vw, 36px);
+    margin-bottom: 12px;
+}
+
+.inventory-page h2 {
+    font-size: 21px;
+    margin-bottom: 14px;
+}
+
+.inventory-page p {
+    line-height: 1.7;
+}
+
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.page-heading > div {
+    min-width: 0;
+}
+
+.section-label {
+    display: block;
+    margin-bottom: 10px;
+    color: #22c55e;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+.muted-text {
+    color: #94a3b8;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.nav-active {
+    color: #22c55e !important;
+}
+
+.breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.breadcrumbs a {
+    color: #22c55e;
+    text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+    text-decoration: underline;
+}
+
+/* Карточки */
+
+.inventory-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    background: #111827;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.source-grid,
+.dashboard-module-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 20px;
+}
+
+.source-card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.source-icon,
+.module-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: rgba(34, 197, 94, 0.10);
+    font-size: 26px;
+}
+
+.source-path {
+    color: #86efac;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.source-details {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 22px 0;
+    padding: 18px 0;
+    border-top: 1px solid #334155;
+    border-bottom: 1px solid #334155;
+}
+
+.source-details > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.source-details span {
+    color: #94a3b8;
+}
+
+.source-details strong {
+    color: #e2e8f0;
+    overflow-wrap: anywhere;
+}
+
+/* Статусы */
+
+.status-active,
+.status-inactive {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-active {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.status-inactive {
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, 0.10);
+    border: 1px solid #475569;
+}
+
+/* Статистика */
+
+.inventory-stat-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+}
+
+.stat-card > span {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.stat-card > strong {
+    color: #86efac;
+    font-size: 28px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.stat-card > small {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* Формы */
+
+.source-form-card {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.inventory-info {
+    margin: 20px 0;
+    padding: 16px;
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 10px;
+    background: rgba(34, 197, 94, 0.06);
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.inventory-info strong {
+    color: #86efac;
+}
+
+.inventory-info p {
+    margin: 8px 0 0;
+}
+
+.inventory-info code {
+    color: #86efac;
+    overflow-wrap: anywhere;
+}
+
+.inventory-page textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.inventory-filter-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 18px;
+    margin: 20px 0;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.filter-field label {
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.inventory-page .form-control {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    color-scheme: dark;
+}
+
+.inventory-page select.form-control {
+    appearance: auto;
+    background-color: #0b1120;
+    color: #f1f5f9;
+    cursor: pointer;
+}
+
+.inventory-page select option {
+    background: #111827;
+    color: #f1f5f9;
+}
+
+.inventory-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+/* Кнопки */
+
+.inventory-page .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.inventory-page .btn-primary {
+    border: 1px solid #22c55e;
+    background: #22c55e;
+    color: #052e16;
+}
+
+.inventory-page .btn-primary:hover {
+    background: #4ade80;
+    border-color: #4ade80;
+}
+
+.inventory-page .btn-secondary {
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+.inventory-page .btn-secondary:hover {
+    background: #334155;
+}
+
+/* Таблицы */
+
+.table-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.table-heading h2 {
+    margin: 0;
+}
+
+.inventory-table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    scrollbar-color: #475569 #111827;
+}
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.inventory-table th {
+    padding: 14px;
+    color: #94a3b8;
+    background: #0b1120;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid #334155;
+}
+
+.inventory-table td {
+    padding: 14px;
+    color: #e2e8f0;
+    border-bottom: 1px solid #334155;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.inventory-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.inventory-table tbody tr:hover {
+    background: rgba(34, 197, 94, 0.035);
+}
+
+.checksum-cell {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+}
+
+.checksum-cell summary {
+    color: #86efac;
+    cursor: pointer;
+}
+
+.checksum-cell code {
+    display: block;
+    width: 240px;
+    margin-top: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.inventory-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 24px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+/* Пустые состояния */
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 42px 20px;
+    text-align: center;
+}
+
+.empty-state h2,
+.empty-state h3,
+.empty-state p {
+    margin: 0;
+}
+
+.empty-icon {
+    font-size: 44px;
+    margin-bottom: 8px;
+}
+
+/* Главная страница */
+
+.dashboard-welcome {
+    padding: 36px;
+    background:
+        radial-gradient(
+            ellipse at top right,
+            rgba(34, 197, 94, 0.10),
+            transparent 55%
+        ),
+        #111827;
+}
+
+.dashboard-welcome h1 {
+    margin-top: 24px;
+    font-size: clamp(32px, 5vw, 46px);
+}
+
+.dashboard-subtitle {
+    max-width: 780px;
+    color: #94a3b8;
+    font-size: 17px;
+    margin-bottom: 28px;
+}
+
+.module-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.module-card h2,
+.module-card p {
+    margin: 0;
+}
+
+.module-card p {
+    flex-grow: 1;
+}
+
+.module-card .btn {
+    margin-top: 4px;
+}
+
+/* Адаптивность */
+
+@media (max-width: 768px) {
+
+    .inventory-page {
+        gap: 18px;
+        padding-top: 16px;
+    }
+
+    .inventory-card {
+        padding: 18px;
+    }
+
+    .page-heading {
+        align-items: flex-start;
+    }
+
+    .dashboard-welcome {
+        padding: 24px;
+    }
+
+    .inventory-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stat-card > strong {
+        font-size: 23px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .inventory-card {
+        padding: 15px;
+    }
+
+    .inventory-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .inventory-actions .btn {
+        width: 100%;
+    }
+
+    .page-heading > form,
+    .page-heading > .btn {
+        width: 100%;
+    }
+
+    .page-heading > form .btn {
+        width: 100%;
+    }
+
+    .stat-card {
+        padding: 14px;
+    }
+
+    .stat-card > strong {
+        font-size: 20px;
+    }
+
+}
