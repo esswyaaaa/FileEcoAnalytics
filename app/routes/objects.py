@@ -1,4 +1,3 @@
-
 from flask import (
     Blueprint,
     render_template,
@@ -6,7 +5,8 @@ from flask import (
     url_for,
     flash,
     abort,
-    current_app
+    current_app,
+    request
 )
 
 from flask_login import (
@@ -36,6 +36,10 @@ from app.services.objects import (
 from app.routes.inventory import (
     get_accessible_source,
     can_manage_objects
+)
+
+from app.utils.datetime_utils import (
+    to_moscow_time
 )
 
 
@@ -168,13 +172,72 @@ def edit(object_id):
             obj=file_object
         )
 
+        # Преобразование сохранённых дат в МСК
+        # только при открытии формы.
+
+        if request.method == "GET":
+
+            form.created_at.data = to_moscow_time(
+                file_object.created_at
+            )
+
+            form.modified_at.data = to_moscow_time(
+                file_object.modified_at
+            )
+
+            form.accessed_at.data = to_moscow_time(
+                file_object.accessed_at
+            )
+
     if form.validate_on_submit():
 
         try:
+
+            object_data = form.get_object_data()
+
+            # Сохранение исходной точности даты,
+            # если пользователь её не изменял.
+
+            if file_object.is_manual:
+
+                for field_name in (
+                    "created_at",
+                    "modified_at",
+                    "accessed_at"
+                ):
+
+                    original_value = getattr(
+                        file_object,
+                        field_name
+                    )
+
+                    local_value = to_moscow_time(
+                        original_value
+                    )
+
+                    submitted_value = getattr(
+                        form,
+                        field_name
+                    ).data
+
+                    if (
+                        local_value is not None
+                        and submitted_value is not None
+                        and local_value.strftime(
+                            "%Y-%m-%dT%H:%M"
+                        ) == submitted_value.strftime(
+                            "%Y-%m-%dT%H:%M"
+                        )
+                    ):
+
+                        object_data[field_name] = (
+                            original_value
+                        )
+
             updated_object = update_object(
                 object_id=file_object.id,
                 user_id=current_user.id,
-                data=form.get_object_data()
+                data=object_data
             )
 
         except ObjectManagementError as error:

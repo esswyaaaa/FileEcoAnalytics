@@ -1,4 +1,3 @@
-
 from flask_wtf import FlaskForm
 
 from wtforms import (
@@ -20,6 +19,10 @@ from wtforms.validators import (
     Length,
     NumberRange,
     Regexp
+)
+
+from app.utils.datetime_utils import (
+    moscow_to_utc
 )
 
 
@@ -96,7 +99,7 @@ class ObjectForm(FlaskForm):
     )
 
     created_at = DateTimeLocalField(
-        "Дата создания (UTC)",
+        "Дата создания (МСК)",
         format="%Y-%m-%dT%H:%M",
         validators=[
             Optional()
@@ -104,7 +107,7 @@ class ObjectForm(FlaskForm):
     )
 
     modified_at = DateTimeLocalField(
-        "Дата изменения (UTC)",
+        "Дата изменения (МСК)",
         format="%Y-%m-%dT%H:%M",
         validators=[
             Optional()
@@ -112,7 +115,7 @@ class ObjectForm(FlaskForm):
     )
 
     accessed_at = DateTimeLocalField(
-        "Дата последнего обращения (UTC)",
+        "Дата последнего обращения (МСК)",
         format="%Y-%m-%dT%H:%M",
         validators=[
             Optional()
@@ -153,17 +156,55 @@ class ObjectForm(FlaskForm):
         "Сохранить объект"
     )
 
+    def validate(self, extra_validators=None):
+        """Проверка формы и допустимости преобразования дат."""
+
+        is_valid = super().validate(
+            extra_validators=extra_validators
+        )
+
+        for field in (
+            self.created_at,
+            self.modified_at,
+            self.accessed_at
+        ):
+
+            if field.data is not None:
+
+                try:
+                    moscow_to_utc(field.data)
+
+                except (ValueError, OverflowError):
+
+                    field.errors.append(
+                        "Указана недопустимая дата."
+                    )
+
+                    is_valid = False
+
+        return is_valid
+
     def get_object_data(self):
-        """Получение метаданных из формы."""
+        """Получение метаданных с преобразованием дат в UTC."""
 
         return {
             "relative_path": self.relative_path.data,
             "object_type": self.object_type.data,
             "size_bytes": self.size_bytes.data,
             "owner_name": self.owner_name.data,
-            "created_at": self.created_at.data,
-            "modified_at": self.modified_at.data,
-            "accessed_at": self.accessed_at.data,
+
+            "created_at": moscow_to_utc(
+                self.created_at.data
+            ),
+
+            "modified_at": moscow_to_utc(
+                self.modified_at.data
+            ),
+
+            "accessed_at": moscow_to_utc(
+                self.accessed_at.data
+            ),
+
             "checksum": self.checksum.data,
             "description": self.description.data,
         }

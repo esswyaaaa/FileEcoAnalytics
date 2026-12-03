@@ -17,6 +17,8 @@ from app.extensions import db
 from app.models import DataSource, FileObject, AuditLog
 from app.mongo import get_mongo_db
 
+from app.services.versions import register_file_version
+
 
 class InventoryError(Exception):
     """Ошибка инвентаризации файловой системы."""
@@ -88,7 +90,9 @@ def resolve_source_path(relative_path):
     candidate = root
 
     try:
+
         for part in relative.parts:
+
             candidate = candidate / part
 
             if is_unsafe_path(candidate):
@@ -113,6 +117,7 @@ def resolve_source_path(relative_path):
             )
 
     except OSError as error:
+
         raise InventoryError(
             "Каталог не существует или недоступен."
         ) from error
@@ -132,7 +137,9 @@ def calculate_checksum(file_path):
     sha256 = hashlib.sha256()
 
     with file_path.open("rb") as file:
+
         while chunk := file.read(1024 * 1024):
+
             sha256.update(chunk)
 
     return sha256.hexdigest()
@@ -142,6 +149,7 @@ def get_file_owner(path):
     """Получение владельца объекта Windows."""
 
     try:
+
         security = win32security.GetFileSecurity(
             str(path),
             win32security.OWNER_SECURITY_INFORMATION
@@ -150,6 +158,7 @@ def get_file_owner(path):
         owner_sid = security.GetSecurityDescriptorOwner()
 
         try:
+
             name, domain, account_type = (
                 win32security.LookupAccountSid(
                     None,
@@ -163,11 +172,13 @@ def get_file_owner(path):
             return name
 
         except Exception:
+
             return win32security.ConvertSidToStringSid(
                 owner_sid
             )
 
     except Exception:
+
         return None
 
 
@@ -180,12 +191,15 @@ def collect_metadata(path, source_path, scanned_at):
     info = path.stat()
 
     if stat.S_ISDIR(info.st_mode):
+
         object_type = "directory"
 
     elif stat.S_ISREG(info.st_mode):
+
         object_type = "file"
 
     else:
+
         return None
 
     is_file = object_type == "file"
@@ -199,6 +213,7 @@ def collect_metadata(path, source_path, scanned_at):
     checksum = None
 
     if is_file:
+
         checksum = calculate_checksum(path)
 
         updated_info = path.stat()
@@ -264,6 +279,7 @@ def scan_directory(source_path):
     skipped_count = 0
 
     def walk(directory):
+
         nonlocal skipped_count
 
         total_size = 0
@@ -277,10 +293,13 @@ def scan_directory(source_path):
             )
 
             if metadata is None:
+
                 skipped_count += 1
+
                 continue
 
             if metadata["object_type"] == "directory":
+
                 metadata["size_bytes"] = walk(path)
 
             total_size += metadata["size_bytes"]
@@ -290,9 +309,11 @@ def scan_directory(source_path):
         return total_size
 
     try:
+
         total_size = walk(source_path)
 
     except OSError as error:
+
         raise InventoryError(
             "Не удалось прочитать один из объектов. "
             "Проверьте доступность файлов и каталогов."
@@ -310,11 +331,17 @@ def scan_directory(source_path):
 
     return {
         "records": records,
+
         "scanned_at": scanned_at,
+
         "files_count": files_count,
+
         "directories_count": directories_count,
+
         "objects_count": len(records),
+
         "total_size_bytes": total_size,
+
         "skipped_count": skipped_count,
 
         "unknown_owners_count": sum(
@@ -339,12 +366,19 @@ def save_inventory_snapshot(
 
     snapshot = {
         "source_id": source_id,
+
         "user_id": user_id,
+
         "scanned_at": result["scanned_at"],
+
         "files_count": result["files_count"],
+
         "directories_count": result["directories_count"],
+
         "objects_count": result["objects_count"],
+
         "total_size_bytes": result["total_size_bytes"],
+
         "skipped_count": result["skipped_count"],
 
         "unknown_owners_count": result[
@@ -352,10 +386,22 @@ def save_inventory_snapshot(
         ],
 
         "duration_seconds": result["duration_seconds"],
+
         "new_objects": result["new_objects"],
+
         "updated_objects": result["updated_objects"],
+
         "missing_objects": result["missing_objects"],
+
         "confirmed_objects": result["confirmed_objects"],
+
+        "initial_versions": result["initial_versions"],
+
+        "changed_versions": result["changed_versions"],
+
+        "registered_versions": result[
+            "registered_versions"
+        ],
     }
 
     mongo_db.inventory_snapshots.insert_one(snapshot)
@@ -367,11 +413,13 @@ def inventory_source(source_id, user_id):
     source = db.session.get(DataSource, source_id)
 
     if source is None:
+
         raise InventoryError(
             "Источник данных не найден."
         )
 
     if not source.is_active:
+
         raise InventoryError(
             "Источник данных отключён."
         )
@@ -400,6 +448,7 @@ def inventory_source(source_id, user_id):
         )
 
         if path_key in existing_by_path:
+
             raise InventoryError(
                 "В базе данных обнаружены "
                 "конфликтующие пути объектов."
@@ -419,6 +468,7 @@ def inventory_source(source_id, user_id):
         )
 
         if path_key in discovered_paths:
+
             raise InventoryError(
                 "Обнаружены объекты с конфликтующими "
                 "путями. Проверьте структуру каталога."
@@ -430,6 +480,11 @@ def inventory_source(source_id, user_id):
     updated_objects = 0
     missing_objects = 0
     confirmed_objects = 0
+
+    # Счётчики истории версий.
+
+    initial_versions = 0
+    changed_versions = 0
 
     comparable_fields = (
         "name",
@@ -451,13 +506,50 @@ def inventory_source(source_id, user_id):
         if isinstance(value, datetime):
 
             if value.tzinfo is None:
+
                 return value.replace(
                     tzinfo=timezone.utc
                 )
 
         return value
 
+    def track_version(file_object):
+        """Регистрация версии и обновление счётчиков."""
+
+        nonlocal initial_versions
+        nonlocal changed_versions
+
+        version = register_file_version(
+            file_object=file_object,
+            user_id=user_id,
+            detected_at=result["scanned_at"]
+        )
+
+        if version is None:
+            return
+
+        if version.version_number == 1:
+
+            initial_versions += 1
+
+        else:
+
+            changed_versions += 1
+
     try:
+
+        # Сохранение известных состояний файлов
+        # до обновления их метаданных.
+        #
+        # Это позволяет начать ведение истории
+        # для ранее проинвентаризированных объектов.
+        #
+        # Ручные записи, каталоги и отсутствующие
+        # объекты исключаются сервисом версий.
+
+        for existing in existing_objects:
+
+            track_version(existing)
 
         for metadata in result["records"]:
 
@@ -482,6 +574,11 @@ def inventory_source(source_id, user_id):
 
                 new_objects += 1
 
+                # Регистрация первой версии
+                # нового обнаруженного файла.
+
+                track_version(file_object)
+
             else:
 
                 was_manual = existing.is_manual
@@ -499,13 +596,25 @@ def inventory_source(source_id, user_id):
                 # о ручном редактировании сохраняются.
 
                 for field, value in metadata.items():
+
                     setattr(existing, field, value)
 
                 if was_manual:
+
                     confirmed_objects += 1
 
                 if changed:
+
                     updated_objects += 1
+
+                # Регистрация новой версии при изменении
+                # контрольной суммы или размера.
+                #
+                # Если ручная запись была подтверждена
+                # инвентаризацией, регистрируется её
+                # первая фактическая версия.
+
+                track_version(existing)
 
         # Отметка отсутствующих объектов.
         # Ручные неподтверждённые записи не изменяются.
@@ -513,6 +622,7 @@ def inventory_source(source_id, user_id):
         for existing in existing_objects:
 
             if existing.is_manual:
+
                 continue
 
             path_key = normalize_path(
@@ -523,20 +633,36 @@ def inventory_source(source_id, user_id):
                 path_key not in discovered_paths
                 and existing.is_present
             ):
+
                 existing.is_present = False
+
                 missing_objects += 1
 
         source.last_scan_at = result["scanned_at"]
 
         result["new_objects"] = new_objects
+
         result["updated_objects"] = updated_objects
+
         result["missing_objects"] = missing_objects
+
         result["confirmed_objects"] = confirmed_objects
+
+        result["initial_versions"] = initial_versions
+
+        result["changed_versions"] = changed_versions
+
+        result["registered_versions"] = (
+            initial_versions + changed_versions
+        )
 
         audit = AuditLog(
             user_id=user_id,
+
             action="inventory_scan",
+
             entity_type="data_source",
+
             entity_id=source_id,
 
             details=(
@@ -546,22 +672,34 @@ def inventory_source(source_id, user_id):
                 f"Изменённых: {updated_objects}. "
                 f"Отсутствующих: {missing_objects}. "
                 f"Подтверждённых ручных записей: "
-                f"{confirmed_objects}."
+                f"{confirmed_objects}. "
+                f"Первичных версий: {initial_versions}. "
+                f"Новых версий содержимого: "
+                f"{changed_versions}. "
+                f"Всего зарегистрировано версий: "
+                f"{result['registered_versions']}."
             ),
 
             status="success"
         )
 
         db.session.add(audit)
+
+        # Метаданные, история версий и журнал
+        # сохраняются в одной транзакции SQLite.
+
         db.session.commit()
 
     except Exception:
+
         db.session.rollback()
+
         raise
 
     result["snapshot_saved"] = True
 
     try:
+
         save_inventory_snapshot(
             source_id,
             user_id,
@@ -569,6 +707,7 @@ def inventory_source(source_id, user_id):
         )
 
     except PyMongoError:
+
         result["snapshot_saved"] = False
 
         current_app.logger.exception(

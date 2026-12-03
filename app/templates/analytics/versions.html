@@ -1,0 +1,394 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+История версий — {{ source.name }}
+{% endblock %}
+
+
+{% macro show_date(value) %}
+    {{ value|moscow_datetime }}
+{% endmacro %}
+
+
+{% block content %}
+
+<section class="inventory-page analytics-page">
+
+    <div class="breadcrumbs">
+
+        <a href="{{ url_for('main.index') }}">Главная</a>
+
+        <span>/</span>
+
+        <a href="{{ url_for('analytics.index') }}">
+            Аналитика
+        </a>
+
+        <span>/</span>
+
+        <a href="{{ url_for(
+            'analytics.source',
+            source_id=source.id
+        ) }}">
+            {{ source.name }}
+        </a>
+
+        <span>/</span>
+
+        <span>Версии</span>
+
+    </div>
+
+    <div class="page-heading">
+
+        <div>
+
+            <span class="section-label">
+                Контроль изменений
+            </span>
+
+            <h1>История версий файлов</h1>
+
+            <p class="muted-text">
+                Источник: {{ source.name }}
+            </p>
+
+        </div>
+
+        <a href="{{ url_for(
+            'analytics.source',
+            source_id=source.id
+        ) }}"
+           class="btn btn-secondary">
+            К аналитике
+        </a>
+
+    </div>
+
+    {% if result is not none %}
+
+        {% set stats = result.statistics %}
+
+        <div class="analytics-metric-grid">
+
+            {% for label, value in [
+
+                ("Записей истории",
+                 stats.history_records_count),
+
+                ("Отслеживаемых файлов",
+                 stats.tracked_files_count),
+
+                ("Изменённых файлов",
+                 stats.changed_files_count),
+
+                ("Изменений содержимого",
+                 stats.content_changes_count),
+
+                ("Отсоединённых записей",
+                 stats.detached_versions_count),
+
+                ("Потенциальных групп",
+                 stats.version_groups_count),
+
+                ("Старых копий",
+                 stats.older_files_count),
+
+                ("Объём старых копий, байт",
+                 stats.older_size_bytes)
+
+            ] %}
+
+                <article class="inventory-card analytics-metric">
+
+                    <span>{{ label }}</span>
+
+                    <strong>{{ value }}</strong>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+        <article class="inventory-card">
+
+            <h2>Зарегистрированная история содержимого</h2>
+
+            <p class="muted-text">
+                Версия регистрируется при первом обнаружении
+                файла и при последующем изменении контрольной
+                суммы или размера.
+            </p>
+
+            <div class="inventory-info">
+                История содержит метаданные, а не резервные
+                копии содержимого. Восстановление предыдущего
+                содержимого только по SHA-256 невозможно.
+                Дата регистрации не обязательно совпадает
+                с датой фактического изменения файла.
+            </div>
+
+            {% if version_history %}
+
+                <div class="inventory-table-wrapper">
+
+                    <table class="inventory-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>Файл</th>
+                                <th>Версия</th>
+                                <th>Размер, байт</th>
+                                <th>SHA-256</th>
+                                <th>Изменён (МСК)</th>
+                                <th>Зарегистрирован (МСК)</th>
+                                <th>Пользователь</th>
+                                <th>Связь с каталогом</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for version in version_history %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ version.relative_path }}
+                                    </td>
+
+                                    <td>
+                                        <span class="analytics-version-label">
+                                            v{{ version.version_number }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {{ version.size_bytes }}
+                                    </td>
+
+                                    <td class="checksum-cell">
+
+                                        <details>
+
+                                            <summary>
+                                                {{ version.checksum[:12] }}…
+                                            </summary>
+
+                                            <code>
+                                                {{ version.checksum }}
+                                            </code>
+
+                                        </details>
+
+                                    </td>
+
+                                    <td>
+                                        {{ show_date(version.modified_at) }}
+                                    </td>
+
+                                    <td>
+                                        {{ show_date(version.detected_at) }}
+                                    </td>
+
+                                    <td>
+                                        {{ version.detected_by or "—" }}
+                                    </td>
+
+                                    <td>
+
+                                        {% if version.file_object_id is not none %}
+
+                                            <span class="status-active">
+                                                Связана
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="status-inactive">
+                                                Запись объекта удалена
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <h3>История версий пока отсутствует</h3>
+
+                    <p class="muted-text">
+                        Выполните инвентаризацию после
+                        подключения механизма учёта версий.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </article>
+
+        <article class="inventory-card">
+
+            <h2>Потенциальные версионные копии</h2>
+
+            <p class="muted-text">
+                Файлы группируются по каталогу,
+                базовому имени, расширению
+                и номеру версии в названии.
+            </p>
+
+            <div class="inventory-info">
+                Совпадение шаблонов имён не доказывает,
+                что файлы являются версиями одного документа.
+                Результаты требуют проверки пользователем.
+            </div>
+
+            {% for group in result.version_groups %}
+
+                <section class="analytics-group">
+
+                    <div class="analytics-section-heading">
+
+                        <h3>
+                            {{ group.base_name }}{{ group.extension }}
+                        </h3>
+
+                        <span class="status-unconfirmed">
+                            Потенциальная группа
+                        </span>
+
+                    </div>
+
+                    <div class="analytics-inline-metrics">
+
+                        <span>
+                            Каталог: {{ group.parent_path }}
+                        </span>
+
+                        <span>
+                            Версий: {{ group.versions_count }}
+                        </span>
+
+                        <span>
+                            Последняя по номеру:
+                            {{ group.latest_version_label }}
+                        </span>
+
+                        <span>
+                            Старых копий:
+                            {{ group.older_files_count }}
+                        </span>
+
+                    </div>
+
+                    <div class="inventory-table-wrapper">
+
+                        <table class="inventory-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Номер версии</th>
+                                    <th>Размер, байт</th>
+                                    <th>Изменён (МСК)</th>
+                                    <th>Статус</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for file in group.files %}
+
+                                    <tr>
+
+                                        <td>
+                                            {{ file.relative_path }}
+                                        </td>
+
+                                        <td>
+                                            {{ file.version_label }}
+                                        </td>
+
+                                        <td>
+                                            {{ file.size_bytes }}
+                                        </td>
+
+                                        <td>
+                                            {{ show_date(file.modified_at) }}
+                                        </td>
+
+                                        <td>
+
+                                            {% if file.is_latest %}
+
+                                                <span class="status-active">
+                                                    Сохранить
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="status-unconfirmed">
+                                                    Проверить
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <h3>Потенциальные версии не обнаружены</h3>
+
+                    <p class="muted-text">
+                        В источнике отсутствуют подходящие
+                        группы файлов.
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </article>
+
+    {% else %}
+
+        <div class="inventory-warning">
+            Данные о версиях источника недоступны.
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

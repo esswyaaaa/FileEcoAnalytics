@@ -52,6 +52,10 @@ from app.services.inventory import (
 
 from app.mongo import get_mongo_db
 
+from app.utils.datetime_utils import (
+    moscow_to_utc
+)
+
 
 inventory_bp = Blueprint(
     "inventory",
@@ -501,10 +505,14 @@ def source(source_id):
     if accessed_before:
 
         try:
-            date_limit = datetime.strptime(
+            local_date_limit = datetime.strptime(
                 accessed_before,
                 "%Y-%m-%d"
             ) + timedelta(days=1)
+
+            date_limit = moscow_to_utc(
+                local_date_limit
+            ).replace(tzinfo=None)
 
             statement = statement.where(
                 FileObject.accessed_at < date_limit

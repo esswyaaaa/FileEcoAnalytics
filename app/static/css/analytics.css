@@ -1,0 +1,674 @@
+
+/* =========================================
+   FileEco Analytics
+   Аналитический модуль
+   ========================================= */
+
+
+/* Общая структура */
+
+.analytics-page {
+    min-width: 0;
+    width: 100%;
+}
+
+.analytics-page h1,
+.analytics-page h2,
+.analytics-page h3 {
+    color: #f1f5f9;
+}
+
+.analytics-page h3 {
+    font-size: 17px;
+}
+
+.analytics-page p {
+    line-height: 1.65;
+}
+
+.analytics-page .inventory-card {
+    min-width: 0;
+}
+
+.analytics-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+
+/* Карточки возможностей */
+
+.analytics-feature-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 16px;
+}
+
+.analytics-feature-grid .inventory-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+
+/* Карточки источников */
+
+.analytics-source-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.analytics-source-card .analytics-section-heading {
+    margin-bottom: 0;
+}
+
+.analytics-source-card .inventory-actions {
+    margin-top: 0;
+}
+
+.analytics-source-meta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 16px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+.analytics-source-meta span {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.analytics-source-meta strong {
+    color: #e2e8f0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+
+/* Карточки показателей */
+
+.analytics-metric-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.analytics-page > .analytics-metric-grid {
+    margin: 0;
+}
+
+.analytics-metric {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px;
+    min-height: 115px;
+}
+
+.analytics-metric > span {
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.analytics-metric > strong {
+    color: #22c55e;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.analytics-metric > small {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+
+/* Формы аналитики */
+
+.analytics-run-form {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #0b1120;
+}
+
+.analytics-run-form .form-group,
+.analytics-run-form .filter-field {
+    flex: 1 1 240px;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.analytics-run-form .btn {
+    margin-top: 26px;
+}
+
+.analytics-confirm-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+    padding: 20px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+.analytics-confirm-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.analytics-confirm-form .btn {
+    align-self: flex-start;
+}
+
+.analytics-confirm-form .object-confirmation {
+    padding: 10px 0;
+}
+
+
+/* Группы дубликатов и версий */
+
+.analytics-group {
+    margin-top: 24px;
+    padding: 20px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.analytics-group .analytics-section-heading {
+    margin-bottom: 12px;
+}
+
+.analytics-group .inventory-table-wrapper {
+    margin-top: 16px;
+}
+
+.analytics-checksum {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #86efac;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.analytics-inline-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.analytics-inline-metrics > span {
+    display: inline-flex;
+    padding: 8px 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.analytics-decision {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 16px;
+    background: #111827;
+    border-left: 3px solid #22c55e;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.analytics-comment {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+
+/* Статусы и рекомендации */
+
+.analytics-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: normal;
+}
+
+.analytics-status.status-confirmed,
+.analytics-status.action-keep {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.analytics-status.status-pending,
+.analytics-status.action-review {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.analytics-status.status-rejected {
+    color: #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #475569;
+}
+
+.analytics-status.action-delete {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.analytics-status.action-archive {
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.analytics-version-label {
+    display: inline-flex;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: rgba(167, 139, 250, 0.12);
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    color: #c4b5fd;
+    font-family: Consolas, monospace;
+    font-weight: 600;
+}
+
+.analytics-page .inventory-table .analytics-reasons {
+    min-width: 220px;
+    max-width: 350px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.analytics-reasons > div + div {
+    margin-top: 6px;
+}
+
+.analytics-protection {
+    color: #86efac;
+}
+
+
+/* График сокращения объёма */
+
+.analytics-chart-block {
+    margin: 24px 0;
+    padding: 24px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.analytics-chart-block h3 {
+    margin-bottom: 16px;
+}
+
+.analytics-stacked-bar {
+    display: flex;
+    width: 100%;
+    height: 28px;
+    margin: 16px 0;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #1e293b;
+}
+
+.analytics-stacked-bar > div {
+    flex-shrink: 0;
+    height: 100%;
+}
+
+.segment-keep {
+    background: #22c55e;
+}
+
+.segment-archive {
+    background: #3b82f6;
+}
+
+.segment-delete {
+    background: #ef4444;
+}
+
+.analytics-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 16px 0 28px;
+}
+
+.analytics-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.analytics-legend i {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+}
+
+.legend-keep {
+    background: #22c55e;
+}
+
+.legend-archive {
+    background: #3b82f6;
+}
+
+.legend-delete {
+    background: #ef4444;
+}
+
+.analytics-highlight {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 10px;
+    background: rgba(34, 197, 94, 0.06);
+}
+
+.analytics-highlight > span {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.analytics-highlight > strong {
+    color: #22c55e;
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.analytics-highlight > small {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+
+/* Гистограмма неактивности */
+
+.analytics-histogram {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    gap: 20px;
+    margin: 24px 0;
+}
+
+.analytics-histogram-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.analytics-bar-track {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 180px;
+    background: repeating-linear-gradient(
+        to top,
+        transparent 0,
+        transparent 35px,
+        #334155 35px,
+        #334155 36px
+    );
+    border-bottom: 1px solid #475569;
+}
+
+.analytics-bar {
+    width: 65%;
+    max-width: 80px;
+    min-height: 0;
+    background: linear-gradient(
+        to top,
+        #15803d,
+        #22c55e
+    );
+    border-radius: 5px 5px 0 0;
+}
+
+.analytics-histogram-column > strong {
+    color: #86efac;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
+.analytics-histogram-column > span {
+    min-height: 36px;
+    color: #94a3b8;
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+
+/* Дополнительные сведения */
+
+.analytics-details {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+.analytics-details > summary {
+    color: #86efac;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.analytics-details .inventory-table-wrapper {
+    margin-top: 16px;
+}
+
+
+/* Адаптивность */
+
+@media (max-width: 768px) {
+
+    .analytics-metric-grid {
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+        gap: 12px;
+    }
+
+    .analytics-metric {
+        padding: 16px;
+    }
+
+    .analytics-metric > strong {
+        font-size: 23px;
+    }
+
+    .analytics-group,
+    .analytics-chart-block,
+    .analytics-confirm-form {
+        padding: 16px;
+    }
+
+    .analytics-histogram {
+        gap: 8px;
+    }
+
+    .analytics-bar-track {
+        height: 140px;
+    }
+
+    .analytics-histogram-column > span {
+        font-size: 10px;
+    }
+
+    .analytics-run-form {
+        flex-direction: column;
+    }
+
+    .analytics-run-form .form-group,
+    .analytics-run-form .filter-field {
+        flex: none;
+        width: 100%;
+    }
+
+    .analytics-run-form .btn {
+        margin-top: 0;
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 420px) {
+
+    .analytics-feature-grid,
+    .analytics-metric-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .analytics-histogram {
+        gap: 5px;
+    }
+
+    .analytics-bar-track {
+        height: 110px;
+    }
+
+    .analytics-highlight > strong {
+        font-size: 26px;
+    }
+
+}
+
+/* =========================================
+   Редактирование решения дата-стюарда
+   ========================================= */
+
+.analytics-decision-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.analytics-decision-heading h3 {
+    margin: 0;
+    flex: 1;
+}
+
+.analytics-edit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #94a3b8;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.analytics-edit-button:hover,
+.analytics-edit-button[aria-expanded="true"] {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: #22c55e;
+    color: #86efac;
+}
+
+.analytics-edit-button:focus-visible {
+    outline: 2px solid #22c55e;
+    outline-offset: 3px;
+}
+
+.analytics-decision-editor[hidden] {
+    display: none !important;
+}
+
+.analytics-decision-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.analytics-decision-actions .btn {
+    margin: 0;
+}
+
+.analytics-comment-block {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #334155;
+}
+
+.analytics-comment-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.analytics-decision .analytics-comment {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+
+@media (max-width: 420px) {
+    .analytics-decision-heading h3 {
+        flex-basis: 100%;
+    }
+
+    .analytics-decision-actions .btn {
+        width: 100%;
+    }
+}

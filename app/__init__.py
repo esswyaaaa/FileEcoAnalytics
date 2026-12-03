@@ -1,8 +1,6 @@
-
 from pathlib import Path
 
 from flask import Flask
-
 from sqlalchemy import event
 
 from config import Config
@@ -16,32 +14,39 @@ from app.extensions import (
 
 from app.mongo import init_mongo
 
+from app.utils.datetime_utils import (
+    register_datetime_filters
+)
+
 
 def create_app(test_config=None):
-    """Фабрика приложения FileEco Analytics."""
+    """Создание и настройка Flask-приложения."""
 
     app = Flask(__name__)
 
     app.config.from_object(Config)
 
     if test_config is not None:
-        app.config.update(test_config)
 
-    # Проверка обязательных настроек.
+        app.config.update(
+            test_config
+        )
 
     if not app.config["SECRET_KEY"]:
+
         raise RuntimeError(
             "Не задан SECRET_KEY в файле .env"
         )
 
     if not app.config["ENCRYPTION_KEY"]:
+
         raise RuntimeError(
             "Не задан ENCRYPTION_KEY в файле .env"
         )
 
-    # Создание директории экземпляра приложения.
-
-    Path(app.instance_path).mkdir(
+    Path(
+        app.instance_path
+    ).mkdir(
         parents=True,
         exist_ok=True
     )
@@ -59,7 +64,7 @@ def create_app(test_config=None):
 
     csrf.init_app(app)
 
-    # Поддержка внешних ключей SQLite.
+    # Включение поддержки внешних ключей SQLite.
 
     with app.app_context():
 
@@ -73,6 +78,7 @@ def create_app(test_config=None):
                 dbapi_connection,
                 connection_record
             ):
+
                 cursor = dbapi_connection.cursor()
 
                 cursor.execute(
@@ -81,15 +87,19 @@ def create_app(test_config=None):
 
                 cursor.close()
 
-    # Подключение моделей.
+    # Подключение моделей базы данных.
 
     from app import models
 
-    # Подключение MongoDB.
+    # Инициализация MongoDB.
 
     init_mongo(app)
 
-    # Импорт маршрутов приложения.
+    # Регистрация фильтров даты и времени.
+
+    register_datetime_filters(app)
+
+    # Импорт Blueprint.
 
     from app.routes.main import main_bp
 
@@ -98,6 +108,8 @@ def create_app(test_config=None):
     from app.routes.inventory import inventory_bp
 
     from app.routes.objects import objects_bp
+
+    from app.routes.analytics import analytics_bp
 
     # Регистрация Blueprint.
 
@@ -109,7 +121,9 @@ def create_app(test_config=None):
 
     app.register_blueprint(objects_bp)
 
-    # Регистрация консольных команд.
+    app.register_blueprint(analytics_bp)
+
+    # Регистрация команд Flask CLI.
 
     from app.commands import register_commands
 

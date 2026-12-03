@@ -6,11 +6,7 @@
 {% endblock %}
 
 {% macro show_date(value) %}
-    {% if value %}
-        {{ value.strftime('%d.%m.%Y %H:%M:%S') }}
-    {% else %}
-        —
-    {% endif %}
+    {{ value|moscow_datetime }}
 {% endmacro %}
 
 {% macro filter_select(name, title, choices, selected) %}
@@ -74,7 +70,7 @@
             </p>
 
             <p class="muted-text">
-                Последнее сканирование (UTC):
+                Последнее сканирование (МСК):
                 {{ show_date(source.last_scan_at) }}
             </p>
 
@@ -330,7 +326,7 @@
                 <div class="filter-field">
 
                     <label for="accessed_before">
-                        Последнее обращение не позднее (UTC)
+                        Последнее обращение не позднее (МСК)
                     </label>
 
                     <input type="date"
@@ -433,15 +429,15 @@
                             <th>Расширение</th>
                             <th>Размер, байт</th>
                             <th>Владелец</th>
-                            <th>Создание (UTC)</th>
-                            <th>Изменение (UTC)</th>
-                            <th>Обращение (UTC)</th>
+                            <th>Создание (МСК)</th>
+                            <th>Изменение (МСК)</th>
+                            <th>Обращение (МСК)</th>
                             <th>SHA-256</th>
-                            <th>Сканирование (UTC)</th>
+                            <th>Сканирование (МСК)</th>
                             <th>Описание</th>
                             <th>Добавил вручную</th>
                             <th>Редактировал</th>
-                            <th>Редактирование (UTC)</th>
+                            <th>Редактирование (МСК)</th>
 
                         </tr>
 
@@ -747,7 +743,7 @@
                     <thead>
 
                         <tr>
-                            <th>Дата (UTC)</th>
+                            <th>Дата (МСК)</th>
                             <th>Объектов</th>
                             <th>Файлов</th>
                             <th>Каталогов</th>

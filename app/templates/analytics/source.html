@@ -1,0 +1,1300 @@
+
+{% extends "base.html" %}
+
+{% from "components/form_fields.html" import render_field %}
+
+{% block title %}
+Аналитика {{ source.name }} — FileEco Analytics
+{% endblock %}
+
+
+{% macro show_size(value) %}
+    {% if value >= 1073741824 %}
+        {{ "%.2f"|format(value / 1073741824) }} ГиБ
+    {% elif value >= 1048576 %}
+        {{ "%.2f"|format(value / 1048576) }} МиБ
+    {% elif value >= 1024 %}
+        {{ "%.2f"|format(value / 1024) }} КиБ
+    {% else %}
+        {{ value }} Б
+    {% endif %}
+{% endmacro %}
+
+
+{% macro show_date(value) %}
+    {{ value|moscow_datetime }}
+{% endmacro %}
+
+
+{% macro metric(label, value, note="") %}
+    <article class="inventory-card analytics-metric">
+        <span>{{ label }}</span>
+        <strong>{{ value }}</strong>
+        {% if note %}
+            <small>{{ note }}</small>
+        {% endif %}
+    </article>
+{% endmacro %}
+
+
+{% block content %}
+
+<section class="inventory-page analytics-page">
+
+    <div class="breadcrumbs">
+        <a href="{{ url_for('main.index') }}">Главная</a>
+        <span>/</span>
+        <a href="{{ url_for('analytics.index') }}">Аналитика</a>
+        <span>/</span>
+        <span>{{ source.name }}</span>
+    </div>
+
+    <div class="page-heading">
+
+        <div>
+
+            <span class="section-label">
+                Комплексный анализ
+            </span>
+
+            <h1>Аналитика: {{ source.name }}</h1>
+
+            <p class="source-path">
+                {{ source.relative_path }}
+            </p>
+
+            <p class="muted-text">
+                Последняя инвентаризация (МСК):
+                {{ show_date(source.last_scan_at) }}
+            </p>
+
+        </div>
+
+        <div class="source-header-actions">
+
+            <a href="{{ url_for(
+                'inventory.source',
+                source_id=source.id
+            ) }}"
+               class="btn btn-secondary">
+                Инвентаризация
+            </a>
+
+            <a href="{{ url_for(
+                'analytics.versions',
+                source_id=source.id
+            ) }}"
+               class="btn btn-secondary">
+                История версий
+            </a>
+
+            <a href="{{ url_for(
+                'analytics.history',
+                source_id=source.id
+            ) }}"
+               class="btn btn-secondary">
+                История анализов
+            </a>
+
+        </div>
+
+    </div>
+
+    {% if not source.is_active %}
+
+        <div class="inventory-warning">
+            Источник отключён. Анализ недоступен.
+        </div>
+
+    {% elif not source.last_scan_at %}
+
+        <div class="inventory-warning">
+            Сначала выполните инвентаризацию источника.
+        </div>
+
+    {% else %}
+
+        <article class="inventory-card">
+
+            <h2>Параметры анализа</h2>
+
+            <p class="muted-text">
+                Укажите период, по истечении которого
+                файл считается потенциально неиспользуемым.
+            </p>
+
+            <form method="GET"
+                  action="{{ url_for(
+                      'analytics.source',
+                      source_id=source.id
+                  ) }}"
+                  class="analytics-run-form">
+
+                <div class="filter-field">
+
+                    <label for="preview_days">
+                        Период неактивности, дней
+                    </label>
+
+                    <input type="number"
+                           id="preview_days"
+                           name="inactivity_days"
+                           class="form-control"
+                           min="1"
+                           max="3650"
+                           required
+                           value="{{ form.inactivity_days.data
+                                     or 90 }}">
+
+                </div>
+
+                <button type="submit"
+                        class="btn btn-secondary">
+                    Обновить оценку
+                </button>
+
+            </form>
+
+            {% if can_run %}
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'analytics.run',
+                          source_id=source.id
+                      ) }}"
+                      class="analytics-run-form">
+
+                    {{ form.hidden_tag() }}
+
+                    {{ render_field(
+                        form.inactivity_days,
+                        help_text="От 1 до 3650 дней."
+                    ) }}
+
+                    {{ form.submit(class="btn btn-primary") }}
+
+                </form>
+
+                <p class="muted-text">
+                    Запуск анализа сохраняет результаты
+                    в истории MongoDB и регистрирует
+                    операцию в журнале SQLite.
+                </p>
+
+            {% else %}
+
+                <div class="inventory-info">
+                    Вам доступен просмотр текущей аналитики
+                    без сохранения новых результатов.
+                </div>
+
+            {% endif %}
+
+        </article>
+
+    {% endif %}
+
+
+    {% if result is not none %}
+
+        {% set stats = result.statistics %}
+        {% set duplicates = result.duplicate_analysis %}
+        {% set versions = result.version_analysis %}
+        {% set dark = result.dark_data_analysis %}
+
+        <div class="inventory-info">
+
+            {% if analysis_executed %}
+                Комплексный анализ выполнен.
+            {% else %}
+                Текущая аналитическая оценка.
+                Результаты не сохранены в истории.
+            {% endif %}
+
+            <br>
+
+            Дата расчёта (МСК):
+            {{ show_date(result.analyzed_at) }}.
+
+            Длительность:
+            {{ "%.6f"|format(result.duration_seconds) }} с.
+
+        </div>
+
+        <h2>Сводные показатели</h2>
+
+        <div class="analytics-metric-grid">
+
+            {{ metric(
+                "Проанализировано файлов",
+                stats.total_files_count
+            ) }}
+
+            {{ metric(
+                "Общий объём",
+                show_size(stats.total_size_bytes),
+                stats.total_size_bytes|string ~ " байт"
+            ) }}
+
+            {{ metric(
+                "Группы дубликатов",
+                duplicates.statistics.duplicate_groups_count
+            ) }}
+
+            {{ metric(
+                "Избыточные экземпляры",
+                duplicates.statistics.redundant_files_count
+            ) }}
+
+            {{ metric(
+                "Группы потенциальных версий",
+                versions.statistics.version_groups_count
+            ) }}
+
+            {{ metric(
+                "Изменения содержимого",
+                versions.statistics.content_changes_count
+            ) }}
+
+            {{ metric(
+                "Тёмные файлы",
+                dark.statistics.dark_files_count
+            ) }}
+
+            {{ metric(
+                "Объём тёмных данных",
+                show_size(dark.statistics.dark_size_bytes)
+            ) }}
+
+            {{ metric(
+                "Кандидаты на оптимизацию",
+                stats.candidate_files_count
+            ) }}
+
+            {{ metric(
+                "Потенциальное сокращение",
+                stats.potential_reduction_percent|string ~ "%"
+            ) }}
+
+        </div>
+
+
+        <article class="inventory-card">
+
+            <h2>Прогноз сокращения объёма источника</h2>
+
+            <p class="muted-text">
+                Каждый файл учитывается только один раз.
+                Защищённые экземпляры исключены
+                из потенциально освобождаемого объёма.
+            </p>
+
+            <div class="analytics-metric-grid">
+
+                {{ metric(
+                    "Текущий объём",
+                    show_size(stats.total_size_bytes)
+                ) }}
+
+                {{ metric(
+                    "К удалению",
+                    show_size(stats.delete_size_bytes),
+                    stats.delete_candidates_count|string ~ " файлов"
+                ) }}
+
+                {{ metric(
+                    "К архивированию",
+                    show_size(stats.archive_size_bytes),
+                    stats.archive_candidates_count|string ~ " файлов"
+                ) }}
+
+                {{ metric(
+                    "Прогнозируемый объём",
+                    show_size(stats.projected_size_bytes)
+                ) }}
+
+            </div>
+
+            {% if stats.total_size_bytes > 0 %}
+
+                {% set remaining_percent =
+                    stats.projected_size_bytes
+                    / stats.total_size_bytes * 100 %}
+
+                {% set archive_percent =
+                    stats.archive_size_bytes
+                    / stats.total_size_bytes * 100 %}
+
+                {% set delete_percent =
+                    stats.delete_size_bytes
+                    / stats.total_size_bytes * 100 %}
+
+                <div class="analytics-chart-block">
+
+                    <h3>До предполагаемой оптимизации</h3>
+
+                    <div class="analytics-stacked-bar"
+                         role="img"
+                         aria-label="Распределение объёма данных">
+
+                        <div class="segment-keep"
+                             style="width: {{ remaining_percent }}%">
+                        </div>
+
+                        <div class="segment-archive"
+                             style="width: {{ archive_percent }}%">
+                        </div>
+
+                        <div class="segment-delete"
+                             style="width: {{ delete_percent }}%">
+                        </div>
+
+                    </div>
+
+                    <div class="analytics-legend">
+
+                        <span>
+                            <i class="legend-keep"></i>
+                            Сохраняемые
+                        </span>
+
+                        <span>
+                            <i class="legend-archive"></i>
+                            Архивируемые
+                        </span>
+
+                        <span>
+                            <i class="legend-delete"></i>
+                            Удаляемые
+                        </span>
+
+                    </div>
+
+                    <h3>После предполагаемой оптимизации</h3>
+
+                    <div class="analytics-stacked-bar"
+                         role="img"
+                         aria-label="Прогноз оставшегося объёма">
+
+                        <div class="segment-keep"
+                             style="width: {{ remaining_percent }}%">
+                        </div>
+
+                    </div>
+
+                    <div class="analytics-highlight">
+
+                        <span>
+                            Потенциальное сокращение объёма
+                        </span>
+
+                        <strong>
+                            {{ show_size(
+                                stats.potential_released_bytes
+                            ) }}
+                        </strong>
+
+                        <small>
+                            {{ stats.potential_reduction_percent }}%
+                            исходного объёма
+                        </small>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            <div class="inventory-info">
+                Это прогноз сокращения логического объёма
+                исходного источника, а не гарантированное
+                освобождение физического места на диске.
+                Архивирование на том же накопителе может
+                не уменьшить общий объём хранения.
+            </div>
+
+        </article>
+
+
+        <article class="inventory-card">
+
+            <div class="analytics-section-heading">
+
+                <h2>Полные дубликаты</h2>
+
+                <span class="status-unconfirmed">
+                    {{ duplicates.statistics.duplicate_groups_count }}
+                    групп
+                </span>
+
+            </div>
+
+            <div class="analytics-metric-grid">
+
+                {{ metric(
+                    "Файлов в группах",
+                    duplicates.statistics.duplicate_files_count
+                ) }}
+
+                {{ metric(
+                    "Избыточный объём",
+                    show_size(
+                        duplicates.statistics.redundant_size_bytes
+                    )
+                ) }}
+
+                {{ metric(
+                    "Подтверждённые группы",
+                    duplicates.statistics.confirmed_groups_count
+                ) }}
+
+                {{ metric(
+                    "Ожидают проверки",
+                    duplicates.statistics.pending_groups_count
+                ) }}
+
+                {{ metric(
+                    "Отклонённые группы",
+                    duplicates.statistics.rejected_groups_count
+                ) }}
+
+                {{ metric(
+                    "Без корректной SHA-256",
+                    duplicates.statistics.files_without_checksum_count
+                ) }}
+
+            </div>
+
+            <p class="muted-text">
+                Дубликаты определяются по совпадению
+                контрольной суммы SHA-256 и размера.
+                Рекомендуемый экземпляр выбирается
+                по доступным метаданным.
+            </p>
+
+            {% for group in duplicates.duplicate_groups %}
+
+                <section class="analytics-group">
+
+                    <div class="analytics-section-heading">
+
+                        <h3>Группа №{{ loop.index }}</h3>
+
+                        <span class="analytics-status
+                                     status-{{ group.confirmation.status }}">
+
+                            {{ group.confirmation.status_title }}
+
+                        </span>
+
+                    </div>
+
+                    <p class="analytics-checksum">
+                        SHA-256: {{ group.checksum }}
+                    </p>
+
+                    <div class="analytics-inline-metrics">
+
+                        <span>
+                            Файлов: {{ group.files_count }}
+                        </span>
+
+                        <span>
+                            Размер экземпляра:
+                            {{ show_size(group.size_bytes) }}
+                        </span>
+
+                        <span>
+                            Избыточный объём:
+                            {{ show_size(
+                                group.redundant_size_bytes
+                            ) }}
+                        </span>
+
+                    </div>
+
+                    <div class="inventory-table-wrapper">
+
+                        <table class="inventory-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Размер</th>
+                                    <th>Последнее обращение (МСК)</th>
+                                    <th>Рекомендация группы</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for file in group.files %}
+
+                                    <tr>
+
+                                        <td>
+                                            {{ file.relative_path }}
+                                        </td>
+
+                                        <td>
+                                            {{ show_size(
+                                                file.size_bytes
+                                            ) }}
+                                        </td>
+
+                                        <td>
+                                            {{ show_date(
+                                                file.accessed_at
+                                            ) }}
+                                        </td>
+
+                                        <td>
+
+                                            {% if file.is_preferred %}
+
+                                                <span class="status-active">
+                                                    Сохранить
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="status-unconfirmed">
+                                                    Избыточный экземпляр
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    {% set has_decision =
+                        group.confirmation.status in
+                        ["confirmed", "rejected"] %}
+
+                    {% if has_decision %}
+
+                        <div class="analytics-decision">
+
+                            <div class="analytics-decision-heading">
+
+                                <h3>Решение дата-стюарда</h3>
+
+                                <span class="analytics-status
+                                             status-{{ group.confirmation.status }}">
+                                    {{ group.confirmation.status_title }}
+                                </span>
+
+                                {% if can_confirm %}
+
+                                    <button
+                                        type="button"
+                                        class="analytics-edit-button"
+                                        title="Редактировать решение"
+                                        aria-label="Редактировать решение"
+                                        aria-expanded="false"
+                                        aria-controls="decision_{{ group.group_signature }}"
+                                        onclick="
+                                            const panel = document.getElementById(
+                                                this.getAttribute('aria-controls')
+                                            );
+                                            panel.hidden = !panel.hidden;
+                                            this.setAttribute(
+                                                'aria-expanded',
+                                                String(!panel.hidden)
+                                            );
+                                        ">
+
+                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                             width="18"
+                                             height="18"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+
+                                            <path d="M12 20h9"/>
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>
+
+                                        </svg>
+
+                                    </button>
+
+                                {% endif %}
+
+                            </div>
+
+                            <p>
+                                Дата-стюард:
+                                {{ group.confirmation.confirmed_by }}
+                            </p>
+
+                            <p>
+                                Дата (МСК):
+                                {{ show_date(
+                                    group.confirmation.confirmed_at
+                                ) }}
+                            </p>
+
+                            {% if group.confirmation.comment %}
+
+                                <div class="analytics-comment-block">
+
+                                    <span class="analytics-comment-label">
+                                        Комментарий
+                                    </span>
+
+                                    <p class="analytics-comment">{{ group.confirmation.comment }}</p>
+
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    {% endif %}
+
+                    {% if can_confirm %}
+
+                        {% set confirmation_form =
+                            confirmation_forms.get(
+                                group.group_signature
+                            ) %}
+
+                        {% if confirmation_form %}
+
+                            <div class="analytics-decision-editor"
+                                 id="decision_{{ group.group_signature }}"
+                                 {% if has_decision %}hidden{% endif %}>
+
+                                <form method="POST"
+                                      class="analytics-confirm-form"
+                                      action="{{ url_for(
+                                          'analytics.confirm_duplicates',
+                                          source_id=source.id,
+                                          inactivity_days=result.inactivity_days
+                                      ) }}">
+
+                                    {{ confirmation_form.hidden_tag() }}
+
+                                    <h3>
+                                        {% if has_decision %}
+                                            Редактирование решения
+                                        {% else %}
+                                            Решение дата-стюарда
+                                        {% endif %}
+                                    </h3>
+
+                                    {{ render_field(
+                                        confirmation_form.status
+                                    ) }}
+
+                                    {{ render_field(
+                                        confirmation_form.comment
+                                    ) }}
+
+                                    <label class="object-confirmation">
+
+                                        {{ confirmation_form.confirm(
+                                            id="confirm_" ~ group.group_signature
+                                        ) }}
+
+                                        <span>
+                                            {{ confirmation_form.confirm.label.text }}
+                                        </span>
+
+                                    </label>
+
+                                    <div class="analytics-decision-actions">
+
+                                        {{ confirmation_form.submit(
+                                            class="btn btn-primary"
+                                        ) }}
+
+                                        {% if has_decision %}
+
+                                            <button
+                                                type="button"
+                                                class="btn btn-secondary"
+                                                onclick="
+                                                    this.form.reset();
+                                                    const panel = this.closest(
+                                                        '.analytics-decision-editor'
+                                                    );
+                                                    panel.hidden = true;
+                                                    const toggle = document.querySelector(
+                                                        '[aria-controls=' + panel.id + ']'
+                                                    );
+                                                    if (toggle) {
+                                                        toggle.setAttribute(
+                                                            'aria-expanded',
+                                                            'false'
+                                                        );
+                                                        toggle.focus();
+                                                    }
+                                                ">
+                                                Отмена
+                                            </button>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </form>
+
+                            </div>
+
+                        {% endif %}
+
+                    {% endif %}
+
+                </section>
+
+            {% else %}
+
+                <div class="empty-state">
+
+                    <h3>Полные дубликаты не обнаружены</h3>
+
+                    <p class="muted-text">
+                        Среди анализируемых файлов нет групп
+                        с одинаковыми контрольными суммами
+                        и размерами.
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </article>
+
+
+        <article class="inventory-card">
+
+            <div class="analytics-section-heading">
+
+                <h2>Версии файлов</h2>
+
+                <a href="{{ url_for(
+                    'analytics.versions',
+                    source_id=source.id
+                ) }}"
+                   class="btn btn-secondary">
+                    Подробная история
+                </a>
+
+            </div>
+
+            <div class="analytics-metric-grid">
+
+                {{ metric(
+                    "Записей истории",
+                    versions.statistics.history_records_count
+                ) }}
+
+                {{ metric(
+                    "Отслеживаемых файлов",
+                    versions.statistics.tracked_files_count
+                ) }}
+
+                {{ metric(
+                    "Изменённых файлов",
+                    versions.statistics.changed_files_count
+                ) }}
+
+                {{ metric(
+                    "Потенциальные старые копии",
+                    versions.statistics.older_files_count
+                ) }}
+
+                {{ metric(
+                    "Объём старых копий",
+                    show_size(
+                        versions.statistics.older_size_bytes
+                    )
+                ) }}
+
+            </div>
+
+            <div class="inventory-info">
+                История версий содержит метаданные ранее
+                зарегистрированных состояний файлов.
+                Потенциальные версионные копии определяются
+                по названиям существующих файлов.
+                Это разные виды аналитических результатов.
+            </div>
+
+            {% for group in versions.version_groups %}
+
+                <section class="analytics-group">
+
+                    <h3>
+                        {{ group.base_name }}{{ group.extension }}
+                    </h3>
+
+                    <p class="muted-text">
+                        Каталог: {{ group.parent_path }}.
+                        Последний номер версии:
+                        {{ group.latest_version_label }}.
+                    </p>
+
+                    <div class="inventory-table-wrapper">
+
+                        <table class="inventory-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Версия по имени</th>
+                                    <th>Размер</th>
+                                    <th>Статус</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for file in group.files %}
+
+                                    <tr>
+
+                                        <td>
+                                            {{ file.relative_path }}
+                                        </td>
+
+                                        <td>
+                                            {{ file.version_label }}
+                                        </td>
+
+                                        <td>
+                                            {{ show_size(
+                                                file.size_bytes
+                                            ) }}
+                                        </td>
+
+                                        <td>
+
+                                            {% if file.is_latest %}
+
+                                                <span class="status-active">
+                                                    Последняя по номеру
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="status-unconfirmed">
+                                                    Потенциальная старая версия
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+            {% else %}
+
+                <div class="empty-state">
+                    <h3>Версионные копии не обнаружены</h3>
+                    <p class="muted-text">
+                        Группы файлов с различными номерами
+                        версий в названиях отсутствуют.
+                    </p>
+                </div>
+
+            {% endfor %}
+
+        </article>
+
+
+        <article class="inventory-card">
+
+            <h2>Тёмные данные — Dark Data</h2>
+
+            <p class="muted-text">
+                Порог неактивности:
+                {{ dark.inactivity_days }} дней.
+
+                Граничная дата (МСК):
+                {{ show_date(dark.cutoff_date) }}.
+            </p>
+
+            <div class="analytics-metric-grid">
+
+                {{ metric(
+                    "Тёмные файлы",
+                    dark.statistics.dark_files_count
+                ) }}
+
+                {{ metric(
+                    "Объём тёмных данных",
+                    show_size(dark.statistics.dark_size_bytes)
+                ) }}
+
+                {{ metric(
+                    "Доля по количеству",
+                    dark.statistics.dark_files_percent|string ~ "%"
+                ) }}
+
+                {{ metric(
+                    "Доля по объёму",
+                    dark.statistics.dark_size_percent|string ~ "%"
+                ) }}
+
+                {{ metric(
+                    "Активные файлы",
+                    dark.statistics.active_files_count
+                ) }}
+
+                {{ metric(
+                    "Неизвестные даты",
+                    dark.statistics.unknown_files_count
+                ) }}
+
+                {{ metric(
+                    "Некорректные даты",
+                    dark.statistics.invalid_files_count
+                ) }}
+
+                {{ metric(
+                    "Средняя неактивность",
+                    (
+                        dark.statistics.average_inactivity_days|string
+                        ~ " дн."
+                    )
+                    if dark.statistics.average_inactivity_days
+                       is not none
+                    else "—"
+                ) }}
+
+            </div>
+
+            <div class="analytics-chart-block">
+
+                <h3>Распределение по периоду неактивности</h3>
+
+                {% set maximum =
+                    dark.distribution
+                    |map(attribute="files_count")
+                    |max %}
+
+                <div class="analytics-histogram">
+
+                    {% for interval in dark.distribution %}
+
+                        <div class="analytics-histogram-column">
+
+                            <div class="analytics-bar-track">
+
+                                {% set height =
+                                    interval.files_count
+                                    / maximum * 100
+                                    if maximum > 0
+                                    else 0 %}
+
+                                <div class="analytics-bar"
+                                     style="height: {{ height }}%"
+                                     title="{{ interval.label }}:
+                                            {{ interval.files_count }}
+                                            файлов">
+                                </div>
+
+                            </div>
+
+                            <strong>
+                                {{ interval.files_count }}
+                            </strong>
+
+                            <span>
+                                {{ interval.label }}
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <p class="muted-text">
+                    В гистограмму включены только файлы
+                    с корректной датой последнего обращения.
+                </p>
+
+            </div>
+
+            <div class="inventory-info">
+                В Windows обновление даты последнего обращения
+                может быть отключено или выполняться с задержкой.
+                Чтение файлов при инвентаризации также может
+                влиять на эту дату. Результаты являются оценкой
+                на основе доступных метаданных.
+            </div>
+
+            {% if dark.dark_files %}
+
+                <div class="inventory-table-wrapper">
+
+                    <table class="inventory-table">
+
+                        <thead>
+                            <tr>
+                                <th>Файл</th>
+                                <th>Размер</th>
+                                <th>Последнее обращение (МСК)</th>
+                                <th>Дней неактивности</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for file in dark.dark_files %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ file.relative_path }}
+                                    </td>
+
+                                    <td>
+                                        {{ show_size(file.size_bytes) }}
+                                    </td>
+
+                                    <td>
+                                        {{ show_date(file.accessed_at) }}
+                                    </td>
+
+                                    <td>
+                                        <span class="status-unconfirmed">
+                                            {{ file.inactivity_days }}
+                                        </span>
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+                    <h3>Тёмные данные не обнаружены</h3>
+                    <p class="muted-text">
+                        Нет файлов с корректной датой обращения,
+                        достигших установленного порога.
+                    </p>
+                </div>
+
+            {% endif %}
+
+            {% if dark.unknown_files or dark.invalid_files %}
+
+                <details class="analytics-details">
+
+                    <summary>
+                        Файлы с проблемными датами обращения
+                    </summary>
+
+                    <div class="inventory-table-wrapper">
+
+                        <table class="inventory-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Дата обращения (МСК)</th>
+                                    <th>Проблема</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for file in
+                                    dark.unknown_files + dark.invalid_files %}
+
+                                    <tr>
+                                        <td>{{ file.relative_path }}</td>
+                                        <td>
+                                            {{ show_date(file.accessed_at) }}
+                                        </td>
+                                        <td>
+                                            {{ file.activity_status_title }}
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </details>
+
+            {% endif %}
+
+        </article>
+
+
+        <article class="inventory-card">
+
+            <h2>Итоговые рекомендации</h2>
+
+            <p class="muted-text">
+                Результаты трёх алгоритмов объединены
+                по уникальному идентификатору файла.
+                Фактическое архивирование и удаление
+                не выполняются.
+            </p>
+
+            <div class="analytics-metric-grid">
+
+                {{ metric(
+                    "К удалению",
+                    stats.delete_candidates_count
+                ) }}
+
+                {{ metric(
+                    "К архивированию",
+                    stats.archive_candidates_count
+                ) }}
+
+                {{ metric(
+                    "Требуют проверки",
+                    stats.review_candidates_count
+                ) }}
+
+                {{ metric(
+                    "Защищённые файлы",
+                    stats.protected_files_count
+                ) }}
+
+                {{ metric(
+                    "Пересечения алгоритмов",
+                    stats.overlapping_files_count
+                ) }}
+
+            </div>
+
+            {% if result.recommendations %}
+
+                <div class="inventory-table-wrapper">
+
+                    <table class="inventory-table">
+
+                        <thead>
+                            <tr>
+                                <th>Файл</th>
+                                <th>Размер</th>
+                                <th>Причины</th>
+                                <th>Рекомендация</th>
+                                <th>Потенциальное сокращение</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in result.recommendations %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ item.relative_path }}
+                                    </td>
+
+                                    <td>
+                                        {{ show_size(item.size_bytes) }}
+                                    </td>
+
+                                    <td class="analytics-reasons">
+
+                                        {% for reason in item.reason_titles %}
+                                            <div>{{ reason }}</div>
+                                        {% endfor %}
+
+                                        {% for reason in item.protection_titles %}
+                                            <div class="analytics-protection">
+                                                {{ reason }}
+                                            </div>
+                                        {% endfor %}
+
+                                    </td>
+
+                                    <td>
+
+                                        <span class="analytics-status
+                                                     action-{{ item.action }}">
+
+                                            {{ item.action_title }}
+
+                                        </span>
+
+                                    </td>
+
+                                    <td>
+                                        {{ show_size(
+                                            item.potential_released_bytes
+                                        ) }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-state">
+                    <h3>Рекомендации отсутствуют</h3>
+                    <p class="muted-text">
+                        По текущим метаданным кандидаты
+                        на оптимизацию не обнаружены.
+                    </p>
+                </div>
+
+            {% endif %}
+
+            <div class="inventory-info">
+                Рекомендации не являются разрешением
+                на удаление или архивирование файлов.
+                Такие операции потребуют отдельного
+                подтверждения в модуле жизненного цикла.
+            </div>
+
+        </article>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
