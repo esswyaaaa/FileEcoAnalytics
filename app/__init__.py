@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from flask import Flask
+from sqlalchemy import event
 
 from config import Config
 from app.extensions import (
@@ -40,6 +41,22 @@ def create_app():
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    # Включение внешних ключей SQLite
+    with app.app_context():
+        if db.engine.dialect.name == "sqlite":
+
+            @event.listens_for(db.engine, "connect")
+            def enable_foreign_keys(
+                dbapi_connection,
+                connection_record
+            ):
+                cursor = dbapi_connection.cursor()
+                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.close()
+
+    # Регистрация моделей
+    from app import models
+
     # Инициализация MongoDB
     init_mongo(app)
 
@@ -47,5 +64,10 @@ def create_app():
     from app.routes.main import main_bp
 
     app.register_blueprint(main_bp)
+
+    # Регистрация команд управления
+    from app.commands import register_commands
+
+    register_commands(app)
 
     return app

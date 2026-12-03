@@ -8,10 +8,10 @@ from flask_wtf.csrf import CSRFProtect
 # Реляционная база данных
 db = SQLAlchemy()
 
-# Управление авторизацией пользователей
+# Управление авторизацией
 login_manager = LoginManager()
 
-# Управление миграциями базы данных
+# Управление миграциями
 migrate = Migrate()
 
 # Защита от CSRF-атак
@@ -20,10 +20,18 @@ csrf = CSRFProtect()
 
 @login_manager.user_loader
 def load_user(user_id):
-    """
-    Временный обработчик загрузки пользователя.
+    """Загрузка активного пользователя из SQLite."""
 
-    Будет заменён после создания модели User
-    и реализации модуля авторизации.
-    """
-    return None
+    from app.models import User
+
+    try:
+        user_id = int(user_id)
+    except (ValueError, TypeError):
+        return None
+
+    user = db.session.get(User, user_id)
+
+    if user is None or not user.is_active:
+        return None
+
+    return user
