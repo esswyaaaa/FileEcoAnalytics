@@ -1,0 +1,61 @@
+
+{% macro render_field(field, placeholder="", autocomplete="", help_text="") %}
+
+    <div class="form-group">
+
+        {{ field.label(class_="form-label") }}
+
+        {% if field.errors %}
+
+            {{ field(
+                class_="form-control is-invalid",
+                placeholder=placeholder,
+                autocomplete=autocomplete,
+                aria_invalid="true",
+                aria_describedby=field.id ~ "-errors"
+            ) }}
+
+        {% else %}
+
+            {{ field(
+                class_="form-control",
+                placeholder=placeholder,
+                autocomplete=autocomplete,
+                aria_describedby=field.id ~ "-help" if help_text else false
+            ) }}
+
+        {% endif %}
+
+        {% if help_text %}
+
+            <small
+                class="form-help"
+                id="{{ field.id }}-help"
+            >
+                {{ help_text }}
+            </small>
+
+        {% endif %}
+
+        {% if field.errors %}
+
+            <div
+                class="field-errors"
+                id="{{ field.id }}-errors"
+            >
+
+                {% for error in field.errors %}
+
+                    <span class="field-error">
+                        {{ error }}
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+{% endmacro %}

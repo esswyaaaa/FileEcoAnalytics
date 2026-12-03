@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+
+{% from "components/form_fields.html" import render_field %}
+
+
+{% block title %}Вход в систему{% endblock %}
+
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-card">
+
+        <div class="auth-header">
+
+            <div class="auth-icon" aria-hidden="true">
+
+                <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                    <path d="M10 17l5-5-5-5"></path>
+                    <path d="M15 12H3"></path>
+                </svg>
+
+            </div>
+
+            <h1 class="auth-title">
+                Вход в систему
+            </h1>
+
+            <p class="auth-description">
+                Войдите в свой аккаунт,
+                чтобы продолжить работу с FileEco Analytics.
+            </p>
+
+        </div>
+
+        <form
+            class="auth-form"
+            method="POST"
+            action="{{ url_for('auth.login') }}"
+            novalidate
+        >
+
+            {{ form.hidden_tag() }}
+
+            {{ render_field(
+                form.username,
+                placeholder="Введите логин",
+                autocomplete="username"
+            ) }}
+
+            {{ render_field(
+                form.password,
+                placeholder="Введите пароль",
+                autocomplete="current-password"
+            ) }}
+
+            <div class="form-actions">
+
+                {{ form.submit(
+                    class_="btn btn-primary btn-block"
+                ) }}
+
+            </div>
+
+        </form>
+
+        <div class="auth-footer">
+
+            <p>
+                Нет аккаунта?
+
+                <a
+                    class="auth-link"
+                    href="{{ url_for('auth.register') }}"
+                >
+                    Зарегистрироваться
+                </a>
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

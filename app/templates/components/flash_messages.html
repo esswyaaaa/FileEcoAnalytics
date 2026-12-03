@@ -1,0 +1,47 @@
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+    {% if messages %}
+
+        <div
+            class="flash-messages"
+            aria-live="polite"
+        >
+
+            {% for category, message in messages %}
+
+                <div
+                    class="alert alert-{{ category }}"
+                    role="alert"
+                >
+
+                    <span
+                        class="alert-icon"
+                        aria-hidden="true"
+                    >
+
+                        {% if category == "success" %}
+                            ✓
+                        {% elif category == "danger" %}
+                            ×
+                        {% elif category == "warning" %}
+                            !
+                        {% else %}
+                            i
+                        {% endif %}
+
+                    </span>
+
+                    <span class="alert-message">
+                        {{ message }}
+                    </span>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+{% endwith %}

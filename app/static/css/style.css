@@ -1,96 +1,1016 @@
 
-* {
+/* ==================================================
+   FileEco Analytics
+   Основная таблица стилей приложения
+   Версия: 0.1.0
+   ================================================== */
+
+
+/* 1. Переменные дизайн-системы */
+
+:root {
+    color-scheme: dark;
+
+    --color-bg: #0b1120;
+    --color-surface: #111827;
+    --color-surface-secondary: #1e293b;
+
+    --color-primary: #22c55e;
+    --color-primary-hover: #4ade80;
+    --color-primary-dark: #052e16;
+
+    --color-text: #f1f5f9;
+    --color-text-secondary: #94a3b8;
+
+    --color-border: #334155;
+    --color-border-input: #475569;
+
+    --color-success: #86efac;
+    --color-danger: #f87171;
+    --color-warning: #fbbf24;
+    --color-info: #60a5fa;
+
+    --font-family: "Segoe UI", Arial, sans-serif;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+
+    --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.22);
+
+    --transition: 0.2s ease;
+
+    --container-width: 1200px;
+}
+
+
+/* 2. Базовые настройки */
+
+*,
+*::before,
+*::after {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+}
+
+html {
+    min-height: 100%;
 }
 
 body {
     min-height: 100vh;
+    margin: 0;
+
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    font-family: "Segoe UI", Arial, sans-serif;
-    background: #0f172a;
-    color: #f8fafc;
-}
+    flex-direction: column;
 
-.welcome-card {
-    width: 100%;
-    max-width: 760px;
-    padding: 48px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-}
+    background: var(--color-bg);
+    color: var(--color-text);
 
-.badge {
-    display: inline-block;
-    padding: 8px 14px;
-    margin-bottom: 24px;
-    border-radius: 8px;
-    background: #134e4a;
-    color: #99f6e4;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-h1 {
-    margin-bottom: 18px;
-    font-size: 42px;
-    letter-spacing: -1px;
-}
-
-.subtitle {
-    color: #cbd5e1;
-    font-size: 20px;
+    font-family: var(--font-family);
+    font-size: 16px;
     line-height: 1.6;
 }
 
-.status {
+h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+a {
+    color: var(--color-primary-hover);
+    text-decoration: none;
+    transition: color var(--transition);
+}
+
+a:hover {
+    color: var(--color-success);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+input[type="submit"] {
+    cursor: pointer;
+}
+
+svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary-hover);
+    outline-offset: 4px;
+}
+
+::selection {
+    background: var(--color-primary);
+    color: var(--color-primary-dark);
+}
+
+
+/* 3. Общая структура страницы */
+
+.container {
+    width: 100%;
+    max-width: var(--container-width);
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.site-main {
+    flex: 1;
+    padding: 40px 0;
+}
+
+
+/* 4. Верхняя панель */
+
+.site-header {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.header-inner {
+    min-height: 76px;
+
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 30px 0;
-    padding: 16px;
-    background: #0f172a;
-    border-radius: 10px;
-    color: #4ade80;
+    justify-content: space-between;
+
+    gap: 24px;
 }
 
-.status-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #4ade80;
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+
+    color: var(--color-text);
+    flex-shrink: 0;
 }
 
-.description {
-    color: #94a3b8;
-    font-size: 16px;
-    line-height: 1.7;
+.brand:hover {
+    color: var(--color-text);
 }
 
-footer {
-    margin-top: 32px;
-    padding-top: 20px;
-    border-top: 1px solid #334155;
-    color: #94a3b8;
+.brand-icon {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-primary);
+    color: var(--color-primary-dark);
+
+    border-radius: var(--radius-md);
+}
+
+.brand-name {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+}
+
+.nav-link {
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.nav-link:hover {
+    color: var(--color-primary-hover);
+}
+
+
+/* 5. Информация о пользователе */
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+
+    padding-left: 20px;
+    border-left: 1px solid var(--color-border);
+
+    min-width: 0;
+    max-width: 260px;
+}
+
+.user-name {
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.user-role {
+    color: var(--color-primary-hover);
+    font-size: 12px;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+
+/* 6. Кнопки */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 10px 20px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    color: var(--color-primary-dark);
+}
+
+.btn-primary:hover {
+    background: var(--color-primary-hover);
+    color: var(--color-primary-dark);
+}
+
+.btn-outline {
+    background: transparent;
+    border-color: var(--color-primary);
+    color: var(--color-primary-hover);
+}
+
+.btn-outline:hover {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--color-success);
+}
+
+.btn-block {
+    display: flex;
+    width: 100%;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* 7. Страницы авторизации */
+
+.auth-section {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+
+    padding: 24px 0 40px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 480px;
+
+    padding: 36px;
+
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-card);
+}
+
+.auth-header {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.auth-icon {
+    width: 64px;
+    height: 64px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 20px;
+
+    background: rgba(34, 197, 94, 0.12);
+    color: var(--color-primary-hover);
+
+    border: 1px solid rgba(34, 197, 94, 0.2);
+    border-radius: var(--radius-lg);
+}
+
+.auth-title {
+    margin-bottom: 10px;
+
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.6px;
+}
+
+.auth-description {
+    margin-bottom: 0;
+
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.auth-footer {
+    margin-top: 26px;
+    padding-top: 22px;
+
+    border-top: 1px solid var(--color-border);
+
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.auth-footer p {
+    margin-bottom: 0;
+}
+
+.auth-link {
+    font-weight: 600;
+}
+
+
+/* 8. Поля форм */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-label {
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-control {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+
+    padding: 11px 14px;
+
+    background: var(--color-bg);
+    color: var(--color-text);
+
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-sm);
+
+    font-size: 14px;
+
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.form-control::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.85;
+}
+
+.form-control:hover {
+    border-color: var(--color-text-secondary);
+}
+
+.form-control:focus {
+    outline: none;
+
+    border-color: var(--color-primary);
+
+    box-shadow:
+        0 0 0 3px rgba(34, 197, 94, 0.12);
+}
+
+.form-control.is-invalid {
+    border-color: var(--color-danger);
+}
+
+.form-control.is-invalid:focus {
+    box-shadow:
+        0 0 0 3px rgba(248, 113, 113, 0.12);
+}
+
+.form-help {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.field-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field-error {
+    color: var(--color-danger);
     font-size: 13px;
 }
 
-@media (max-width: 600px) {
+.form-actions {
+    margin-top: 6px;
+}
+
+.form-actions .btn {
+    min-height: 46px;
+}
+
+
+/* 9. Системные уведомления */
+
+.flash-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    margin-bottom: 24px;
+}
+
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 14px 18px;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    font-size: 14px;
+}
+
+.alert-icon {
+    width: 22px;
+    height: 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    border: 1px solid currentColor;
+    border-radius: 50%;
+
+    font-weight: 700;
+    line-height: 1;
+}
+
+.alert-message {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.35);
+    color: var(--color-success);
+}
+
+.alert-danger {
+    background: rgba(248, 113, 113, 0.09);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: var(--color-danger);
+}
+
+.alert-warning {
+    background: rgba(251, 191, 36, 0.09);
+    border-color: rgba(251, 191, 36, 0.35);
+    color: var(--color-warning);
+}
+
+.alert-info {
+    background: rgba(96, 165, 250, 0.09);
+    border-color: rgba(96, 165, 250, 0.35);
+    color: var(--color-info);
+}
+
+
+/* 10. Главная страница */
+
+.dashboard-section {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.welcome-card {
+    position: relative;
+
+    padding: 40px;
+
+    background: linear-gradient(
+        135deg,
+        var(--color-surface) 0%,
+        #10251f 100%
+    );
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-card);
+}
+
+.welcome-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 20px;
+    padding: 6px 12px;
+
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--color-primary-hover);
+
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 20px;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+
+    flex-shrink: 0;
+
+    background: var(--color-primary);
+    border-radius: 50%;
+}
+
+.welcome-title {
+    margin-bottom: 14px;
+
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -1.5px;
+}
+
+.welcome-description {
+    max-width: 780px;
+    margin-bottom: 28px;
+
+    color: var(--color-text-secondary);
+    font-size: 17px;
+}
+
+.welcome-user {
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border);
+}
+
+.welcome-user h2 {
+    margin-bottom: 8px;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.welcome-user p {
+    margin-bottom: 14px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.role-badge {
+    display: inline-block;
+
+    padding: 5px 12px;
+
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--color-primary-hover);
+
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 20px;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* 11. Карточки функциональных разделов */
+
+.dashboard-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 24px;
+}
+
+.feature-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    min-height: 220px;
+    padding: 26px;
+
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    transition: border-color var(--transition);
+}
+
+.feature-card:hover {
+    border-color: var(--color-border-input);
+}
+
+.feature-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    margin-bottom: 16px;
+
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--color-primary-hover);
+
+    border-radius: var(--radius-md);
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.feature-card h2 {
+    margin-bottom: 10px;
+    font-size: 20px;
+}
+
+.feature-card p {
+    margin-bottom: 20px;
+
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.feature-status {
+    display: inline-block;
+
+    margin-top: auto;
+    padding: 4px 10px;
+
+    background: var(--color-surface-secondary);
+    color: var(--color-text-secondary);
+
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+
+    font-size: 12px;
+}
+
+
+/* 12. Нижняя панель */
+
+.site-footer {
+    padding: 26px 0;
+
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+
+    text-align: center;
+}
+
+.footer-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.footer-brand {
+    margin: 0;
+
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.footer-description {
+    max-width: 680px;
+    margin: 0;
+
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.footer-meta {
+    margin: 0;
+
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+
+/* 16. Страницы системных ошибок */
+
+.error-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 32px 0;
+}
+
+.error-card {
+    width: 100%;
+    max-width: 640px;
+
+    padding: 40px;
+
+    background: var(--color-surface);
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-card);
+
+    text-align: center;
+}
+
+.error-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 72px;
+    height: 72px;
+
+    margin: 0 auto 20px;
+
+    background: rgba(251, 191, 36, 0.1);
+    color: var(--color-warning);
+
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    border-radius: var(--radius-lg);
+}
+
+.error-code {
+    margin-bottom: 12px;
+
+    color: var(--color-primary-hover);
+
+    font-size: clamp(64px, 12vw, 100px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -3px;
+}
+
+.error-title {
+    margin-bottom: 16px;
+
+    font-size: 26px;
+    line-height: 1.3;
+}
+
+.error-message {
+    margin-bottom: 24px;
+
+    color: var(--color-text-secondary);
+    font-size: 15px;
+}
+
+.error-recommendation {
+    margin-bottom: 28px;
+    padding: 20px;
+
+    background: var(--color-bg);
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    text-align: left;
+}
+
+.error-recommendation h2 {
+    margin-bottom: 8px;
+
+    color: var(--color-text);
+    font-size: 16px;
+}
+
+.error-recommendation p {
+    margin-bottom: 0;
+
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    gap: 12px;
+}
+
+
+@media (max-width: 480px) {
+
+    .error-section {
+        padding: 12px 0;
+    }
+
+    .error-card {
+        padding: 24px 20px;
+    }
+
+    .error-title {
+        font-size: 22px;
+    }
+
+    .error-actions {
+        flex-direction: column;
+    }
+
+    .error-actions .btn {
+        width: 100%;
+    }
+
+}
+
+
+/* 13. Адаптация под планшеты */
+
+@media (max-width: 768px) {
+
+    .container {
+        padding: 0 20px;
+    }
+
+    .header-inner {
+        flex-wrap: wrap;
+        justify-content: center;
+
+        padding-top: 16px;
+        padding-bottom: 16px;
+
+        gap: 16px;
+    }
+
+    .main-nav {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .site-main {
+        padding: 28px 0;
+    }
+
+    .welcome-card {
+        padding: 28px;
+    }
+
+    .dashboard-grid {
+        gap: 16px;
+    }
+
+    .feature-card {
+        padding: 22px;
+    }
+
+}
+
+
+/* 14. Адаптация под смартфоны */
+
+@media (max-width: 480px) {
+
+    .container {
+        padding: 0 16px;
+    }
+
+    .brand-name {
+        font-size: 18px;
+    }
+
+    .brand-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .main-nav {
+        width: 100%;
+        gap: 12px;
+    }
+
+    .user-info {
+        max-width: 100%;
+        padding-left: 0;
+        border-left: none;
+        text-align: center;
+    }
+
+    .auth-section {
+        padding: 10px 0 24px;
+    }
+
+    .auth-card {
+        padding: 24px 20px;
+    }
+
+    .auth-title {
+        font-size: 24px;
+    }
+
+    .form-control {
+        font-size: 16px;
+    }
+
     .welcome-card {
         padding: 24px;
     }
 
-    h1 {
-        font-size: 30px;
+    .welcome-description {
+        font-size: 15px;
     }
 
-    .subtitle {
-        font-size: 17px;
+    .welcome-user h2 {
+        font-size: 19px;
     }
+
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature-card {
+        min-height: 190px;
+    }
+
+    .alert {
+        padding: 12px;
+    }
+
+}
+
+
+/* 15. Поддержка уменьшенного движения */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
 }

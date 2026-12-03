@@ -5,21 +5,23 @@ from flask import Flask
 from sqlalchemy import event
 
 from config import Config
-from app.extensions import (
-    db,
-    login_manager,
-    migrate,
-    csrf
-)
+from app.extensions import db, login_manager, migrate, csrf
 from app.mongo import init_mongo
 
 
-def create_app():
+def create_app(test_config=None):
     """Создание и настройка приложения Flask."""
 
     app = Flask(__name__)
+
+    # Загрузка основной конфигурации
     app.config.from_object(Config)
 
+    # Применение отдельной конфигурации для тестирования
+    if test_config is not None:
+        app.config.update(test_config)
+
+    # Проверка обязательных параметров
     if not app.config["SECRET_KEY"]:
         raise RuntimeError(
             "Не задан SECRET_KEY в файле .env"
@@ -30,6 +32,7 @@ def create_app():
             "Не задан ENCRYPTION_KEY в файле .env"
         )
 
+    # Создание директории instance
     Path(app.instance_path).mkdir(
         parents=True,
         exist_ok=True
@@ -41,7 +44,7 @@ def create_app():
     login_manager.init_app(app)
     csrf.init_app(app)
 
-    # Включение внешних ключей SQLite
+    # Включение поддержки внешних ключей SQLite
     with app.app_context():
         if db.engine.dialect.name == "sqlite":
 
@@ -54,20 +57,27 @@ def create_app():
                 cursor.execute("PRAGMA foreign_keys=ON")
                 cursor.close()
 
-    # Регистрация моделей
+    # Импорт моделей базы данных
     from app import models
 
     # Инициализация MongoDB
     init_mongo(app)
 
-    # Регистрация маршрутов
+    # Регистрация маршрутов приложения
     from app.routes.main import main_bp
+    from app.routes.auth import auth_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
 
-    # Регистрация команд управления
+    # Регистрация CLI-команд
     from app.commands import register_commands
 
     register_commands(app)
+
+    # Регистрация обработчиков ошибок
+    from app.errors import register_error_handlers
+
+    register_error_handlers(app)
 
     return app

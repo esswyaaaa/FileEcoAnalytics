@@ -5,27 +5,34 @@ from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
 
 
-# Реляционная база данных
+# Расширения Flask
 db = SQLAlchemy()
-
-# Управление авторизацией
 login_manager = LoginManager()
-
-# Управление миграциями
 migrate = Migrate()
-
-# Защита от CSRF-атак
 csrf = CSRFProtect()
+
+
+# Настройки авторизации
+login_manager.login_view = "auth.login"
+
+login_manager.login_message = (
+    "Для доступа к системе необходимо войти в аккаунт."
+)
+
+login_manager.login_message_category = "warning"
+
+login_manager.session_protection = "strong"
 
 
 @login_manager.user_loader
 def load_user(user_id):
-    """Загрузка активного пользователя из SQLite."""
+    """Загрузка пользователя из базы данных."""
 
     from app.models import User
 
     try:
         user_id = int(user_id)
+
     except (ValueError, TypeError):
         return None
 

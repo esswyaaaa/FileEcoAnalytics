@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Ошибка {{ error_code }} — FileEco Analytics
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+</head>
+
+<body>
+
+    <header class="site-header">
+
+        <div class="container header-inner">
+
+            <a
+                class="brand"
+                href="{{ url_for('main.index') }}"
+            >
+
+                <span class="brand-icon" aria-hidden="true">
+
+                    <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M20 4C10 4 4 9 4 16"></path>
+                        <path d="M4 16C4 21 20 21 20 4"></path>
+                        <path d="M3 21L14 10"></path>
+                    </svg>
+
+                </span>
+
+                <span class="brand-name">
+                    FileEco Analytics
+                </span>
+
+            </a>
+
+        </div>
+
+    </header>
+
+    <main class="site-main">
+
+        <div class="container">
+
+            <section class="error-section">
+
+                <div class="error-card">
+
+                    <div class="error-icon" aria-hidden="true">
+
+                        <svg
+                            width="36"
+                            height="36"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M12 8v4"></path>
+                            <path d="M12 16h.01"></path>
+                        </svg>
+
+                    </div>
+
+                    <div class="error-code">
+                        {{ error_code }}
+                    </div>
+
+                    <h1 class="error-title">
+                        {{ error_title }}
+                    </h1>
+
+                    <p class="error-message">
+                        {{ error_message }}
+                    </p>
+
+                    <div class="error-recommendation">
+
+                        <h2>Что можно сделать?</h2>
+
+                        <p>
+                            {{ error_recommendation }}
+                        </p>
+
+                    </div>
+
+                    <div class="error-actions">
+
+                        <a
+                            class="btn btn-primary"
+                            href="{{ url_for('main.index') }}"
+                        >
+                            На главную
+                        </a>
+
+                        <a
+                            class="btn btn-outline"
+                            href="{{ url_for('auth.login') }}"
+                        >
+                            Страница входа
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <footer class="site-footer">
+
+        <div class="container footer-inner">
+
+            <p class="footer-brand">
+                FileEco Analytics
+            </p>
+
+            <p class="footer-description">
+                Система оценки влияния количества объектов
+                файловой системы на скорость операций с данными
+            </p>
+
+            <p class="footer-meta">
+                Экология данных · Версия 0.1.0
+            </p>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
