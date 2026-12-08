@@ -9,13 +9,13 @@ from app.extensions import (
     db,
     login_manager,
     migrate,
-    csrf
+    csrf,
 )
 
 from app.mongo import init_mongo
 
 from app.utils.datetime_utils import (
-    register_datetime_filters
+    register_datetime_filters,
 )
 
 
@@ -48,7 +48,7 @@ def create_app(test_config=None):
         app.instance_path
     ).mkdir(
         parents=True,
-        exist_ok=True
+        exist_ok=True,
     )
 
     # Инициализация расширений Flask.
@@ -57,7 +57,7 @@ def create_app(test_config=None):
 
     migrate.init_app(
         app,
-        db
+        db,
     )
 
     login_manager.init_app(app)
@@ -72,11 +72,11 @@ def create_app(test_config=None):
 
             @event.listens_for(
                 db.engine,
-                "connect"
+                "connect",
             )
             def enable_foreign_keys(
                 dbapi_connection,
-                connection_record
+                connection_record,
             ):
 
                 cursor = dbapi_connection.cursor()
@@ -117,6 +117,8 @@ def create_app(test_config=None):
 
     from app.routes.backups import backups_bp
 
+    from app.routes.ecology import ecology_bp
+
     # Регистрация Blueprint.
 
     app.register_blueprint(main_bp)
@@ -134,6 +136,8 @@ def create_app(test_config=None):
     app.register_blueprint(lifecycle_bp)
 
     app.register_blueprint(backups_bp)
+
+    app.register_blueprint(ecology_bp)
 
     # Регистрация команд Flask CLI.
 

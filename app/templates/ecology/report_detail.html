@@ -1,0 +1,529 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import metric %}
+
+{% from "lifecycle/macros.html" import format_bytes %}
+
+{% block ecology_heading %}
+    {{ report.title }}
+{% endblock %}
+
+{% block ecology_description %}
+    Экологический отчёт № {{ report.id }}
+    · {{ report.source_name }}
+    · {{ report.created_at | moscow_datetime }}
+{% endblock %}
+
+{% block ecology_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('ecology.history') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К истории
+
+    </a>
+
+    <button type="button"
+            class="btn btn-secondary"
+            data-eco-print>
+
+        {{ icon("download", 18) }}
+        Печать отчёта
+
+    </button>
+
+{% endblock %}
+
+{% block ecology_content %}
+
+{% set d = result.distribution %}
+{% set m = result.metrics %}
+{% set s = result.scenario %}
+{% set p = report.profile_snapshot %}
+
+<div class="eco-metrics-grid">
+
+    {{ metric(
+        "Общий объём",
+        format_bytes(d.total_bytes),
+        "database",
+        (d.total_files | ecology_count)
+    ) }}
+
+    {{ metric(
+        "Стоимость хранения",
+        (m.total.storage_cost | ecology_number) ~ " ₽",
+        "analytics",
+        "За " ~ p.months ~ " мес."
+    ) }}
+
+    {{ metric(
+        "Энергопотребление",
+        (m.total.energy_kwh | ecology_number) ~ " кВт·ч",
+        "leaf",
+        "За " ~ p.months ~ " мес."
+    ) }}
+
+    {{ metric(
+        "Избыточные и неактуальные данные",
+        (d.optimization_percent | ecology_number) ~ "%",
+        "layers",
+        format_bytes(d.optimization_bytes),
+        true
+    ) }}
+
+</div>
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+
+            <h2>Распределение данных</h2>
+
+            <p>
+                Категории без двойного учёта файлов.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% set categories = [
+        ("remaining", "Остальные данные", "remaining"),
+        ("redundant_only", "Только избыточные", "redundant"),
+        ("outdated_only", "Только неактуальные", "outdated"),
+        ("overlap", "Пересечение категорий", "overlap")
+    ] %}
+
+    <div class="eco-distribution-layout">
+
+        <div class="eco-donut-wrapper">
+
+            <div class="eco-donut"
+                 data-eco-donut
+                 data-total="{{ d.total_bytes }}"
+                 data-remaining="{{ d.remaining_bytes }}"
+                 data-redundant="{{ d.redundant_only_bytes }}"
+                 data-outdated="{{ d.outdated_only_bytes }}"
+                 data-overlap="{{ d.overlap_bytes }}"
+                 role="img"
+                 aria-label="Распределение объёма данных">
+
+                <div class="eco-donut-center">
+
+                    <strong>
+                        {{ d.optimization_percent | ecology_number }}%
+                    </strong>
+
+                    <span>Проблемные данные</span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="eco-legend">
+
+            {% for key, label, color in categories %}
+
+                <div class="eco-legend-row">
+
+                    <span class="eco-dot eco-color-{{ color }}"></span>
+
+                    <div class="eco-legend-label">
+
+                        <strong>{{ label }}</strong>
+
+                        <small>
+                            {{ format_bytes(m[key].size_bytes) }}
+                        </small>
+
+                    </div>
+
+                    <strong>
+                        {% if d.total_bytes %}
+                            {{ (
+                                m[key].size_bytes / d.total_bytes * 100
+                            ) | ecology_number }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </strong>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</section>
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+
+            <h2>Стоимость и энергопотребление по категориям</h2>
+
+            <p>
+                Удельные показатели применяются
+                к объёму каждой категории.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="eco-table-wrapper">
+
+        <table class="eco-table">
+
+            <thead>
+
+                <tr>
+                    <th>Категория</th>
+                    <th>Объём</th>
+                    <th>Стоимость, ₽</th>
+                    <th>Энергия, кВт·ч</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for key, label in [
+                    ("total", "Все данные"),
+                    ("redundant", "Избыточные"),
+                    ("outdated", "Неактуальные"),
+                    ("overlap", "Пересечение категорий"),
+                    ("optimization", "Избыточные и неактуальные без повторов"),
+                    ("remaining", "Остальные данные")
+                ] %}
+
+                    <tr>
+
+                        <td>{{ label }}</td>
+
+                        <td>
+                            {{ format_bytes(m[key].size_bytes) }}
+                        </td>
+
+                        <td>
+                            {{ m[key].storage_cost | ecology_number }}
+                        </td>
+
+                        <td>
+                            {{ m[key].energy_kwh | ecology_number }}
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="eco-muted">
+
+        Категории избыточных и неактуальных данных
+        могут пересекаться. Их суммарный объём
+        рассчитывается с исключением повторов.
+
+    </p>
+
+</section>
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+
+            <h2>Прогноз оптимизации</h2>
+
+            <p>
+                Сценарий на основании существующих
+                рекомендаций системы с учётом
+                прогнозируемого размера архивов.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="eco-metrics-grid eco-metrics-three">
+
+        {{ metric(
+            "Потенциально освобождаемый объём",
+            format_bytes(s.saved_bytes),
+            "database",
+            (s.saved_percent | ecology_number) ~ "% исходного объёма",
+            true
+        ) }}
+
+        {{ metric(
+            "Расчётное сокращение стоимости",
+            (s.saved_storage_cost | ecology_number) ~ " ₽",
+            "analytics",
+            "За " ~ p.months ~ " мес.",
+            true
+        ) }}
+
+        {{ metric(
+            "Расчётное сокращение энергии",
+            (s.saved_energy_kwh | ecology_number) ~ " кВт·ч",
+            "leaf",
+            "За " ~ p.months ~ " мес.",
+            true
+        ) }}
+
+    </div>
+
+    <div class="eco-forecast-explanation">
+
+        <div class="eco-forecast-heading">
+
+            {{ icon("info", 18) }}
+
+            <strong>Как рассчитывается прогноз</strong>
+
+        </div>
+
+        <p>
+            Аналитика оценивает сокращение объёма активных
+            данных. Экологический расчёт дополнительно
+            учитывает место, занимаемое архивами.
+        </p>
+
+        <div class="eco-formula">
+
+            <span>Исходный объём</span>
+
+            <strong>{{ format_bytes(s.total_bytes) }}</strong>
+
+            <span>Минус удаляемые данные</span>
+
+            <strong>{{ format_bytes(s.delete_bytes) }}</strong>
+
+            <span>Минус архивируемые данные</span>
+
+            <strong>{{ format_bytes(s.archive_bytes) }}</strong>
+
+            <span>Плюс прогнозируемый размер архивов</span>
+
+            <strong>{{ format_bytes(s.compressed_bytes) }}</strong>
+
+            <span class="eco-formula-result">
+                Итоговый объём
+            </span>
+
+            <strong class="eco-formula-result">
+                {{ format_bytes(s.remaining_bytes) }}
+            </strong>
+
+        </div>
+
+    </div>
+
+    <div class="eco-comparison">
+
+        <h3>Объём до и после оптимизации</h3>
+
+        <div class="eco-bar-label">
+
+            <span>До оптимизации</span>
+
+            <strong>
+                {{ format_bytes(s.total_bytes) }}
+            </strong>
+
+        </div>
+
+        <progress class="eco-progress eco-progress-before"
+                  value="{{ s.total_bytes }}"
+                  max="{{ s.total_bytes or 1 }}">
+        </progress>
+
+        <div class="eco-bar-label">
+
+            <span>После оптимизации с учётом архивов</span>
+
+            <strong>
+                {{ format_bytes(s.remaining_bytes) }}
+            </strong>
+
+        </div>
+
+        <progress class="eco-progress"
+                  value="{{ s.remaining_bytes }}"
+                  max="{{ s.total_bytes or 1 }}">
+        </progress>
+
+    </div>
+
+    <dl class="eco-properties">
+
+        <dt>Кандидаты на удаление</dt>
+
+        <dd>
+            {{ result.actions.delete_files | ecology_count }}
+            · {{ format_bytes(s.delete_bytes) }}
+        </dd>
+
+        <dt>Кандидаты на архивирование</dt>
+
+        <dd>
+            {{ result.actions.archive_files | ecology_count }}
+            · {{ format_bytes(s.archive_bytes) }}
+        </dd>
+
+        <dt>Прогнозируемый размер архивов</dt>
+
+        <dd>
+            {{ format_bytes(s.compressed_bytes) }}
+        </dd>
+
+        <dt>Защищённые файлы</dt>
+
+        <dd>
+            {{ result.actions.protected_files }}
+        </dd>
+
+        <dt>Требуют дополнительной проверки</dt>
+
+        <dd>
+            {{ result.actions.review_files }}
+        </dd>
+
+    </dl>
+
+    <div class="eco-info">
+
+        {{ icon("info", 20) }}
+
+        <div>
+
+            <strong>Прогноз, а не фактическая экономия</strong>
+
+            <p>
+                Сценарий предполагает выполнение
+                рекомендованных операций и заданное сжатие.
+                Фактическое архивирование может дать другой
+                результат, включая увеличение размера данных.
+                Удаление файлов само по себе не гарантирует
+                уменьшения энергопотребления накопителя.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+
+            <h2>Параметры и источники расчёта</h2>
+
+            <p>
+                Снимок параметров на момент создания отчёта.
+            </p>
+
+        </div>
+
+    </div>
+
+    <dl class="eco-properties">
+
+        <dt>Расчётный профиль</dt>
+        <dd>{{ p.name }}</dd>
+
+        <dt>Удельная стоимость</dt>
+        <dd>
+            {{ p.storage_rate | ecology_number }} ₽ / ГиБ / месяц
+        </dd>
+
+        <dt>Удельное энергопотребление</dt>
+        <dd>
+            {{ p.energy_rate | ecology_number }} кВт·ч / ГиБ / месяц
+        </dd>
+
+        <dt>Период расчёта</dt>
+        <dd>{{ p.months }} мес.</dd>
+
+        <dt>Период неактивности</dt>
+        <dd>
+            {{ result.metadata.inactivity_days | ecology_count("день|дня|дней") }}
+        </dd>
+
+        <dt>Последняя инвентаризация</dt>
+        <dd>
+            {{ result.metadata.last_scan_at | moscow_datetime }}
+        </dd>
+
+        <dt>Автор отчёта</dt>
+        <dd>
+            {{ report.created_by.username }}
+        </dd>
+
+    </dl>
+
+    <div class="eco-source-grid">
+
+        <div class="eco-source">
+
+            <h3>Источник стоимости</h3>
+
+            <p class="eco-break">{{ p.storage_source }}</p>
+
+        </div>
+
+        <div class="eco-source">
+
+            <h3>Источник энергопотребления</h3>
+
+            <p class="eco-break">{{ p.energy_source }}</p>
+
+        </div>
+
+    </div>
+
+    {% if report.description %}
+
+        <div class="eco-report-description">
+
+            <h3>Описание отчёта</h3>
+
+            <p class="eco-break">{{ report.description }}</p>
+
+        </div>
+
+    {% endif %}
+
+    <p class="eco-muted">
+
+        Оценка охватывает существующие автоматически
+        инвентаризированные файлы выбранного источника.
+        Отдельные хранилища резервных копий и архивов
+        в исходный объём не включены.
+
+    </p>
+
+</section>
+
+{% endblock %}

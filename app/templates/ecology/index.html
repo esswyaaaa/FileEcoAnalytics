@@ -1,0 +1,197 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import metric, report_table %}
+
+{% block ecology_content %}
+
+<div class="eco-metrics-grid">
+
+    {{ metric(
+        "Расчётные профили",
+        overview.total_profiles,
+        "settings",
+        "Наборы удельных коэффициентов"
+    ) }}
+
+    {{ metric(
+        "Активные профили",
+        overview.active_profiles,
+        "success",
+        "Доступны для расчётов",
+        true
+    ) }}
+
+    {{ metric(
+        "Источники данных",
+        overview.available_sources,
+        "database",
+        "Прошли инвентаризацию"
+    ) }}
+
+    {{ metric(
+        "Сохранённые отчёты",
+        overview.total_reports,
+        "analytics",
+        "История оценок"
+    ) }}
+
+</div>
+
+{% if ecology_permissions.can_manage %}
+
+<section class="eco-hero">
+
+    <div>
+
+        <div class="eco-eyebrow">
+            {{ icon("leaf", 18) }}
+            Анализ эффективности
+        </div>
+
+        <h2>
+            Оцените ресурсы, необходимые для хранения данных
+        </h2>
+
+        <p>
+            Используйте результаты инвентаризации,
+            поиска дубликатов и неактуальных файлов
+            для расчёта стоимости и энергопотребления.
+        </p>
+
+        <div class="eco-actions">
+
+            <a class="btn btn-primary"
+               href="{{ url_for('ecology.calculate') }}">
+
+                {{ icon("analytics", 18) }}
+                Выполнить расчёт
+
+            </a>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('ecology.profiles') }}">
+
+                {{ icon("settings", 18) }}
+                Настроить коэффициенты
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="eco-hero-icon">
+        {{ icon("leaf", 100) }}
+    </div>
+
+</section>
+
+{% endif %}
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+            <h2>Последние отчёты</h2>
+            <p>История расчётов эффективности хранения.</p>
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('ecology.history') }}">
+
+            Вся история
+            {{ icon("arrow-right", 16) }}
+
+        </a>
+
+    </div>
+
+    {{ report_table(overview.latest_reports) }}
+
+</section>
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+            <h2>Методика расчёта</h2>
+            <p>Принципы оценки ресурсов хранения.</p>
+        </div>
+
+    </div>
+
+    <div class="eco-method-grid">
+
+        <article class="eco-method">
+
+            {{ icon("database", 24) }}
+
+            <h3>Объём данных</h3>
+
+            <p>
+                Объём существующих файлов определяется
+                по результатам инвентаризации.
+            </p>
+
+            <code>V = B / 1024³</code>
+
+        </article>
+
+        <article class="eco-method">
+
+            {{ icon("analytics", 24) }}
+
+            <h3>Стоимость хранения</h3>
+
+            <p>
+                Объём умножается на удельную стоимость
+                и продолжительность периода.
+            </p>
+
+            <code>C = V × Kc × T</code>
+
+        </article>
+
+        <article class="eco-method">
+
+            {{ icon("leaf", 24) }}
+
+            <h3>Энергопотребление</h3>
+
+            <p>
+                Объём умножается на удельное
+                энергопотребление и период.
+            </p>
+
+            <code>E = V × Ke × T</code>
+
+        </article>
+
+    </div>
+
+    <div class="eco-info">
+
+        {{ icon("info", 20) }}
+
+        <div>
+
+            <strong>Расчётная модель</strong>
+
+            <p>
+                Результаты являются оценочными.
+                Система не измеряет фактическое потребление
+                электроэнергии и не гарантирует уменьшение
+                расходов после удаления файлов.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import empty_state %}
+
+{% block ecology_heading %}
+    Профили расчёта
+{% endblock %}
+
+{% block ecology_description %}
+    Управление удельными показателями
+    стоимости и энергопотребления хранения.
+{% endblock %}
+
+{% block ecology_actions %}
+
+    {% if ecology_permissions.can_manage %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for('ecology.profile_create') }}">
+
+            {{ icon("plus", 18) }}
+            Создать профиль
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+{% block ecology_content %}
+
+{% if profiles %}
+
+<div class="eco-profile-grid">
+
+    {% for profile in profiles %}
+
+    <article class="eco-panel eco-profile">
+
+        <div class="eco-section-header">
+
+            <span class="eco-metric-icon">
+                {{ icon("settings", 22) }}
+            </span>
+
+            <span class="eco-status {% if profile.is_active %}eco-status-active{% endif %}">
+
+                {{ profile.status_title }}
+
+            </span>
+
+        </div>
+
+        <h2>{{ profile.name }}</h2>
+
+        <p class="eco-muted eco-break">{{ profile.description or "Описание отсутствует" }}</p>
+
+        <div class="eco-profile-rates">
+
+            <div>
+
+                <span>Стоимость хранения</span>
+
+                <strong>
+                    {{ profile.storage_rate | ecology_number }}
+                </strong>
+
+                <small>₽ / ГиБ / месяц</small>
+
+            </div>
+
+            <div>
+
+                <span>Энергопотребление</span>
+
+                <strong>
+                    {{ profile.energy_rate | ecology_number }}
+                </strong>
+
+                <small>кВт·ч / ГиБ / месяц</small>
+
+            </div>
+
+        </div>
+
+        <dl class="eco-properties">
+
+            <dt>Период расчёта</dt>
+            <dd>{{ profile.months }} мес.</dd>
+
+            <dt>Создан</dt>
+            <dd>
+                {{ profile.created_at | moscow_datetime }}
+            </dd>
+
+        </dl>
+
+        <details class="eco-details">
+
+            <summary>
+                Источники коэффициентов
+            </summary>
+
+            <h4>Стоимость хранения</h4>
+
+            <p class="eco-break">{{ profile.storage_source }}</p>
+
+            <h4>Энергопотребление</h4>
+
+            <p class="eco-break">{{ profile.energy_source }}</p>
+
+        </details>
+
+        {% if ecology_permissions.can_manage %}
+
+        <div class="eco-actions">
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('ecology.profile_edit', profile_id=profile.id) }}">
+
+                {{ icon("edit", 16) }}
+                Редактировать
+
+            </a>
+
+            <form method="post"
+                  action="{{ url_for('ecology.profile_toggle', profile_id=profile.id) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="btn btn-secondary">
+
+                    {% if profile.is_active %}
+                        Отключить
+                    {% else %}
+                        Активировать
+                    {% endif %}
+
+                </button>
+
+            </form>
+
+        </div>
+
+        {% endif %}
+
+    </article>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<section class="eco-panel">
+
+    {{ empty_state(
+        "Расчётные профили отсутствуют",
+        "Создайте профиль и укажите удельные показатели хранения."
+    ) }}
+
+    {% if ecology_permissions.can_manage %}
+
+        <div class="eco-center">
+
+            <a class="btn btn-primary"
+               href="{{ url_for('ecology.profile_create') }}">
+
+                {{ icon("plus", 18) }}
+                Создать первый профиль
+
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import field %}
+
+{% block ecology_heading %}
+
+    {% if profile %}
+        Редактирование профиля
+    {% else %}
+        Новый расчётный профиль
+    {% endif %}
+
+{% endblock %}
+
+{% block ecology_description %}
+    Укажите параметры расчётной модели
+    и обоснование используемых коэффициентов.
+{% endblock %}
+
+{% block ecology_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('ecology.profiles') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К профилям
+
+    </a>
+
+{% endblock %}
+
+{% block ecology_content %}
+
+<form method="post"
+      class="eco-form"
+      data-eco-submit>
+
+    {{ form.hidden_tag() }}
+
+    <section class="eco-panel">
+
+        <div class="eco-section-header">
+
+            <div>
+                <h2>Основные параметры</h2>
+                <p>Название и период расчёта.</p>
+            </div>
+
+        </div>
+
+        {{ field(form.name) }}
+
+        {{ field(form.description) }}
+
+        {{ field(
+            form.months,
+            "Количество месяцев, за которое выполняется оценка."
+        ) }}
+
+    </section>
+
+    <section class="eco-panel">
+
+        <div class="eco-section-header">
+
+            <div>
+                <h2>Стоимость хранения</h2>
+                <p>Экономические параметры.</p>
+            </div>
+
+            {{ icon("analytics", 24) }}
+
+        </div>
+
+        {{ field(
+            form.storage_rate,
+            "Стоимость хранения одного ГиБ данных за месяц, в рублях."
+        ) }}
+
+        {{ field(
+            form.storage_source,
+            "Укажите источник, ссылку или обоснование расчёта коэффициента."
+        ) }}
+
+    </section>
+
+    <section class="eco-panel">
+
+        <div class="eco-section-header">
+
+            <div>
+                <h2>Энергопотребление</h2>
+                <p>Экологические параметры.</p>
+            </div>
+
+            {{ icon("leaf", 24) }}
+
+        </div>
+
+        {{ field(
+            form.energy_rate,
+            "Энергопотребление на один ГиБ данных за месяц, в кВт·ч."
+        ) }}
+
+        {{ field(
+            form.energy_source,
+            "Укажите источник или методику получения удельного показателя."
+        ) }}
+
+    </section>
+
+    <div class="eco-info">
+
+        {{ icon("info", 20) }}
+
+        <div>
+
+            <strong>Источники обязательны</strong>
+
+            <p>
+                Значения коэффициентов и источники
+                их получения должны быть приведены
+                в пояснительной записке.
+                Демонстрационные значения необходимо
+                явно обозначать как условные.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="eco-actions eco-form-actions">
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('ecology.profiles') }}">
+
+            Отмена
+
+        </a>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            {{ icon("save", 18) }}
+            Сохранить профиль
+
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}

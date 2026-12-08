@@ -1,0 +1,172 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import field %}
+
+{% block ecology_heading %}
+    Новый экологический расчёт
+{% endblock %}
+
+{% block ecology_description %}
+    Оценка стоимости, энергопотребления
+    и потенциального эффекта оптимизации.
+{% endblock %}
+
+{% block ecology_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('ecology.index') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К обзору
+
+    </a>
+
+{% endblock %}
+
+{% block ecology_content %}
+
+{% if not profiles %}
+
+<div class="eco-info">
+
+    {{ icon("warning", 22) }}
+
+    <div>
+
+        <strong>Нет активных профилей</strong>
+
+        <p>
+            Для выполнения расчёта необходимо
+            создать или активировать профиль.
+        </p>
+
+        <a href="{{ url_for('ecology.profile_create') }}">
+            Создать профиль
+        </a>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+{% if not sources %}
+
+<div class="eco-info">
+
+    {{ icon("warning", 22) }}
+
+    <div>
+
+        <strong>Нет доступных источников</strong>
+
+        <p>
+            Выполните инвентаризацию
+            хотя бы одного активного источника данных.
+        </p>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<form method="post"
+      class="eco-form"
+      data-eco-submit>
+
+    {{ form.hidden_tag() }}
+
+    <section class="eco-panel">
+
+        <div class="eco-section-header">
+
+            <div>
+                <h2>Источник и профиль</h2>
+                <p>Выберите данные для оценки.</p>
+            </div>
+
+        </div>
+
+        <div class="eco-form-grid">
+
+            {{ field(form.source_id) }}
+
+            {{ field(form.profile_id) }}
+
+        </div>
+
+        {{ field(form.title) }}
+
+        {{ field(form.description) }}
+
+    </section>
+
+    <section class="eco-panel">
+
+        <div class="eco-section-header">
+
+            <div>
+                <h2>Параметры анализа</h2>
+                <p>Критерии неактуальности и прогноз сжатия.</p>
+            </div>
+
+        </div>
+
+        {{ field(
+            form.inactivity_days,
+            "Количество дней без обращений к файлу."
+        ) }}
+
+        {{ field(
+            form.archive_ratio,
+            "50% означает, что прогнозируемый архив займёт половину исходного объёма."
+        ) }}
+
+        <div class="eco-info">
+
+            {{ icon("shield", 20) }}
+
+            <div>
+
+                <strong>Безопасный расчёт</strong>
+
+                <p>
+                    Операция не удаляет и не архивирует файлы.
+                    Используются только результаты анализа
+                    и заданные параметры прогнозирования.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <div class="eco-actions eco-form-actions">
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('ecology.index') }}">
+
+            Отмена
+
+        </a>
+
+        <button type="submit"
+                class="btn btn-primary"
+                {% if not sources or not profiles %}
+                    disabled
+                {% endif %}>
+
+            {{ icon("analytics", 18) }}
+            Выполнить расчёт
+
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}

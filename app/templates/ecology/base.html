@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% block title %}
+    {% block ecology_title %}
+        Экология и экономика
+    {% endblock %} — FileEco Analytics
+{% endblock %}
+
+{% block extra_css %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/lifecycle.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/backups.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/ecology.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="lifecycle-page backup-page ecology-page">
+
+    <div class="backup-breadcrumb">
+
+        <a href="{{ url_for('main.index') }}">
+            Главная
+        </a>
+
+        {{ icon("chevron-right", 14) }}
+
+        <a href="{{ url_for('ecology.index') }}">
+            Экология и экономика
+        </a>
+
+    </div>
+
+    <header class="backup-page-header">
+
+        <div>
+
+            <div class="backup-eyebrow">
+                {{ icon("leaf", 16) }}
+                Эффективность хранения данных
+            </div>
+
+            <h1>
+                {% block ecology_heading %}
+                    Экология и экономика
+                {% endblock %}
+            </h1>
+
+            <p>
+                {% block ecology_description %}
+                    Оценка стоимости хранения,
+                    энергопотребления и потенциала оптимизации.
+                {% endblock %}
+            </p>
+
+        </div>
+
+        <div class="backup-actions">
+
+            {% block ecology_actions %}
+
+                {% if ecology_permissions.can_manage %}
+
+                    <a class="btn btn-primary"
+                       href="{{ url_for('ecology.calculate') }}">
+
+                        {{ icon("plus", 18) }}
+                        Новый расчёт
+
+                    </a>
+
+                {% endif %}
+
+            {% endblock %}
+
+        </div>
+
+    </header>
+
+    <nav class="backup-tabs">
+
+        {% set tabs = [
+            ("overview", "Обзор", "dashboard", "ecology.index"),
+            ("profiles", "Профили расчёта", "settings", "ecology.profiles"),
+            ("history", "История отчётов", "history", "ecology.history")
+        ] %}
+
+        {% if ecology_permissions.can_manage %}
+
+            {% set tabs = [
+                ("overview", "Обзор", "dashboard", "ecology.index"),
+                ("calculate", "Калькулятор", "analytics", "ecology.calculate"),
+                ("profiles", "Профили расчёта", "settings", "ecology.profiles"),
+                ("history", "История отчётов", "history", "ecology.history")
+            ] %}
+
+        {% endif %}
+
+        {% for key, label, icon_name, endpoint in tabs %}
+
+            <a href="{{ url_for(endpoint) }}"
+               class="backup-tab {% if active_tab == key %}is-active{% endif %}"
+               {% if active_tab == key %}
+                   aria-current="page"
+               {% endif %}>
+
+                {{ icon(icon_name, 18) }}
+
+                {{ label }}
+
+            </a>
+
+        {% endfor %}
+
+    </nav>
+
+    {% if not ecology_permissions.can_manage %}
+
+        <div class="backup-notice">
+
+            {{ icon("eye", 20) }}
+
+            <div>
+
+                <strong>Режим просмотра</strong>
+
+                <p>
+                    Вы можете изучать расчётные профили
+                    и сохранённые отчёты.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% block ecology_content %}{% endblock %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+    {{ super() }}
+
+    <script defer
+            src="{{ url_for('static', filename='js/ecology.js') }}">
+    </script>
+
+{% endblock %}

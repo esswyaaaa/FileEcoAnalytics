@@ -14,6 +14,9 @@ from app.models.backup import Backup
 from app.models.backup_file import BackupFile
 from app.models.backup_restore import BackupRestore
 
+from app.models.ecology_profile import EcologyProfile
+from app.models.ecology_report import EcologyReport
+
 
 __all__ = [
     "Role",
@@ -29,4 +32,6 @@ __all__ = [
     "Backup",
     "BackupFile",
     "BackupRestore",
+    "EcologyProfile",
+    "EcologyReport",
 ]

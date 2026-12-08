@@ -1,0 +1,35 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% block ecology_heading %}
+    Не удалось выполнить операцию
+{% endblock %}
+
+{% block ecology_content %}
+
+<section class="eco-panel">
+
+    <div class="eco-empty">
+
+        <span class="eco-empty-icon">
+            {{ icon("warning", 32) }}
+        </span>
+
+        <h2>Ошибка экологического расчёта</h2>
+
+        <p>{{ message }}</p>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('ecology.index') }}">
+
+            {{ icon("arrow-left", 18) }}
+            Вернуться к обзору
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

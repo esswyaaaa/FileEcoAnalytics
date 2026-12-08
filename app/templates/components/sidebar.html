@@ -149,10 +149,16 @@
 
                 {% endif %}
 
-                {{ disabled_nav_item(
-                    "Экология данных",
-                    "leaf"
-                ) }}
+                {% if current_user.has_role("admin", "auditor") %}
+
+                    {{ nav_item(
+                        "ecology.index",
+                        "Экология данных",
+                        "leaf",
+                        ("ecology",)
+                    ) }}
+
+                {% endif %}
 
             </div>
 

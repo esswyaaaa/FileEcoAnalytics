@@ -1,0 +1,75 @@
+{% extends "ecology/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "ecology/macros.html" import report_table %}
+
+{% block ecology_heading %}
+    История экологических отчётов
+{% endblock %}
+
+{% block ecology_description %}
+    Сохранённые результаты оценки
+    с исходными коэффициентами расчёта.
+{% endblock %}
+
+{% block ecology_content %}
+
+<section class="eco-panel">
+
+    <div class="eco-section-header">
+
+        <div>
+
+            <h2>Реестр отчётов</h2>
+
+            <p>
+                Всего сохранено: {{ pagination.total }}
+            </p>
+
+        </div>
+
+    </div>
+
+    {{ report_table(reports) }}
+
+    {% if pagination.pages > 1 %}
+
+        <div class="eco-pagination">
+
+            {% if pagination.has_prev %}
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for('ecology.history', page=pagination.prev_num) }}">
+
+                    {{ icon("chevron-left", 16) }}
+                    Назад
+
+                </a>
+
+            {% endif %}
+
+            <span>
+                Страница {{ pagination.page }}
+                из {{ pagination.pages }}
+            </span>
+
+            {% if pagination.has_next %}
+
+                <a class="btn btn-secondary"
+                   href="{{ url_for('ecology.history', page=pagination.next_num) }}">
+
+                    Далее
+                    {{ icon("chevron-right", 16) }}
+
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

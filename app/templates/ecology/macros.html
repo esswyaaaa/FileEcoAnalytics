@@ -1,0 +1,166 @@
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import format_bytes %}
+
+
+{% macro metric(title, value, icon_name, description="", accent=false) %}
+
+<article class="eco-metric {% if accent %}eco-metric-accent{% endif %}">
+
+    <div class="eco-metric-top">
+
+        <span>{{ title }}</span>
+
+        <span class="eco-metric-icon">
+            {{ icon(icon_name, 20) }}
+        </span>
+
+    </div>
+
+    <div class="eco-metric-value">
+        {{ value }}
+    </div>
+
+    {% if description %}
+
+        <div class="eco-muted">
+            {{ description }}
+        </div>
+
+    {% endif %}
+
+</article>
+
+{% endmacro %}
+
+
+{% macro field(field, help_text="") %}
+
+<div class="eco-field">
+
+    {{ field.label }}
+
+    {{ field(class="eco-input") }}
+
+    {% if help_text %}
+
+        <small class="eco-muted">
+            {{ help_text }}
+        </small>
+
+    {% endif %}
+
+    {% for error in field.errors %}
+
+        <span class="eco-field-error">
+            {{ error }}
+        </span>
+
+    {% endfor %}
+
+</div>
+
+{% endmacro %}
+
+
+{% macro empty_state(title, description) %}
+
+<div class="eco-empty">
+
+    <span class="eco-empty-icon">
+        {{ icon("inbox", 32) }}
+    </span>
+
+    <h3>{{ title }}</h3>
+
+    <p>{{ description }}</p>
+
+</div>
+
+{% endmacro %}
+
+
+{% macro report_table(reports) %}
+
+{% if reports %}
+
+<div class="eco-table-wrapper">
+
+    <table class="eco-table">
+
+        <thead>
+
+            <tr>
+                <th>Отчёт</th>
+                <th>Источник</th>
+                <th>Объём</th>
+                <th>Стоимость</th>
+                <th>Энергия</th>
+                <th>Дата</th>
+                <th>Действия</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for report in reports %}
+
+                {% set total = report.result_data.metrics.total %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ report.title }}</strong>
+                    </td>
+
+                    <td>{{ report.source_name }}</td>
+
+                    <td>
+                        {{ format_bytes(report.total_bytes) }}
+                    </td>
+
+                    <td>
+                        {{ total.storage_cost | ecology_number }} ₽
+                    </td>
+
+                    <td>
+                        {{ total.energy_kwh | ecology_number }} кВт·ч
+                    </td>
+
+                    <td>
+                        {{ report.created_at | moscow_datetime }}
+                    </td>
+
+                    <td>
+
+                        <a class="btn btn-secondary eco-small-btn"
+                           href="{{ url_for('ecology.report_detail', report_id=report.id) }}">
+
+                            {{ icon("eye", 16) }}
+                            Открыть
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% else %}
+
+    {{ empty_state(
+        "Отчётов пока нет",
+        "Здесь будут отображаться результаты экологических расчётов."
+    ) }}
+
+{% endif %}
+
+{% endmacro %}
