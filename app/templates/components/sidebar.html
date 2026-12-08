@@ -3,7 +3,7 @@
 
 {% macro nav_item(endpoint, label, icon_name, blueprints) %}
 
-    {% set active = request.blueprint in blueprints %}
+    {% set active = (request.blueprint in blueprints and request.endpoint != 'main.about') %}
 
     <a href="{{ url_for(endpoint) }}"
        class="sidebar-link{% if active %} is-active{% endif %}"
@@ -196,7 +196,7 @@
 
                 {% endif %}
 
-                
+
                 {% if current_user.has_role("admin") %}
 
                     {{ nav_item(
@@ -218,10 +218,19 @@
                 {% endif %}
 
 
-                {{ disabled_nav_item(
-                    "О программе",
-                    "info"
-                ) }}
+
+<a href="{{ url_for('main.about') }}"
+   class="sidebar-link{% if request.endpoint == 'main.about' %} is-active{% endif %}"
+   {% if request.endpoint == 'main.about' %}
+       aria-current="page"
+   {% endif %}>
+    {{ icon("info", 20) }}
+    <span class="sidebar-link-text">Об авторе</span>
+    {% if request.endpoint == 'main.about' %}
+        <span class="sidebar-link-indicator"></span>
+    {% endif %}
+</a>
+
 
             </div>
 

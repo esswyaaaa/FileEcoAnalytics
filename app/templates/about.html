@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% block title %}
+Об авторе — FileEco Analytics
+{% endblock %}
+
+{% block extra_css %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/about.css'
+          ) }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+{% set project = about.project %}
+{% set author = about.author %}
+
+<div class="about-page">
+
+    <header class="abt-page-header">
+
+        <nav class="abt-breadcrumb"
+             aria-label="Навигация">
+
+            <a href="{{ url_for('main.index') }}">
+                Главная
+            </a>
+
+            {{ icon("chevron-right", 14) }}
+
+            <span>Об авторе</span>
+
+        </nav>
+
+        <div class="abt-eyebrow">
+
+            {{ icon("info", 16) }}
+
+            <span>Информация о системе</span>
+
+        </div>
+
+        <h1>Об авторе</h1>
+
+        <p>
+            Сведения о разработчике, назначении
+            и технологиях FileEco Analytics.
+        </p>
+
+    </header>
+
+
+    <section class="abt-hero">
+
+        <div class="abt-hero-decoration"
+             aria-hidden="true">
+        </div>
+
+        <div class="abt-hero-top">
+
+            <div class="abt-brand">
+
+                <div class="abt-brand-icon">
+
+                    {{ icon("leaf", 38) }}
+
+                </div>
+
+                <div>
+
+                    <div class="abt-brand-name">
+
+                        FileEco
+                        <span>Analytics</span>
+
+                    </div>
+
+                    <p>
+                        Информационно-аналитическая система
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="abt-version">
+
+                Версия {{ project.version }}
+
+            </div>
+
+        </div>
+
+        <div class="abt-hero-content">
+
+            <span class="abt-label">
+
+                Курсовой проект
+
+            </span>
+
+            <h2>{{ project.title }}</h2>
+
+            <p>{{ project.description }}</p>
+
+        </div>
+
+        <div class="abt-hero-footer">
+
+            <span class="abt-chip">
+
+                {{ icon("analytics", 15) }}
+
+                Производительность
+
+            </span>
+
+            <span class="abt-chip">
+
+                {{ icon("database", 15) }}
+
+                Инженерия данных
+
+            </span>
+
+            <span class="abt-chip">
+
+                {{ icon("leaf", 15) }}
+
+                Экология данных
+
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <div class="abt-profile-grid">
+
+        <section class="abt-panel">
+
+            <div class="abt-panel-heading">
+
+                <div>
+
+                    <h2>Автор проекта</h2>
+
+                    <p>Сведения о разработчике</p>
+
+                </div>
+
+                <span class="abt-icon">
+
+                    {{ icon("user", 22) }}
+
+                </span>
+
+            </div>
+
+            <div class="abt-author">
+
+                <div class="abt-avatar">
+
+                    {{ author.initials }}
+
+                </div>
+
+                <div class="abt-author-info">
+
+                    <h3>{{ author.full_name }}</h3>
+
+                    <p>{{ author.role }}</p>
+
+                    <span class="abt-chip">
+
+                        Студентка · {{ author.group }}
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <dl class="abt-details">
+
+                <div class="abt-detail">
+
+                    <dt>Учебное заведение</dt>
+
+                    <dd>{{ author.university }}</dd>
+
+                </div>
+
+                <div class="abt-detail">
+
+                    <dt>Факультет</dt>
+
+                    <dd>{{ author.faculty }}</dd>
+
+                </div>
+
+                <div class="abt-detail">
+
+                    <dt>Направление подготовки</dt>
+
+                    <dd>{{ author.direction }}</dd>
+
+                </div>
+
+                <div class="abt-detail">
+
+                    <dt>Профиль</dt>
+
+                    <dd>{{ author.profile }}</dd>
+
+                </div>
+
+                <div class="abt-detail">
+
+                    <dt>Учебная группа</dt>
+
+                    <dd>{{ author.group }}</dd>
+
+                </div>
+
+                <div class="abt-detail">
+
+                    <dt>Уровень образования</dt>
+
+                    <dd>{{ author.education_level }}</dd>
+
+                </div>
+
+            </dl>
+
+            {% if author.email %}
+
+                <div class="abt-contact">
+
+                    <span class="abt-icon">
+
+                        {{ icon("mail", 21) }}
+
+                    </span>
+
+                    <div>
+
+                        <span class="abt-label">
+
+                            Корпоративная почта
+
+                        </span>
+
+                        <a href="mailto:{{ author.email }}">
+
+                            {{ author.email }}
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <div class="abt-profile-side">
+
+            <section class="abt-panel">
+
+                <div class="abt-panel-heading">
+
+                    <div>
+
+                        <h2>Период разработки</h2>
+
+                        <p>Основные сведения о проекте</p>
+
+                    </div>
+
+                    <span class="abt-icon">
+
+                        {{ icon("clock", 22) }}
+
+                    </span>
+
+                </div>
+
+                <div class="abt-timeline">
+
+                    <div class="abt-timeline-item">
+
+                        <span class="abt-timeline-dot"></span>
+
+                        <div>
+
+                            <small>Начало разработки</small>
+
+                            <strong>
+
+                                {{ project.started_at }}
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <div class="abt-timeline-item">
+
+                        <span class="abt-timeline-dot"></span>
+
+                        <div>
+
+                            <small>Завершение разработки</small>
+
+                            <strong>
+
+                                {{ project.completed_at }}
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="abt-project-status">
+
+                    <span class="abt-status-dot"></span>
+
+                    {{ project.status }}
+
+                </div>
+
+            </section>
+
+
+            <section class="abt-panel">
+
+                <div class="abt-panel-heading">
+
+                    <div>
+
+                        <h2>Опыт разработки</h2>
+
+                        <p>Практические навыки</p>
+
+                    </div>
+
+                    <span class="abt-icon">
+
+                        {{ icon("layers", 22) }}
+
+                    </span>
+
+                </div>
+
+                <p class="abt-experience">
+
+                    {{ author.experience }}
+
+                </p>
+
+                <div class="abt-skill-list">
+
+                    {% for skill in [
+                        "Веб-разработка",
+                        "Базы данных",
+                        "Анализ данных",
+                        "Тестирование",
+                        "Информационная безопасность",
+                        "Контроль версий"
+                    ] %}
+
+                        <span class="abt-skill">
+
+                            {{ skill }}
+
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+
+    <section class="abt-panel">
+
+        <div class="abt-panel-heading">
+
+            <div>
+
+                <h2>Использованные технологии</h2>
+
+                <p>
+                    Технологический стек
+                    информационной системы
+                </p>
+
+            </div>
+
+            <span class="abt-icon">
+
+                {{ icon("layers", 22) }}
+
+            </span>
+
+        </div>
+
+        <div class="abt-technologies">
+
+            {% for tech in about.technologies %}
+
+                <article class="abt-tech-card">
+
+                    <div class="abt-tech-top">
+
+                        <span class="abt-icon">
+
+                            {{ icon(tech.icon, 22) }}
+
+                        </span>
+
+                        <div>
+
+                            <h3>{{ tech.name }}</h3>
+
+                            <span>
+
+                                {{ tech.category }}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <p>{{ tech.description }}</p>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <section class="abt-panel">
+
+        <div class="abt-panel-heading">
+
+            <div>
+
+                <h2>Функциональные возможности</h2>
+
+                <p>
+                    Основные модули FileEco Analytics
+                </p>
+
+            </div>
+
+            <span class="abt-icon">
+
+                {{ icon("dashboard", 22) }}
+
+            </span>
+
+        </div>
+
+        <div class="abt-features">
+
+            {% for feature in about.features %}
+
+                <article class="abt-feature">
+
+                    <span class="abt-icon">
+
+                        {{ icon(feature.icon, 22) }}
+
+                    </span>
+
+                    <div>
+
+                        <h3>{{ feature.title }}</h3>
+
+                        <p>{{ feature.description }}</p>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <section class="abt-panel abt-repository">
+
+        <div class="abt-repository-info">
+
+            <span class="abt-icon abt-repository-icon">
+
+                {{ icon("history", 28) }}
+
+            </span>
+
+            <div>
+
+                <h2>Исходный код проекта</h2>
+
+                <p>
+                    Репозиторий и история разработки
+                    FileEco Analytics на GitHub.
+                </p>
+
+            </div>
+
+        </div>
+
+        <a class="abt-repository-link"
+           href="{{ project.repository }}"
+           target="_blank"
+           rel="noopener noreferrer">
+
+            Открыть GitHub
+
+            {{ icon("arrow-right", 17) }}
+
+        </a>
+
+    </section>
+
+
+    <footer class="abt-footer">
+
+        <div>
+
+            {{ icon("leaf", 17) }}
+
+            <strong>FileEco Analytics</strong>
+
+        </div>
+
+        <span>
+
+            Курсовой проект · {{ author.full_name }}
+
+        </span>
+
+    </footer>
+
+</div>
+
+{% endblock %}

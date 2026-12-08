@@ -1,0 +1,767 @@
+/* ==========================================
+   FileEco Analytics
+   About page
+   ========================================== */
+
+.about-page {
+    --abt-accent: #10b981;
+    --abt-border: var(
+        --border-color,
+        rgba(148, 163, 184, 0.18)
+    );
+    --abt-surface: var(
+        --bg-card,
+        rgba(148, 163, 184, 0.035)
+    );
+    --abt-muted: var(
+        --text-secondary,
+        inherit
+    );
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+
+/* Page header */
+
+.about-page .abt-page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.about-page .abt-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    opacity: 0.75;
+}
+
+.about-page .abt-breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.about-page .abt-breadcrumb a:hover {
+    color: var(--abt-accent);
+}
+
+.about-page .abt-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--abt-accent);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 8px;
+}
+
+.about-page .abt-page-header h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+}
+
+.about-page .abt-page-header p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    opacity: 0.72;
+}
+
+
+/* Hero */
+
+.about-page .abt-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 32px;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 18px;
+    background:
+        linear-gradient(
+            120deg,
+            rgba(16, 185, 129, 0.085),
+            rgba(16, 185, 129, 0.015) 70%
+        ),
+        var(--abt-surface);
+}
+
+.about-page .abt-hero-decoration {
+    position: absolute;
+    z-index: -1;
+    top: -150px;
+    right: -90px;
+    width: 440px;
+    height: 440px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(16, 185, 129, 0.14),
+        transparent 70%
+    );
+    pointer-events: none;
+}
+
+.about-page .abt-hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.about-page .abt-brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.about-page .abt-brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    color: #ffffff;
+    background: linear-gradient(
+        145deg,
+        #10b981,
+        #059669
+    );
+    border-radius: 20px;
+    box-shadow:
+        0 10px 28px rgba(16, 185, 129, 0.20);
+}
+
+.about-page .abt-brand-name {
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+}
+
+.about-page .abt-brand-name span {
+    color: var(--abt-accent);
+}
+
+.about-page .abt-brand p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    opacity: 0.72;
+}
+
+.about-page .abt-version {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.07);
+    color: var(--abt-accent);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.about-page .abt-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+}
+
+.about-page .abt-hero-content {
+    max-width: 1000px;
+}
+
+.about-page .abt-hero-content h2 {
+    margin: 10px 0 14px;
+    font-size: clamp(21px, 2.4vw, 29px);
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: -0.025em;
+}
+
+.about-page .abt-hero-content p {
+    max-width: 900px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.85;
+    opacity: 0.78;
+}
+
+.about-page .abt-hero-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.about-page .abt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    color: var(--abt-accent);
+    background: rgba(16, 185, 129, 0.075);
+    border: 1px solid rgba(16, 185, 129, 0.15);
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* Common panels */
+
+.about-page .abt-panel {
+    min-width: 0;
+    padding: 26px;
+    border: 1px solid var(--abt-border);
+    border-radius: 15px;
+    background: var(--abt-surface);
+}
+
+.about-page .abt-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.about-page .abt-panel-heading h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.about-page .abt-panel-heading p {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: 0.65;
+}
+
+.about-page .abt-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: rgba(16, 185, 129, 0.10);
+    color: var(--abt-accent);
+}
+
+
+/* Author profile */
+
+.about-page .abt-profile-grid {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.15fr)
+        minmax(0, 0.85fr);
+    gap: 24px;
+}
+
+.about-page .abt-profile-side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.about-page .abt-profile-side > :last-child {
+    flex: 1;
+}
+
+.about-page .abt-author {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 0;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--abt-border);
+}
+
+.about-page .abt-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: linear-gradient(
+        145deg,
+        rgba(16, 185, 129, 0.24),
+        rgba(16, 185, 129, 0.08)
+    );
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: var(--abt-accent);
+    font-size: 27px;
+    font-weight: 750;
+}
+
+.about-page .abt-author-info {
+    min-width: 0;
+}
+
+.about-page .abt-author-info h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.about-page .abt-author-info p {
+    margin: 5px 0 10px;
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+.about-page .abt-details {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+    row-gap: 24px;
+    margin: 24px 0;
+}
+
+.about-page .abt-detail:nth-child(-n+2) {
+    grid-column: 1 / -1;
+}
+
+.about-page .abt-detail dt {
+    margin: 0 0 8px;
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+.about-page .abt-detail dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.about-page .abt-contact {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--abt-border);
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.025);
+}
+
+.about-page .abt-contact > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.about-page .abt-contact a {
+    color: var(--abt-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.about-page .abt-contact a:hover {
+    text-decoration: underline;
+}
+
+
+/* Timeline */
+
+.about-page .abt-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 6px 0;
+}
+
+.about-page .abt-timeline-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 8px 0 25px;
+}
+
+.about-page .abt-timeline-item:not(:last-child)::after {
+    position: absolute;
+    top: 20px;
+    bottom: 0;
+    left: 5px;
+    width: 1px;
+    content: "";
+    background: rgba(16, 185, 129, 0.3);
+}
+
+.about-page .abt-timeline-dot {
+    position: relative;
+    z-index: 1;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    border: 2px solid var(--abt-accent);
+    border-radius: 50%;
+    background: var(--abt-accent);
+}
+
+.about-page .abt-timeline-item > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.about-page .abt-timeline-item small {
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+.about-page .abt-timeline-item strong {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.about-page .abt-project-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.07);
+    border: 1px solid rgba(16, 185, 129, 0.17);
+    color: var(--abt-accent);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.about-page .abt-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--abt-accent);
+    box-shadow:
+        0 0 0 4px rgba(16, 185, 129, 0.12);
+}
+
+
+/* Experience */
+
+.about-page .abt-experience {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.9;
+    opacity: 0.82;
+}
+
+.about-page .abt-skill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.about-page .abt-skill {
+    padding: 7px 10px;
+    border: 1px solid var(--abt-border);
+    border-radius: 7px;
+    background: rgba(148, 163, 184, 0.045);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+
+/* Technology cards */
+
+.about-page .abt-technologies {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.about-page .abt-tech-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid var(--abt-border);
+    border-radius: 12px;
+    background: rgba(148, 163, 184, 0.018);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.about-page .abt-tech-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.035);
+}
+
+.about-page .abt-tech-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.about-page .abt-tech-top h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.about-page .abt-tech-top span:not(.abt-icon) {
+    font-size: 11px;
+    opacity: 0.65;
+}
+
+.about-page .abt-tech-card p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.75;
+    opacity: 0.75;
+}
+
+
+/* Functional modules */
+
+.about-page .abt-features {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.about-page .abt-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--abt-border);
+    border-radius: 12px;
+}
+
+.about-page .abt-feature h3 {
+    margin: 1px 0 7px;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.about-page .abt-feature p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.75;
+    opacity: 0.72;
+}
+
+
+/* Repository */
+
+.about-page .abt-repository {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 22px;
+}
+
+.about-page .abt-repository-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.about-page .abt-repository-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+}
+
+.about-page .abt-repository h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.about-page .abt-repository p {
+    margin: 7px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    opacity: 0.7;
+}
+
+.about-page .abt-repository-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: #059669;
+    color: #ffffff;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background-color 180ms ease;
+}
+
+.about-page .abt-repository-link:hover {
+    background: #047857;
+}
+
+
+/* Footer */
+
+.about-page .abt-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 0 12px;
+    border-top: 1px solid var(--abt-border);
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.about-page .abt-footer > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.about-page .abt-footer svg {
+    color: var(--abt-accent);
+}
+
+.about-page a:focus-visible {
+    outline: 2px solid var(--abt-accent);
+    outline-offset: 4px;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 1100px) {
+
+    .about-page .abt-profile-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-page .abt-profile-side {
+        display: grid;
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .about-page .abt-technologies {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+
+    .about-page {
+        gap: 16px;
+    }
+
+    .about-page .abt-hero {
+        padding: 22px;
+        gap: 22px;
+    }
+
+    .about-page .abt-panel {
+        padding: 20px;
+    }
+
+    .about-page .abt-profile-grid,
+    .about-page .abt-profile-side {
+        gap: 16px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-page .abt-technologies,
+    .about-page .abt-features {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-page .abt-brand-name {
+        font-size: 23px;
+    }
+
+    .about-page .abt-brand-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 15px;
+    }
+
+    .about-page .abt-avatar {
+        width: 65px;
+        height: 65px;
+        font-size: 22px;
+    }
+
+    .about-page .abt-author-info h3 {
+        font-size: 16px;
+    }
+
+    .about-page .abt-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-page .abt-repository-link {
+        width: 100%;
+    }
+
+    .about-page .abt-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .about-page *,
+    .about-page *::before,
+    .about-page *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

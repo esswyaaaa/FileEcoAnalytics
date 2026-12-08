@@ -29,6 +29,10 @@ from app.services.dashboard_extended import (
     get_lifecycle_statistics,
 )
 
+from app.services.about import (
+    get_about_information,
+)
+
 
 main_bp = Blueprint("main", __name__)
 
@@ -176,4 +180,15 @@ def index():
         extended_ecology=extended_ecology,
         lifecycle_statistics=lifecycle_statistics,
         extended_error=extended_error,
+    )
+
+
+@main_bp.route("/about")
+@login_required
+def about():
+    """Страница информации о проекте и его авторе."""
+
+    return render_template(
+        "about.html",
+        about=get_about_information(),
     )
