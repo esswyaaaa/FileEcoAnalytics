@@ -1,0 +1,664 @@
+
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+{% from "components/form_fields.html" import render_field %}
+
+{% block title %}
+    Эксперименты — FileEco Analytics
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/experiments.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="experiments-page fade-in">
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                Исследовательский модуль
+            </span>
+
+            <h1>Эксперименты</h1>
+
+            <p class="page-description">
+                Исследование влияния количества объектов
+                файловой системы на скорость операций с данными.
+            </p>
+
+        </div>
+
+        <div class="page-actions">
+
+            <a href="{{ url_for('experiments.history') }}"
+               class="btn btn-secondary">
+
+                {{ icon("history", 18) }}
+
+                История экспериментов
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    {% if not storage_available %}
+
+        <div class="alert alert-warning">
+
+            {{ icon("warning", 20) }}
+
+            <span>
+                Хранилище результатов временно недоступно.
+                Проверьте подключение к MongoDB.
+            </span>
+
+        </div>
+
+    {% endif %}
+
+
+    <div class="experiment-metrics">
+
+        {% for label, key, icon_name in [
+            ("Всего экспериментов", "total_experiments", "experiment"),
+            ("Завершено", "completed_experiments", "success"),
+            ("Всего измерений", "total_measurements", "analytics"),
+            ("Выполняется", "running_experiments", "clock")
+        ] %}
+
+            <article class="experiment-metric">
+
+                <div class="experiment-metric-icon">
+
+                    {{ icon(icon_name, 22) }}
+
+                </div>
+
+                <span class="experiment-metric-label">
+                    {{ label }}
+                </span>
+
+                <strong class="experiment-metric-value">
+
+                    {{ overview[key] if overview else "—" }}
+
+                </strong>
+
+            </article>
+
+        {% endfor %}
+
+    </div>
+
+
+    {% if can_run %}
+
+        <div class="experiment-layout">
+
+            <section class="experiment-panel">
+
+                <div class="experiment-panel-header">
+
+                    <div class="experiment-heading-icon">
+
+                        {{ icon("experiment", 23) }}
+
+                    </div>
+
+                    <div>
+
+                        <h2>Новый эксперимент</h2>
+
+                        <p>
+                            Настройте параметры исследования.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                {% if active_experiment %}
+
+                    <div class="alert alert-info">
+
+                        {{ icon("clock", 20) }}
+
+                        <span>
+                            Другой эксперимент уже выполняется.
+                            Дождитесь его завершения.
+                        </span>
+
+                    </div>
+
+                {% endif %}
+
+
+                <form method="POST"
+                      action="{{ url_for('experiments.run') }}"
+                      id="experiment-form"
+                      data-experiment-form
+                      data-min-count="{{ limits.min_file_count }}"
+                      data-max-count="{{ limits.max_file_count }}"
+                      data-max-datasets="{{ limits.max_datasets }}"
+                      data-min-size="{{ limits.min_file_size }}"
+                      data-max-size="{{ limits.max_file_size }}"
+                      data-min-repetitions="{{ limits.min_repetitions }}"
+                      data-max-repetitions="{{ limits.max_repetitions }}"
+                      data-max-measurements="{{ limits.max_measurements }}"
+                      data-max-dataset-bytes="{{ limits.max_dataset_bytes }}"
+                      data-available="{{ 'true' if storage_available and not active_experiment else 'false' }}">
+
+                    {{ form.hidden_tag() }}
+
+
+                    {{ render_field(
+                        form.title,
+                        placeholder="Название исследования",
+                        icon_name="edit"
+                    ) }}
+
+
+                    {{ render_field(
+                        form.file_counts,
+                        placeholder="100, 500, 1000, 5000, 10000",
+                        help_text="Укажите минимум два различных размера набора через запятую.",
+                        icon_name="folder-tree"
+                    ) }}
+
+
+                    <div class="experiment-presets">
+
+                        <button type="button"
+                                class="experiment-preset"
+                                data-file-counts="10, 50, 100">
+
+                            Быстрый
+
+                        </button>
+
+                        <button type="button"
+                                class="experiment-preset"
+                                data-file-counts="100, 500, 1000, 5000, 10000">
+
+                            Стандартный
+
+                        </button>
+
+                        <button type="button"
+                                class="experiment-preset"
+                                data-file-counts="1000, 5000, 10000, 25000, 50000">
+
+                            Расширенный
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="experiment-count-preview"
+                         id="experiment-count-preview"
+                         aria-live="polite">
+                    </div>
+
+
+                    <div class="experiment-form-grid">
+
+                        {{ render_field(
+                            form.file_size_kib,
+                            help_text="Размер каждого тестового файла.",
+                            icon_name="file"
+                        ) }}
+
+                        {{ render_field(
+                            form.repetitions,
+                            help_text="От 3 до 20 повторений.",
+                            icon_name="refresh"
+                        ) }}
+
+                    </div>
+
+
+                    <div class="experiment-section-divider"></div>
+
+
+                    <fieldset class="experiment-fieldset">
+
+                        <legend class="experiment-fieldset-title">
+
+                            Файловые операции
+
+                        </legend>
+
+                        <div class="experiment-operation-toolbar">
+
+                            <p>
+                                Выберите исследуемые операции.
+                            </p>
+
+                            <div class="experiment-selection-actions">
+
+                                <button type="button"
+                                        class="btn btn-ghost btn-sm"
+                                        data-select-operations="all">
+
+                                    Все
+
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-ghost btn-sm"
+                                        data-select-operations="none">
+
+                                    Снять выбор
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="experiment-operation-grid">
+
+                            {% for option in form.operations %}
+
+                                {% set operation = option.data %}
+
+                                <label class="experiment-operation">
+
+                                    {{ option(
+                                        class_="experiment-operation-checkbox"
+                                    ) }}
+
+                                    <span class="experiment-operation-icon">
+
+                                        {{ icon(
+                                            operation_icons[operation],
+                                            21
+                                        ) }}
+
+                                    </span>
+
+                                    <span class="experiment-operation-content">
+
+                                        <strong>
+                                            {{ operation_labels[operation] }}
+                                        </strong>
+
+                                        <small>
+                                            {{ operation_descriptions[operation] }}
+                                        </small>
+
+                                    </span>
+
+                                </label>
+
+                            {% endfor %}
+
+                        </div>
+
+
+                        {% for error in form.operations.errors %}
+
+                            <span class="field-error">
+                                {{ error }}
+                            </span>
+
+                        {% endfor %}
+
+                    </fieldset>
+
+
+                    <div class="experiment-section-divider"></div>
+
+
+                    <details class="experiment-advanced"
+                             {% if form.seed.errors %}open{% endif %}>
+
+                        <summary>
+
+                            {{ icon("settings", 18) }}
+
+                            Дополнительные параметры
+
+                        </summary>
+
+                        <div class="experiment-advanced-content">
+
+                            {{ render_field(
+                                form.seed,
+                                help_text="Обеспечивает воспроизводимость генерации содержимого и выбора файлов.",
+                                icon_name="settings"
+                            ) }}
+
+                        </div>
+
+                    </details>
+
+
+                    <div id="experiment-validation"
+                         class="experiment-validation"
+                         role="status"
+                         hidden>
+                    </div>
+
+
+                    <div class="experiment-form-actions">
+
+                        <button type="submit"
+                                class="btn btn-primary experiment-run-button"
+                                id="experiment-run-button"
+                                {% if not storage_available or active_experiment %}
+                                    disabled
+                                {% endif %}>
+
+                            {{ icon("experiment", 20) }}
+
+                            Запустить эксперимент
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <aside class="experiment-aside">
+
+                <section class="experiment-panel">
+
+                    <div class="experiment-panel-header">
+
+                        <div class="experiment-heading-icon">
+
+                            {{ icon("analytics", 22) }}
+
+                        </div>
+
+                        <div>
+
+                            <h2>Параметры исследования</h2>
+
+                            <p>Предварительный расчёт</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="experiment-preview-main">
+
+                        <span>Количество измерений</span>
+
+                        <strong id="preview-measurements">
+                            —
+                        </strong>
+
+                        <small>
+                            Наборы × операции × повторения
+                        </small>
+
+                    </div>
+
+
+                    <div class="experiment-preview-list">
+
+                        {% for label, element_id in [
+                            ("Размеров наборов", "preview-datasets"),
+                            ("Выбрано операций", "preview-operations"),
+                            ("Всего генерируемых файлов", "preview-files"),
+                            ("Максимальный объём набора", "preview-max-size"),
+                            ("Суммарный объём наборов", "preview-total-size")
+                        ] %}
+
+                            <div class="experiment-preview-row">
+
+                                <span>{{ label }}</span>
+
+                                <strong id="{{ element_id }}">
+                                    —
+                                </strong>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <p class="experiment-muted-note">
+
+                        Объём рассчитан по логическому размеру
+                        файлов без учёта служебных данных
+                        файловой системы и восстановления файлов.
+
+                    </p>
+
+                </section>
+
+
+                <section class="experiment-panel experiment-safety">
+
+                    <div class="experiment-panel-header">
+
+                        <div class="experiment-heading-icon">
+
+                            {{ icon("shield", 22) }}
+
+                        </div>
+
+                        <div>
+
+                            <h2>Безопасность исследования</h2>
+
+                            <p>Изолированная среда</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="experiment-safety-item">
+
+                        {{ icon("success", 18) }}
+
+                        <span>
+                            Используются специально
+                            сгенерированные файлы.
+                        </span>
+
+                    </div>
+
+                    <div class="experiment-safety-item">
+
+                        {{ icon("success", 18) }}
+
+                        <span>
+                            Пользовательские каталоги
+                            не используются в эксперименте.
+                        </span>
+
+                    </div>
+
+                    <div class="experiment-safety-item">
+
+                        {{ icon("success", 18) }}
+
+                        <span>
+                            Предусмотрена автоматическая
+                            очистка тестовых данных.
+                        </span>
+
+                    </div>
+
+                    <div class="experiment-safety-item">
+
+                        {{ icon("success", 18) }}
+
+                        <span>
+                            Результаты сохраняются в MongoDB.
+                        </span>
+
+                    </div>
+
+                </section>
+
+            </aside>
+
+        </div>
+
+    {% else %}
+
+        <section class="experiment-panel">
+
+            <div class="experiment-panel-header">
+
+                <div class="experiment-heading-icon">
+
+                    {{ icon("shield", 23) }}
+
+                </div>
+
+                <div>
+
+                    <h2>Режим просмотра</h2>
+
+                    <p>
+                        Ваша роль позволяет просматривать
+                        результаты исследований без запуска
+                        новых экспериментов.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+
+    <section class="experiment-panel">
+
+        <div class="experiment-section-header">
+
+            <div>
+
+                <h2>Последние эксперименты</h2>
+
+                <p>Недавние исследования файловой системы</p>
+
+            </div>
+
+            <a href="{{ url_for('experiments.history') }}"
+               class="btn btn-ghost">
+
+                Все эксперименты
+
+                {{ icon("arrow-right", 17) }}
+
+            </a>
+
+        </div>
+
+
+        {% if recent_experiments %}
+
+            <div class="experiment-recent-list">
+
+                {% for item in recent_experiments %}
+
+                    <a class="experiment-recent-item"
+                       href="{{ url_for(
+                           'experiments.result',
+                           experiment_id=item.experiment_id
+                       ) }}">
+
+                        <span class="experiment-heading-icon">
+
+                            {{ icon("experiment", 21) }}
+
+                        </span>
+
+                        <span class="experiment-recent-content">
+
+                            <strong>{{ item.title }}</strong>
+
+                            <small>
+                                {{ item.created_at|moscow_datetime }}
+                                МСК
+                            </small>
+
+                        </span>
+
+                        <span class="experiment-status status-{{ item.status }}">
+
+                            {{ item.status_title }}
+
+                        </span>
+
+                        {{ icon("chevron-right", 18) }}
+
+                    </a>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="experiment-empty">
+
+                {{ icon("experiment", 42) }}
+
+                <h3>Экспериментов пока нет</h3>
+
+                <p>
+
+                    {% if can_run %}
+
+                        Запустите первое исследование,
+                        чтобы получить результаты.
+
+                    {% else %}
+
+                        Доступные результаты исследований
+                        появятся здесь.
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script defer
+        src="{{ url_for('static', filename='js/experiments.js') }}">
+</script>
+
+{% endblock %}

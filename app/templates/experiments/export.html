@@ -1,0 +1,202 @@
+
+{% from "components/icons.html" import icon %}
+
+{% if can_export %}
+
+<section class="experiment-panel experiment-export-panel">
+
+    <div class="experiment-section-header">
+
+        <div>
+
+            <span class="eyebrow">
+                Работа с результатами
+            </span>
+
+            <h2>Экспорт результатов</h2>
+
+            <p>
+                Сохраните данные исследования для дальнейшего
+                анализа и подготовки отчётных материалов.
+            </p>
+
+        </div>
+
+        <div class="experiment-export-heading-icon">
+
+            {{ icon("download", 24) }}
+
+        </div>
+
+    </div>
+
+
+    {% set export_options = [
+
+        {
+            "format": "measurements",
+            "title": "Исходные измерения",
+            "description": "Все отдельные измерения, длительность операций, количество файлов и номера повторений.",
+            "extension": "CSV",
+            "icon": "analytics",
+            "class": "csv",
+            "note": experiment.measurements_count ~ " измерений"
+        },
+
+        {
+            "format": "statistics",
+            "title": "Сводная статистика",
+            "description": "Средние значения, медиана, разброс измерений и сравнительные показатели.",
+            "extension": "CSV",
+            "icon": "layers",
+            "class": "csv",
+            "note": "Статистический анализ"
+        },
+
+        {
+            "format": "json",
+            "title": "Полный отчёт",
+            "description": "Параметры исследования, экспериментальная среда, измерения и статистические результаты.",
+            "extension": "JSON",
+            "icon": "file",
+            "class": "json",
+            "note": "Полный набор данных"
+        }
+
+    ] %}
+
+
+    <div class="experiment-export-grid">
+
+        {% for item in export_options %}
+
+            <article class="experiment-export-card">
+
+                <div class="experiment-export-card-top">
+
+                    <div class="experiment-export-icon export-icon-{{ item.class }}">
+
+                        {{ icon(item.icon, 25) }}
+
+                    </div>
+
+                    <span class="experiment-export-format export-format-{{ item.class }}">
+
+                        {{ item.extension }}
+
+                    </span>
+
+                </div>
+
+
+                <div class="experiment-export-card-content">
+
+                    <h3>{{ item.title }}</h3>
+
+                    <p>{{ item.description }}</p>
+
+                </div>
+
+
+                <div class="experiment-export-meta">
+
+                    {{ icon("info", 15) }}
+
+                    <span>{{ item.note }}</span>
+
+                </div>
+
+
+                <a href="{{ url_for(
+                       'experiments.export',
+                       experiment_id=experiment.experiment_id,
+                       export_format=item.format
+                   ) }}"
+                   class="btn btn-secondary experiment-export-button"
+                   aria-label="Скачать {{ item.title }} в формате {{ item.extension }}">
+
+                    {{ icon("download", 18) }}
+
+                    Скачать {{ item.extension }}
+
+                </a>
+
+            </article>
+
+        {% endfor %}
+
+    </div>
+
+
+    <div class="experiment-export-information">
+
+        <div class="experiment-export-information-item">
+
+            <div class="experiment-export-information-icon">
+
+                {{ icon("success", 19) }}
+
+            </div>
+
+            <div>
+
+                <strong>Совместимость с Excel</strong>
+
+                <p>
+                    CSV-файлы используют кодировку UTF-8 BOM,
+                    разделитель «;» и десятичную запятую.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="experiment-export-information-item">
+
+            <div class="experiment-export-information-icon">
+
+                {{ icon("shield", 19) }}
+
+            </div>
+
+            <div>
+
+                <strong>Контролируемый доступ</strong>
+
+                <p>
+                    Формирование файлов выполняется с проверкой
+                    прав пользователя и регистрацией в журнале аудита.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="experiment-export-information-item">
+
+            <div class="experiment-export-information-icon">
+
+                {{ icon("database", 19) }}
+
+            </div>
+
+            <div>
+
+                <strong>Фактические результаты</strong>
+
+                <p>
+                    Экспортируются сохранённые результаты
+                    проведённого эксперимента.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endif %}

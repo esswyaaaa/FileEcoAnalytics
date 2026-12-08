@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from flask import Flask
@@ -111,6 +112,8 @@ def create_app(test_config=None):
 
     from app.routes.analytics import analytics_bp
 
+    from app.routes.experiments import experiments_bp
+
     # Регистрация Blueprint.
 
     app.register_blueprint(main_bp)
@@ -122,6 +125,8 @@ def create_app(test_config=None):
     app.register_blueprint(objects_bp)
 
     app.register_blueprint(analytics_bp)
+
+    app.register_blueprint(experiments_bp)
 
     # Регистрация команд Flask CLI.
 

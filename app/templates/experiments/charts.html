@@ -1,0 +1,379 @@
+
+{% from "components/icons.html" import icon %}
+
+<section class="experiment-panel experiment-charts"
+         data-experiment-charts>
+
+    <script type="application/json"
+            id="experiment-chart-data">
+        {{ statistics|tojson }}
+    </script>
+
+    <div class="experiment-section-header">
+
+        <div>
+
+            <span class="eyebrow">
+                Визуализация результатов
+            </span>
+
+            <h2>Анализ производительности</h2>
+
+            <p>
+                Зависимость скорости файловых операций
+                от количества объектов.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Настройки визуализации -->
+
+    <div class="experiment-chart-toolbar">
+
+        <div class="form-group">
+
+            <label for="chart-operation"
+                   class="form-label">
+
+                Файловая операция
+
+            </label>
+
+            <select id="chart-operation"
+                    class="form-control">
+
+                {% for operation in experiment.parameters.operations %}
+
+                    <option value="{{ operation }}">
+
+                        {{ operation_labels[operation] }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="chart-scale"
+                   class="form-label">
+
+                Шкала времени
+
+            </label>
+
+            <select id="chart-scale"
+                    class="form-control">
+
+                <option value="linear">
+                    Линейная
+                </option>
+
+                <option value="logarithmic">
+                    Логарифмическая
+                </option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <!-- Основной график -->
+
+    <article class="experiment-chart-card">
+
+        <header class="experiment-chart-header">
+
+            <div>
+
+                <h3>Зависимость времени от количества файлов</h3>
+
+                <p>
+                    Среднее время выполнения операции, мс
+                </p>
+
+            </div>
+
+            <button type="button"
+                    class="icon-btn"
+                    data-download-chart="time-chart"
+                    title="Сохранить график SVG"
+                    aria-label="Сохранить график времени">
+
+                {{ icon("download", 19) }}
+
+            </button>
+
+        </header>
+
+        <div class="experiment-chart-canvas"
+             id="time-chart"
+             role="group"
+             aria-label="График зависимости времени от количества файлов">
+
+        </div>
+
+        <div class="experiment-chart-legend">
+
+            <span>
+
+                <i class="chart-legend-dot chart-legend-primary"></i>
+
+                Среднее время
+
+            </span>
+
+        </div>
+
+    </article>
+
+
+    <!-- Дополнительные графики -->
+
+    <div class="experiment-chart-grid">
+
+        <article class="experiment-chart-card">
+
+            <header class="experiment-chart-header">
+
+                <div>
+
+                    <h3>Коэффициент замедления</h3>
+
+                    <p>
+                        Максимальный набор относительно минимального
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-btn"
+                        data-download-chart="slowdown-chart"
+                        aria-label="Сохранить график замедления"
+                        title="Сохранить SVG">
+
+                    {{ icon("download", 19) }}
+
+                </button>
+
+            </header>
+
+            <div class="experiment-chart-canvas"
+                 id="slowdown-chart">
+
+            </div>
+
+        </article>
+
+
+        <article class="experiment-chart-card">
+
+            <header class="experiment-chart-header">
+
+                <div>
+
+                    <h3>Изменение времени выполнения</h3>
+
+                    <p>
+                        Относительно базового набора, %
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-btn"
+                        data-download-chart="change-chart"
+                        aria-label="Сохранить график изменения времени"
+                        title="Сохранить SVG">
+
+                    {{ icon("download", 19) }}
+
+                </button>
+
+            </header>
+
+            <div class="experiment-chart-canvas"
+                 id="change-chart">
+
+            </div>
+
+        </article>
+
+
+        <article class="experiment-chart-card">
+
+            <header class="experiment-chart-header">
+
+                <div>
+
+                    <h3>Разброс измерений</h3>
+
+                    <p>
+                        Минимум, среднее и максимум, мс
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-btn"
+                        data-download-chart="variation-chart"
+                        aria-label="Сохранить график разброса"
+                        title="Сохранить SVG">
+
+                    {{ icon("download", 19) }}
+
+                </button>
+
+            </header>
+
+            <div class="experiment-chart-canvas"
+                 id="variation-chart">
+
+            </div>
+
+            <div class="experiment-chart-legend">
+
+                <span>
+
+                    <i class="chart-legend-dot chart-legend-primary"></i>
+
+                    Среднее
+
+                </span>
+
+                <span>
+
+                    <i class="chart-legend-dot chart-legend-secondary"></i>
+
+                    Минимум
+
+                </span>
+
+                <span>
+
+                    <i class="chart-legend-dot chart-legend-warning"></i>
+
+                    Максимум
+
+                </span>
+
+            </div>
+
+        </article>
+
+
+        <article class="experiment-chart-card">
+
+            <header class="experiment-chart-header">
+
+                <div>
+
+                    <h3>Производительность</h3>
+
+                    <p>
+                        Расчётное количество операций в секунду
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-btn"
+                        data-download-chart="performance-chart"
+                        aria-label="Сохранить график производительности"
+                        title="Сохранить SVG">
+
+                    {{ icon("download", 19) }}
+
+                </button>
+
+            </header>
+
+            <div class="experiment-chart-canvas"
+                 id="performance-chart">
+
+            </div>
+
+        </article>
+
+    </div>
+
+
+    <!-- Количественные выводы -->
+
+    <article class="experiment-chart-conclusions">
+
+        <div class="experiment-panel-header">
+
+            <div class="experiment-heading-icon">
+
+                {{ icon("analytics", 23) }}
+
+            </div>
+
+            <div>
+
+                <h2>Выводы по результатам исследования</h2>
+
+                <p>
+                    Автоматический анализ измеренных показателей
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div id="experiment-conclusions"
+             class="experiment-conclusion-list"
+             aria-live="polite">
+
+        </div>
+
+        <div class="experiment-methodology-note">
+
+            {{ icon("info", 20) }}
+
+            <div>
+
+                <strong>
+                    Ограничения интерпретации
+                </strong>
+
+                <p>
+                    Выводы относятся к конкретным условиям
+                    проведённого эксперимента.
+                    Изменение среднего времени выполнения
+                    не является самостоятельным доказательством
+                    статистической значимости различий.
+                    Расчётная производительность не равнозначна
+                    измеренной пропускной способности
+                    при длительной нагрузке.
+                </p>
+
+            </div>
+
+        </div>
+
+    </article>
+
+    <noscript>
+
+        <div class="alert alert-warning">
+
+            Для отображения интерактивных графиков
+            необходимо включить JavaScript.
+            Числовые результаты доступны в таблицах.
+
+        </div>
+
+    </noscript>
+
+</section>

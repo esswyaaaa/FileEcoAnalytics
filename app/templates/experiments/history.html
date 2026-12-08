@@ -1,0 +1,358 @@
+
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+
+{% block title %}
+    История экспериментов — FileEco Analytics
+{% endblock %}
+
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/experiments.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="experiments-page fade-in">
+
+    <a href="{{ url_for('experiments.index') }}"
+       class="experiment-back-link">
+
+        {{ icon("arrow-left", 18) }}
+
+        К экспериментам
+
+    </a>
+
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                Исследовательский модуль
+            </span>
+
+            <h1>История экспериментов</h1>
+
+            <p class="page-description">
+                Просмотр ранее проведённых исследований
+                и сохранённых результатов.
+            </p>
+
+        </div>
+
+        {% if can_run %}
+
+            <div class="page-actions">
+
+                <a href="{{ url_for('experiments.index') }}"
+                   class="btn btn-primary">
+
+                    {{ icon("plus", 18) }}
+
+                    Новый эксперимент
+
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </header>
+
+
+    <!-- Сводные показатели -->
+
+    <div class="experiment-metrics">
+
+        {% for label, key, icon_name in [
+            ("Всего экспериментов", "total_experiments", "experiment"),
+            ("Завершено", "completed_experiments", "success"),
+            ("Измерений", "total_measurements", "analytics"),
+            ("С ошибками", "failed_experiments", "warning")
+        ] %}
+
+            <article class="experiment-metric">
+
+                <div class="experiment-metric-icon">
+
+                    {{ icon(icon_name, 22) }}
+
+                </div>
+
+                <span class="experiment-metric-label">
+                    {{ label }}
+                </span>
+
+                <strong class="experiment-metric-value">
+                    {{ overview[key] }}
+                </strong>
+
+            </article>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- История исследований -->
+
+    <section class="experiment-panel">
+
+        <div class="experiment-section-header">
+
+            <div>
+
+                <h2>Все эксперименты</h2>
+
+                <p>
+                    Найдено записей: {{ history["total"] }}
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Фильтрация -->
+
+        <form method="GET"
+              action="{{ url_for('experiments.history') }}"
+              class="experiment-history-filter">
+
+            <div class="form-group">
+
+                <label for="status"
+                       class="form-label">
+
+                    Статус эксперимента
+
+                </label>
+
+                <select name="status"
+                        id="status"
+                        class="form-control">
+
+                    <option value="">
+                        Все статусы
+                    </option>
+
+                    {% for status, label in status_labels.items() %}
+
+                        <option value="{{ status }}"
+                                {% if selected_status == status %}selected{% endif %}>
+
+                            {{ label }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-secondary">
+
+                {{ icon("filter", 18) }}
+
+                Применить
+
+            </button>
+
+            {% if selected_status %}
+
+                <a href="{{ url_for('experiments.history') }}"
+                   class="btn btn-ghost">
+
+                    Сбросить
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Таблица экспериментов -->
+
+        {% if history["items"] %}
+
+            <div class="table-container experiment-table">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Эксперимент</th>
+                            <th>Дата создания, МСК</th>
+                            <th>Наборы файлов</th>
+                            <th>Измерения</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in history["items"] %}
+
+                            <tr>
+
+                                <td>
+
+                                    <div class="experiment-table-name">
+
+                                        {{ icon("experiment", 20) }}
+
+                                        <strong>
+                                            {{ item.title }}
+                                        </strong>
+
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    {{ item.created_at|moscow_datetime }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ item.parameters.file_counts|min }}
+                                    —
+                                    {{ item.parameters.file_counts|max }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ item.measurements_count }}
+
+                                </td>
+
+                                <td>
+
+                                    <span class="experiment-status status-{{ item.status }}">
+
+                                        {{ item.status_title }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <a href="{{ url_for(
+                                           'experiments.result',
+                                           experiment_id=item.experiment_id
+                                       ) }}"
+                                       class="icon-btn"
+                                       title="Просмотреть эксперимент"
+                                       aria-label="Просмотреть эксперимент">
+
+                                        {{ icon("eye", 19) }}
+
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Постраничная навигация -->
+
+            {% if history["pages"] > 1 %}
+
+                <nav class="experiment-pagination"
+                     aria-label="Страницы истории">
+
+                    {% if history["has_prev"] %}
+
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ url_for(
+                               'experiments.history',
+                               page=history['page'] - 1,
+                               status=selected_status
+                           ) }}">
+
+                            {{ icon("chevron-left", 17) }}
+
+                            Назад
+
+                        </a>
+
+                    {% endif %}
+
+                    <span>
+
+                        Страница {{ history["page"] }}
+                        из {{ history["pages"] }}
+
+                    </span>
+
+                    {% if history["has_next"] %}
+
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ url_for(
+                               'experiments.history',
+                               page=history['page'] + 1,
+                               status=selected_status
+                           ) }}">
+
+                            Далее
+
+                            {{ icon("chevron-right", 17) }}
+
+                        </a>
+
+                    {% endif %}
+
+                </nav>
+
+            {% endif %}
+
+        {% else %}
+
+            <div class="experiment-empty">
+
+                {{ icon("history", 42) }}
+
+                <h3>Эксперименты не найдены</h3>
+
+                <p>
+                    Нет исследований,
+                    соответствующих выбранным параметрам.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</section>
+
+{% endblock %}

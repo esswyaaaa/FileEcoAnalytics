@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 
@@ -54,10 +53,61 @@ class Config:
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600
 
-    # Максимальный размер входящего запроса (16 МБ)
+    # Максимальный размер входящего запроса (16 МиБ)
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024
 
     # Рабочие каталоги приложения
     BENCHMARK_DIR = BASE_DIR / "benchmark_data"
     BACKUP_DIR = BASE_DIR / "backups"
     ARCHIVE_DIR = BASE_DIR / "archives"
+
+    # ==================================================
+    # Исследовательский модуль
+    # ==================================================
+
+    # Количество файлов в исследуемых наборах
+    BENCHMARK_DEFAULT_FILE_COUNTS = (
+        100,
+        500,
+        1000,
+        5000,
+        10000
+    )
+
+    BENCHMARK_MIN_FILE_COUNT = 10
+    BENCHMARK_MAX_FILE_COUNT = 50000
+
+    # Максимальное количество наборов
+    BENCHMARK_MAX_DATASETS = 10
+
+    # Размер одного файла в байтах
+    BENCHMARK_DEFAULT_FILE_SIZE = 4 * 1024
+
+    BENCHMARK_MIN_FILE_SIZE = 1024
+    BENCHMARK_MAX_FILE_SIZE = 1024 * 1024
+
+    # Количество повторений эксперимента
+    BENCHMARK_DEFAULT_REPETITIONS = 5
+
+    BENCHMARK_MIN_REPETITIONS = 3
+    BENCHMARK_MAX_REPETITIONS = 20
+
+    # Максимальный логический объём одного набора
+    BENCHMARK_MAX_DATASET_BYTES = 512 * 1024 * 1024
+
+    # Минимальный резерв свободного места
+    BENCHMARK_MIN_FREE_SPACE_BYTES = 1024 * 1024 * 1024
+
+    # Максимальное количество измерений
+    # в рамках одного эксперимента
+    BENCHMARK_MAX_MEASUREMENTS = 1400
+
+    # Коллекции исследовательского модуля
+    BENCHMARK_EXPERIMENTS_COLLECTION = "experiments"
+    BENCHMARK_MEASUREMENTS_COLLECTION = "measurements"
+
+    # Количество экспериментов на странице истории
+    BENCHMARK_HISTORY_PAGE_SIZE = 20
+
+    # Версия методики проведения экспериментов
+    BENCHMARK_METHODOLOGY_VERSION = "1.0"

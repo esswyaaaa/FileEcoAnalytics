@@ -1,0 +1,981 @@
+
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+
+{% block title %}
+    {{ experiment.title }} — FileEco Analytics
+{% endblock %}
+
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/experiment_export.css') }}">
+
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/experiments.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/experiment_charts.css') }}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="experiments-page fade-in">
+
+    <a href="{{ url_for('experiments.index') }}"
+       class="experiment-back-link">
+
+        {{ icon("arrow-left", 18) }}
+
+        К экспериментам
+
+    </a>
+
+
+    <!-- Заголовок исследования -->
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                Результаты исследования
+            </span>
+
+            <h1>{{ experiment.title }}</h1>
+
+            <p class="page-description">
+
+                Создан:
+                {{ experiment.created_at|moscow_datetime }}
+                МСК
+
+            </p>
+
+        </div>
+
+        <div class="page-actions">
+
+            <span class="experiment-status status-{{ experiment.status }}"
+                  id="experiment-status">
+
+                {{ experiment.status_title }}
+
+            </span>
+
+            <a href="{{ url_for('experiments.history') }}"
+               class="btn btn-secondary">
+
+                {{ icon("history", 18) }}
+
+                История
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- Выполнение эксперимента -->
+
+    {% if experiment.status in ("pending", "running") %}
+
+        <section class="experiment-panel experiment-progress-panel"
+                 data-experiment-progress
+                 data-progress-url="{{ url_for(
+                     'experiments.progress',
+                     experiment_id=experiment.experiment_id
+                 ) }}">
+
+            <div class="experiment-progress-hero">
+
+                <div class="experiment-loader"
+                     aria-hidden="true">
+
+                    {{ icon("experiment", 32) }}
+
+                </div>
+
+                <h2>Выполнение эксперимента</h2>
+
+                <p id="experiment-stage">
+
+                    {{ stage_labels.get(
+                        experiment.progress.stage,
+                        "Подготовка исследования"
+                    ) }}
+
+                </p>
+
+            </div>
+
+
+            <div class="experiment-progress-numbers">
+
+                <span id="experiment-progress-count">
+
+                    {{ experiment.progress.completed_measurements }}
+                    из
+                    {{ experiment.progress.total_measurements }}
+                    измерений
+
+                </span>
+
+                <strong id="experiment-progress-percent">
+
+                    {{ "%.1f"|format(experiment.progress.percent) }}%
+
+                </strong>
+
+            </div>
+
+
+            <div class="experiment-progress-track"
+                 role="progressbar"
+                 aria-label="Прогресс измерений"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ experiment.progress.percent }}"
+                 id="experiment-progress-track">
+
+                <div class="experiment-progress-fill"
+                     id="experiment-progress-fill"
+                     style="width: {{ experiment.progress.percent }}%">
+                </div>
+
+            </div>
+
+
+            <div class="experiment-progress-details">
+
+                <div>
+
+                    <span>Текущий набор</span>
+
+                    <strong id="progress-file-count">
+
+                        {{ experiment.progress.file_count or "—" }}
+
+                    </strong>
+
+                </div>
+
+                <div>
+
+                    <span>Операция</span>
+
+                    <strong id="progress-operation">
+
+                        {{ operation_labels.get(
+                            experiment.progress.operation,
+                            "—"
+                        ) }}
+
+                    </strong>
+
+                </div>
+
+                <div>
+
+                    <span>Повторение</span>
+
+                    <strong id="progress-repetition">
+
+                        {{ experiment.progress.repetition or "—" }}
+
+                    </strong>
+
+                </div>
+
+                <div>
+
+                    <span>Создано файлов</span>
+
+                    <strong id="progress-generated">
+
+                        {{ experiment.progress.generated_files
+                           if experiment.progress.generated_files is not none
+                           else "—" }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="experiment-progress-message"
+                 id="experiment-progress-message"
+                 role="status"
+                 aria-live="polite">
+
+                {% if cancellation_requested %}
+
+                    Запрошена отмена эксперимента.
+
+                {% elif not task_active %}
+
+                    Активная задача не найдена.
+                    Возможно, приложение было перезапущено.
+
+                {% else %}
+
+                    Не закрывайте сервер приложения
+                    до завершения исследования.
+
+                {% endif %}
+
+            </div>
+
+
+            {% if can_run %}
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'experiments.cancel',
+                          experiment_id=experiment.experiment_id
+                      ) }}"
+                      id="experiment-cancel-form"
+                      {% if not can_cancel %}hidden{% endif %}>
+
+                    {{ cancel_form.hidden_tag() }}
+
+                    <button type="submit"
+                            class="btn btn-danger"
+                            id="experiment-cancel-button"
+                            {% if cancellation_requested %}disabled{% endif %}>
+
+                        {{ icon("close", 18) }}
+
+                        Отменить эксперимент
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        </section>
+
+
+    <!-- Завершённый эксперимент -->
+
+    {% elif experiment.status == "completed" and statistics %}
+
+        {% set summary = statistics.summary %}
+
+        <section class="experiment-completed-banner">
+
+            <div class="experiment-heading-icon">
+
+                {{ icon("success", 26) }}
+
+            </div>
+
+            <div>
+
+                <h2>Эксперимент завершён</h2>
+
+                <p>
+                    Измерения выполнены,
+                    статистика рассчитана,
+                    результаты сохранены.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Основные показатели -->
+
+        <div class="experiment-metrics">
+
+            {% for label, value, icon_name in [
+                ("Измерений", experiment.measurements_count, "analytics"),
+                ("Размеров наборов", summary.dataset_count, "layers"),
+                ("Рост количества файлов", "%.1f"|format(summary.file_count_factor) ~ "×", "folder-tree"),
+                ("Длительность, с", "%.2f"|format(experiment.duration_seconds), "clock")
+            ] %}
+
+                <article class="experiment-metric">
+
+                    <div class="experiment-metric-icon">
+
+                        {{ icon(icon_name, 22) }}
+
+                    </div>
+
+                    <span class="experiment-metric-label">
+
+                        {{ label }}
+
+                    </span>
+
+                    <strong class="experiment-metric-value">
+
+                        {{ value }}
+
+                    </strong>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- Интерактивные графики и количественные выводы -->
+
+        {% include "experiments/charts.html" %}
+
+        {% include "experiments/export.html" %}
+
+
+
+        <!-- Статистические результаты -->
+
+        <section class="experiment-panel">
+
+            <div class="experiment-section-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        Количественные показатели
+                    </span>
+
+                    <h2>Статистические результаты</h2>
+
+                    <p>
+                        Время выполнения отдельных операций,
+                        миллисекунды
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-container experiment-table">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Операция</th>
+                            <th>Файлов</th>
+                            <th>Повторений</th>
+                            <th>Среднее, мс</th>
+                            <th>Медиана, мс</th>
+                            <th>Минимум, мс</th>
+                            <th>Максимум, мс</th>
+                            <th>Отклонение, мс</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in statistics.operation_statistics %}
+
+                            <tr>
+
+                                <td>{{ item.operation_title }}</td>
+
+                                <td>{{ item.file_count }}</td>
+
+                                <td>{{ item.sample_count }}</td>
+
+                                <td>{{ "%.6f"|format(item.mean_time_ms) }}</td>
+
+                                <td>{{ "%.6f"|format(item.median_time_ms) }}</td>
+
+                                <td>{{ "%.6f"|format(item.min_time_ms) }}</td>
+
+                                <td>{{ "%.6f"|format(item.max_time_ms) }}</td>
+
+                                <td>
+
+                                    {% if item.std_dev_ms is not none %}
+
+                                        {{ "%.6f"|format(item.std_dev_ms) }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- Производительность операций -->
+
+        <section class="experiment-panel">
+
+            <div class="experiment-section-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        Производительность
+                    </span>
+
+                    <h2>Дополнительные показатели</h2>
+
+                    <p>
+                        Расчётная скорость операций,
+                        обработки данных и вариативность измерений
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-container experiment-table">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Операция</th>
+                            <th>Файлов</th>
+                            <th>Операций/с</th>
+                            <th>Скорость, МиБ/с</th>
+                            <th>Коэффициент вариации, %</th>
+                            <th>Среднее число просмотренных объектов</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in statistics.operation_statistics %}
+
+                            <tr>
+
+                                <td>{{ item.operation_title }}</td>
+
+                                <td>{{ item.file_count }}</td>
+
+                                <td>
+
+                                    {% if item.operations_per_second is not none %}
+
+                                        {{ "%.2f"|format(item.operations_per_second) }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.throughput_mib_per_second is not none %}
+
+                                        {{ "%.4f"|format(item.throughput_mib_per_second) }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.coefficient_of_variation_percent is not none %}
+
+                                        {{ "%.2f"|format(item.coefficient_of_variation_percent) }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.operation in ("search", "list")
+                                          and item.mean_examined_objects is not none %}
+
+                                        {{ "%.2f"|format(item.mean_examined_objects) }}
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p class="experiment-muted-note">
+
+                Расчётное количество операций в секунду
+                определяется по результатам отдельных измерений.
+                Оно не является результатом тестирования
+                непрерывной нагрузки.
+
+                Символ «—» означает, что показатель
+                неприменим или не может быть рассчитан.
+
+            </p>
+
+        </section>
+
+
+        <!-- Сравнительный анализ -->
+
+        <section class="experiment-panel">
+
+            <div class="experiment-section-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        Сравнение наборов
+                    </span>
+
+                    <h2>Сравнительный анализ</h2>
+
+                    <p>
+
+                        Базовый набор:
+                        {{ statistics.baseline_file_count }}
+                        файлов
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-container experiment-table">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Операция</th>
+                            <th>Файлов</th>
+                            <th>Базовое время, мс</th>
+                            <th>Среднее, мс</th>
+                            <th>Изменение времени</th>
+                            <th>Коэффициент замедления</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in statistics.comparisons %}
+
+                            <tr>
+
+                                <td>{{ item.operation_title }}</td>
+
+                                <td>{{ item.file_count }}</td>
+
+                                <td>
+
+                                    {{ "%.6f"|format(item.baseline_mean_time_ms) }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ "%.6f"|format(item.mean_time_ms) }}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.time_change_percent is not none %}
+
+                                        <span class="{% if item.time_change_percent > 0 %}experiment-slower{% elif item.time_change_percent < 0 %}experiment-faster{% endif %}">
+
+                                            {{ "%+.2f"|format(item.time_change_percent) }}%
+
+                                        </span>
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.slowdown_factor is not none %}
+
+                                        {{ "%.3f"|format(item.slowdown_factor) }}×
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <div class="experiment-methodology-note">
+
+                {{ icon("info", 21) }}
+
+                <div>
+
+                    <strong>
+                        Интерпретация результатов
+                    </strong>
+
+                    <p>
+
+                        Коэффициент больше 1 означает
+                        увеличение среднего времени выполнения.
+
+                        Коэффициент меньше 1 означает
+                        уменьшение среднего времени выполнения.
+
+                        Значение 1 соответствует отсутствию
+                        изменения среднего времени.
+
+                        При нулевом базовом времени
+                        относительные показатели не рассчитываются.
+
+                        Различия средних значений характеризуют
+                        наблюдаемое изменение производительности,
+                        но сами по себе не подтверждают
+                        статистическую значимость.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+    <!-- Неуспешный эксперимент -->
+
+    {% elif experiment.status in ("failed", "cancelled") %}
+
+        <section class="experiment-panel">
+
+            <div class="experiment-empty">
+
+                {{ icon(
+                    "error" if experiment.status == "failed"
+                    else "warning",
+                    42
+                ) }}
+
+                <h2>{{ experiment.status_title }}</h2>
+
+                <p>
+
+                    {{ experiment.error_message
+                       or "Исследование не было завершено." }}
+
+                </p>
+
+                <a href="{{ url_for('experiments.index') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("arrow-left", 18) }}
+
+                    Вернуться к экспериментам
+
+                </a>
+
+            </div>
+
+        </section>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+
+            Статистические результаты недоступны.
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Параметры исследования -->
+
+    <section class="experiment-panel">
+
+        <div class="experiment-section-header">
+
+            <div>
+
+                <h2>Параметры эксперимента</h2>
+
+                <p>Условия проведения исследования</p>
+
+            </div>
+
+        </div>
+
+
+        <div class="experiment-parameter-grid">
+
+            <div>
+
+                <span>Количество файлов</span>
+
+                <strong>
+
+                    {{ experiment.parameters.file_counts|join(", ") }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Размер файла</span>
+
+                <strong>
+
+                    {{ experiment.parameters.file_size_bytes // 1024 }}
+                    КиБ
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Повторений</span>
+
+                <strong>
+                    {{ experiment.parameters.repetitions }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Начальное значение генератора</span>
+
+                <strong>
+                    {{ experiment.parameters.seed }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Версия методики</span>
+
+                <strong>
+                    {{ experiment.methodology_version }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Запланировано измерений</span>
+
+                <strong>
+                    {{ experiment.parameters.total_measurements }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Количество типов операций</span>
+
+                <strong>
+
+                    {{ experiment.parameters.operations|length }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Исследуемые операции</span>
+
+                <strong>
+
+                    {% for operation in experiment.parameters.operations %}
+
+                        {{ operation_labels.get(operation, operation) }}{% if not loop.last %}, {% endif %}
+
+                    {% endfor %}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Экспериментальная среда -->
+
+    {% if experiment.environment %}
+
+        <section class="experiment-panel">
+
+            <div class="experiment-section-header">
+
+                <div>
+
+                    <h2>Экспериментальная среда</h2>
+
+                    <p>
+                        Технические условия выполнения измерений
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="experiment-parameter-grid">
+
+                {% for label, key in [
+                    ("Операционная система", "operating_system"),
+                    ("Версия ОС", "operating_system_version"),
+                    ("Архитектура", "architecture"),
+                    ("Процессор", "processor"),
+                    ("Версия Python", "python_version"),
+                    ("Диск экспериментальной среды", "storage_drive"),
+                    ("Таймер", "timer")
+                ] %}
+
+                    <div>
+
+                        <span>{{ label }}</span>
+
+                        <strong>
+
+                            {{ experiment.environment.get(key) or "—" }}
+
+                        </strong>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <div class="experiment-methodology-note">
+
+                {{ icon("info", 21) }}
+
+                <div>
+
+                    <strong>Особенности измерений</strong>
+
+                    <p>
+
+                        Используется плоская структура каталога.
+                        Поиск выполняется последовательным перебором.
+                        Кэширование операционной системы
+                        не контролируется.
+                        Запись выполняется с буферизацией,
+                        без принудительного сброса на накопитель.
+                        Восстановление тестовых файлов
+                        не включается в измеряемое время операции.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script defer
+        src="{{ url_for('static', filename='js/experiments.js') }}">
+</script>
+
+{% if experiment.status == "completed" and statistics %}
+
+    <script defer
+            src="{{ url_for('static', filename='js/experiment_charts.js') }}">
+    </script>
+
+{% endif %}
+
+{% endblock %}

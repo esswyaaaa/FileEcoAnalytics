@@ -1,3 +1,4 @@
+
 {% from "components/icons.html" import icon %}
 
 {% macro nav_item(endpoint, label, icon_name, blueprints) %}
@@ -132,10 +133,21 @@
                     Исследования
                 </span>
 
-                {{ disabled_nav_item(
-                    "Эксперименты",
-                    "experiment"
-                ) }}
+                {% if current_user.has_role(
+                    "owner",
+                    "steward",
+                    "admin",
+                    "auditor"
+                ) %}
+
+                    {{ nav_item(
+                        "experiments.index",
+                        "Эксперименты",
+                        "experiment",
+                        ("experiments",)
+                    ) }}
+
+                {% endif %}
 
                 {{ disabled_nav_item(
                     "Экология данных",
