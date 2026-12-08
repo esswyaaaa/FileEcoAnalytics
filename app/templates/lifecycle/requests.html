@@ -1,0 +1,634 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    metric_card,
+    status_badge,
+    action_badge,
+    origin_badge,
+    empty_state,
+    section_heading,
+    notice,
+    pagination_controls,
+    render_field
+%}
+
+
+{% block lifecycle_title %}
+    Запросы жизненного цикла
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Запросы
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Запросы жизненного цикла
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Управление запросами на архивирование
+    и удаление файлов, согласование операций
+    и контроль результатов исполнения.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.requests',
+        **request.args.to_dict()
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+    {% if lifecycle_permissions.can_create_requests %}
+
+        <a href="{{ url_for(
+            'lifecycle.create_request'
+        ) }}"
+           class="btn btn-primary">
+
+            {{ icon("plus", 18) }}
+
+            Создать запрос
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+<!-- ==================================================
+     Сводные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Состояние реестра",
+        "Количество найденных запросов
+        и показатели текущей страницы.",
+        "dashboard"
+    ) }}
+
+
+    {% set page_pending = requests
+        | selectattr("status", "equalto", "pending")
+        | list
+        | length
+    %}
+
+    {% set page_approved = requests
+        | selectattr("status", "equalto", "approved")
+        | list
+        | length
+    %}
+
+    {% set page_completed = requests
+        | selectattr("status", "equalto", "completed")
+        | list
+        | length
+    %}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-four">
+
+        {{ metric_card(
+            "Найдено запросов",
+            pagination.total,
+            "layers",
+            "По всем страницам с учётом фильтров",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Ожидают подтверждения",
+            page_pending,
+            "clock",
+            "На текущей странице",
+            "warning"
+        ) }}
+
+        {{ metric_card(
+            "Подтверждены",
+            page_approved,
+            "shield",
+            "На текущей странице",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Завершены",
+            page_completed,
+            "success",
+            "На текущей странице",
+            "success"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Процесс согласования
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-workflow-panel">
+
+    {{ section_heading(
+        "Процесс обработки запросов",
+        "Контролируемый порядок выполнения операций",
+        "layers"
+    ) }}
+
+
+    <div class="lifecycle-workflow">
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("file", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Создание</strong>
+
+                <span>Формирование запроса</span>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("shield", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Согласование</strong>
+
+                <span>Решение дата-стюарда</span>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("settings", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Исполнение</strong>
+
+                <span>Действие администратора</span>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("history", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Регистрация</strong>
+
+                <span>Фиксация результата</span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Фильтрация запросов
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-filter-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Фильтры реестра",
+            "Поиск и отбор запросов
+            по заданным параметрам.",
+            "filter"
+        ) }}
+
+    </div>
+
+
+    <form method="get"
+          action="{{ url_for('lifecycle.requests') }}"
+          class="lifecycle-filter-form">
+
+        <div class="lifecycle-filter-grid">
+
+            {{ render_field(form.source_id) }}
+
+            {{ render_field(form.action) }}
+
+            {{ render_field(form.status) }}
+
+            {{ render_field(form.origin) }}
+
+        </div>
+
+
+        <div class="lifecycle-filter-bottom">
+
+            <div class="lifecycle-search-field">
+
+                <label for="{{ form.search.id }}"
+                       class="sr-only">
+
+                    Поиск запросов
+
+                </label>
+
+                <div class="lifecycle-search-wrapper">
+
+                    {{ icon("search", 18) }}
+
+                    {{ form.search(
+                        class="lifecycle-form-control",
+                        placeholder="Файл, путь, источник, причина или SHA-256..."
+                    ) }}
+
+                </div>
+
+                {% for error in form.search.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <div class="lifecycle-filter-actions">
+
+                <a href="{{ url_for(
+                    'lifecycle.requests'
+                ) }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("close", 16) }}
+
+                    Сбросить
+
+                </a>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    {{ icon("filter", 17) }}
+
+                    Применить
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</section>
+
+
+<!-- ==================================================
+     Реестр запросов
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-requests-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Реестр запросов",
+            "История операций жизненного цикла.",
+            "layers"
+        ) }}
+
+        <span class="lifecycle-count">
+
+            {{ pagination.total }}
+
+        </span>
+
+    </div>
+
+
+    {% if requests %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table
+                          lifecycle-requests-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">№</th>
+
+                        <th scope="col">Файл</th>
+
+                        <th scope="col">Операция</th>
+
+                        <th scope="col">Размер</th>
+
+                        <th scope="col">Основание</th>
+
+                        <th scope="col">Создан</th>
+
+                        <th scope="col">Статус</th>
+
+                        <th scope="col">Действия</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in requests %}
+
+                        <tr>
+
+                            <td>
+
+                                <span class="lifecycle-record-id">
+
+                                    #{{ item.id }}
+
+                                </span>
+
+                            </td>
+
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon("file", 20) }}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <a href="{{ url_for(
+                                            'lifecycle.request_detail',
+                                            request_id=item.id
+                                        ) }}"
+                                           class="lifecycle-file-name"
+                                           title="{{ item.relative_path }}">
+
+                                            {{ item.file_name }}
+
+                                        </a>
+
+                                        <span class="lifecycle-file-path">
+
+                                            {{ item.source_name }}
+
+                                        </span>
+
+                                        <span class="lifecycle-file-path"
+                                              title="{{ item.relative_path }}">
+
+                                            {{ item.relative_path
+                                               | truncate(55, true) }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <td>
+
+                                {{ action_badge(item.action) }}
+
+                            </td>
+
+
+                            <td class="lifecycle-nowrap">
+
+                                {{ format_bytes(item.size_bytes) }}
+
+                            </td>
+
+
+                            <td>
+
+                                {{ origin_badge(item.origin) }}
+
+                            </td>
+
+
+                            <td class="lifecycle-nowrap">
+
+                                {% if item.requested_at %}
+
+                                    <time datetime="{{ item.requested_at.isoformat() }}">
+
+                                        {{ item.requested_at | moscow_datetime }}
+
+                                    </time>
+
+                                    <span class="lifecycle-muted">
+
+                                        UTC
+
+                                    </span>
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+
+                                {{ status_badge(
+                                    item.status,
+                                    item.status_title
+                                ) }}
+
+                            </td>
+
+
+                            <td>
+
+                                <div class="lifecycle-row-actions">
+
+                                    <a href="{{ url_for(
+                                        'lifecycle.request_detail',
+                                        request_id=item.id
+                                    ) }}"
+                                       class="icon-btn"
+                                       title="Открыть запрос"
+                                       aria-label="Открыть запрос №{{ item.id }}">
+
+                                        {{ icon("eye", 18) }}
+
+                                    </a>
+
+                                    <a href="{{ url_for(
+                                        'lifecycle.request_detail',
+                                        request_id=item.id
+                                    ) }}"
+                                       class="icon-btn"
+                                       title="Подробнее"
+                                       aria-label="Подробнее о запросе №{{ item.id }}">
+
+                                        {{ icon("chevron-right", 18) }}
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        {{ pagination_controls(pagination) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Запросы не найдены",
+            "Создайте новый запрос или измените
+            параметры фильтрации.",
+            "inbox",
+            url_for("lifecycle.create_request")
+                if lifecycle_permissions.can_create_requests
+                else none,
+            "Создать запрос"
+        ) }}
+
+        {% if request.args %}
+
+            <div class="lifecycle-empty-actions">
+
+                <a href="{{ url_for(
+                    'lifecycle.requests'
+                ) }}"
+                   class="btn btn-secondary">
+
+                    Сбросить фильтры
+
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+</section>
+
+
+{{ notice(
+    "Контролируемое исполнение",
+    "Создание запроса не изменяет физический файл.
+    Архивирование и удаление выполняются
+    администратором после согласования
+    и повторной проверки объекта.",
+    "info"
+) }}
+
+
+{% endblock %}

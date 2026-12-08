@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+
+{% block title %}
+
+    {% block lifecycle_title %}
+        Жизненный цикл данных
+    {% endblock %}
+
+    — FileEco Analytics
+
+{% endblock %}
+
+
+{% block extra_css %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/lifecycle.css'
+          ) }}">
+
+    {% block lifecycle_css %}{% endblock %}
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="lifecycle-page">
+
+    <!-- Хлебные крошки -->
+
+    <nav class="lifecycle-breadcrumbs"
+         aria-label="Навигационная цепочка">
+
+        <a href="{{ url_for('main.index') }}">
+
+            {{ icon("dashboard", 15) }}
+
+            <span>Главная</span>
+
+        </a>
+
+        {{ icon("chevron-right", 14) }}
+
+        {% if active_tab == "overview" %}
+
+            <span aria-current="page">
+
+                Жизненный цикл данных
+
+            </span>
+
+        {% else %}
+
+            <a href="{{ url_for('lifecycle.index') }}">
+
+                Жизненный цикл данных
+
+            </a>
+
+            {{ icon("chevron-right", 14) }}
+
+            <span aria-current="page">
+
+                {% block lifecycle_breadcrumb %}
+                    Управление данными
+                {% endblock %}
+
+            </span>
+
+        {% endif %}
+
+    </nav>
+
+
+    <!-- Заголовок модуля -->
+
+    <header class="lifecycle-header">
+
+        <div class="lifecycle-header-main">
+
+            <div class="lifecycle-module-icon">
+
+                {{ icon("archive", 28) }}
+
+            </div>
+
+            <div class="lifecycle-heading">
+
+                <div class="lifecycle-eyebrow">
+
+                    УПРАВЛЕНИЕ ДАННЫМИ
+
+                </div>
+
+                <h1 class="lifecycle-title">
+
+                    {% block lifecycle_heading %}
+                        Жизненный цикл данных
+                    {% endblock %}
+
+                </h1>
+
+                <p class="lifecycle-description">
+
+                    {% block lifecycle_description %}
+
+                        Управление сроками хранения,
+                        архивированием и безопасным
+                        удалением файловых объектов.
+
+                    {% endblock %}
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-header-actions">
+
+            {% block lifecycle_actions %}
+
+                {% if lifecycle_permissions.can_create_requests %}
+
+                    <a href="{{ url_for(
+                        'lifecycle.create_request'
+                    ) }}"
+                       class="btn btn-primary">
+
+                        {{ icon("plus", 18) }}
+
+                        <span>Создать запрос</span>
+
+                    </a>
+
+                {% endif %}
+
+            {% endblock %}
+
+        </div>
+
+    </header>
+
+
+    <!-- Навигация модуля -->
+
+    {% set navigation_items = [
+
+        (
+            "overview",
+            "lifecycle.index",
+            "dashboard",
+            "Обзор",
+            true
+        ),
+
+        (
+            "policies",
+            "lifecycle.policies",
+            "settings",
+            "Правила хранения",
+            lifecycle_permissions.can_view_policies
+        ),
+
+        (
+            "expiration",
+            "lifecycle.expiration",
+            "clock",
+            "Сроки хранения",
+            true
+        ),
+
+        (
+            "requests",
+            "lifecycle.requests",
+            "layers",
+            "Запросы",
+            true
+        ),
+
+        (
+            "archives",
+            "lifecycle.archives",
+            "archive",
+            "Архивы",
+            true
+        ),
+
+        (
+            "automation",
+            "lifecycle.automation",
+            "refresh",
+            "Автоматизация",
+            lifecycle_permissions.can_run_automation
+        ),
+
+        (
+            "audit",
+            "lifecycle.audit",
+            "history",
+            "Журнал операций",
+            lifecycle_permissions.can_view_audit
+        )
+
+    ] %}
+
+
+    <div class="lifecycle-navigation-wrapper">
+
+        <nav class="lifecycle-navigation"
+             aria-label="Разделы жизненного цикла">
+
+            {% for tab, endpoint, icon_name, label, allowed
+                in navigation_items %}
+
+                {% if allowed %}
+
+                    <a href="{{ url_for(endpoint) }}"
+                       class="lifecycle-nav-item
+                       {% if active_tab == tab %}
+                           is-active
+                       {% endif %}"
+
+                       {% if active_tab == tab %}
+                           aria-current="page"
+                       {% endif %}>
+
+                        {{ icon(icon_name, 18) }}
+
+                        <span>{{ label }}</span>
+
+                    </a>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </nav>
+
+    </div>
+
+
+    <!-- Уведомление для аудитора -->
+
+    {% if current_user.has_role("auditor") %}
+
+        <div class="lifecycle-notice
+                    lifecycle-notice-info"
+             role="status">
+
+            <div class="lifecycle-notice-icon">
+
+                {{ icon("shield", 21) }}
+
+            </div>
+
+            <div class="lifecycle-notice-content">
+
+                <strong>
+
+                    Режим просмотра
+
+                </strong>
+
+                <p>
+
+                    Вы работаете с правами аудитора.
+                    Просмотр данных и отчётов доступен
+                    без возможности изменения записей
+                    и выполнения операций.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Дополнительные уведомления -->
+
+    {% block lifecycle_notices %}{% endblock %}
+
+
+    <!-- Содержимое конкретной страницы -->
+
+    <section class="lifecycle-content">
+
+        {% block lifecycle_content %}{% endblock %}
+
+    </section>
+
+
+    <!-- Информация о безопасности -->
+
+    {% block lifecycle_footer %}
+
+        <div class="lifecycle-security-footer">
+
+            <div class="lifecycle-security-icon">
+
+                {{ icon("shield", 17) }}
+
+            </div>
+
+            <div>
+
+                <strong>
+
+                    Контролируемое управление данными
+
+                </strong>
+
+                <p>
+
+                    Физические операции выполняются
+                    только при наличии необходимых
+                    полномочий и подтверждённого запроса.
+                    Результаты операций фиксируются
+                    в журнале.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endblock %}
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+    {{ super() }}
+
+    <script defer
+            src="{{ url_for(
+                'static',
+                filename='js/lifecycle.js'
+            ) }}"></script>
+
+    {% block lifecycle_js %}{% endblock %}
+
+{% endblock %}

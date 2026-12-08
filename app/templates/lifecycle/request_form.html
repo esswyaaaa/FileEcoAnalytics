@@ -1,0 +1,640 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    section_heading,
+    notice,
+    render_field,
+    render_checkbox,
+    empty_state
+%}
+
+
+{% block lifecycle_title %}
+    Создание запроса
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Новый запрос
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Новый запрос
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Формирование запроса на архивирование
+    или удаление файлового объекта
+    с последующим согласованием.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for('lifecycle.requests') }}"
+       class="btn btn-secondary">
+
+        {{ icon("arrow-left", 17) }}
+
+        К списку запросов
+
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% if available_files %}
+
+    <div class="lifecycle-form-layout">
+
+
+        <!-- ==========================================
+             Основная форма
+             ========================================== -->
+
+        <form method="post"
+              action="{{ url_for(
+                  'lifecycle.create_request'
+              ) }}"
+              class="lifecycle-form
+                     lifecycle-request-form"
+              id="lifecycle-request-form">
+
+            {{ form.hidden_tag() }}
+
+
+            {% for error in (form.csrf_token.errors if form.csrf_token is defined else []) %}
+
+                {{ notice(
+                    "Ошибка безопасности формы",
+                    error,
+                    "warning"
+                ) }}
+
+            {% endfor %}
+
+
+            <!-- ======================================
+                 Выбор файлового объекта
+                 ====================================== -->
+
+            <section class="lifecycle-panel
+                            lifecycle-form-section">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Файловый объект",
+                        "Выберите файл для дальнейшей обработки.",
+                        "file"
+                    ) }}
+
+                    <span class="lifecycle-count">
+
+                        {{ available_files | length }}
+
+                    </span>
+
+                </div>
+
+
+                <div class="lifecycle-form-fields">
+
+                    {{ render_field(
+                        form.file_object_id,
+                        "Доступны файловые объекты,
+                        соответствующие условиям
+                        создания запроса."
+                    ) }}
+
+                </div>
+
+
+                <!-- Сведения о выбранном файле -->
+
+                {% set selected = namespace(file=none) %}
+
+                {% for file in available_files %}
+
+                    {% if file.id == form.file_object_id.data %}
+
+                        {% set selected.file = file %}
+
+                    {% endif %}
+
+                {% endfor %}
+
+
+                <div class="lifecycle-selected-file"
+                     id="lifecycle-selected-file">
+
+                    <div class="lifecycle-selected-file-icon">
+
+                        {{ icon("file", 28) }}
+
+                    </div>
+
+                    <div class="lifecycle-selected-file-content">
+
+                        <strong id="selected-file-name">
+
+                            {% if selected.file %}
+
+                                {{ selected.file.name }}
+
+                            {% else %}
+
+                                Выберите файловый объект
+
+                            {% endif %}
+
+                        </strong>
+
+                        <span id="selected-file-path">
+
+                            {% if selected.file %}
+
+                                {{ selected.file.relative_path }}
+
+                            {% else %}
+
+                                Здесь появятся сведения о файле
+
+                            {% endif %}
+
+                        </span>
+
+                        <div class="lifecycle-selected-file-meta">
+
+                            <span id="selected-file-size">
+
+                                {% if selected.file %}
+
+                                    {{ format_bytes(
+                                        selected.file.size_bytes
+                                    ) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </span>
+
+                            <span id="selected-file-source">
+
+                                {% if selected.file
+                                      and selected.file.source %}
+
+                                    {{ selected.file.source.name }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Данные для динамического предпросмотра -->
+
+                <div id="lifecycle-file-options"
+                     hidden>
+
+                    {% for file in available_files %}
+
+                        <div
+                            data-file-id="{{ file.id }}"
+                            data-file-name="{{ file.name }}"
+                            data-file-path="{{ file.relative_path }}"
+                            data-file-size="{{ format_bytes(file.size_bytes) | trim }}"
+                            data-file-source="{{ file.source.name if file.source else '' }}">
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+
+            <!-- ======================================
+                 Выбор операции
+                 ====================================== -->
+
+            <section class="lifecycle-panel
+                            lifecycle-form-section">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Тип операции",
+                        "Определите дальнейшее действие
+                        с выбранным файлом.",
+                        "settings"
+                    ) }}
+
+                </div>
+
+
+                <div class="lifecycle-form-fields">
+
+                    {{ render_field(
+                        form.action,
+                        "Выберите архивирование
+                        или удаление файла."
+                    ) }}
+
+
+                    <div class="lifecycle-operation-options">
+
+
+                        <div class="lifecycle-operation-option
+                                    lifecycle-operation-archive"
+                             data-operation-option="archive">
+
+                            <div class="lifecycle-operation-icon">
+
+                                {{ icon("archive", 25) }}
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+
+                                    Архивирование
+
+                                </strong>
+
+                                <p>
+
+                                    Создание ZIP-архива,
+                                    проверка его целостности
+                                    и последующее удаление
+                                    исходного файла.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="lifecycle-operation-option
+                                    lifecycle-operation-delete"
+                             data-operation-option="delete">
+
+                            <div class="lifecycle-operation-icon">
+
+                                {{ icon("delete", 25) }}
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+
+                                    Удаление
+
+                                </strong>
+
+                                <p>
+
+                                    Удаление физического файла
+                                    после подтверждения
+                                    и повторной проверки.
+
+                                    Записи об операции
+                                    сохраняются в системе.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ======================================
+                 Обоснование запроса
+                 ====================================== -->
+
+            <section class="lifecycle-panel
+                            lifecycle-form-section">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Обоснование операции",
+                        "Укажите причину создания запроса.",
+                        "edit"
+                    ) }}
+
+                </div>
+
+
+                <div class="lifecycle-form-fields">
+
+                    {{ render_field(
+                        form.reason,
+                        "Опишите необходимость архивирования
+                        или удаления. Максимум 2000 символов."
+                    ) }}
+
+                    <div class="lifecycle-character-counter">
+
+                        <span id="request-reason-count">
+
+                            {{ (form.reason.data or '') | length }}
+
+                        </span>
+
+                        / 2000 символов
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ======================================
+                 Подтверждение намерения удалить
+                 ====================================== -->
+
+            <section class="lifecycle-panel
+                            lifecycle-form-section
+                            lifecycle-danger-panel"
+                     id="delete-confirmation-panel">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Подтверждение удаления",
+                        "Дополнительная проверка намерения.",
+                        "warning"
+                    ) }}
+
+                </div>
+
+
+                {{ notice(
+                    "Внимание",
+                    "После исполнения запроса файл
+                    будет удалён из исходного расположения.
+                    Возможность восстановления не гарантируется.",
+                    "danger"
+                ) }}
+
+
+                {{ render_checkbox(
+                    form.confirm_delete,
+                    "Подтверждение обязательно,
+                    если выбрана операция удаления.
+                    Оно не заменяет согласование дата-стюардом."
+                ) }}
+
+            </section>
+
+
+            <!-- ======================================
+                 Кнопки формы
+                 ====================================== -->
+
+            <div class="lifecycle-form-footer">
+
+                <div class="lifecycle-form-footer-info">
+
+                    {{ icon("shield", 18) }}
+
+                    <span>
+
+                        Запрос будет направлен
+                        на согласование.
+
+                    </span>
+
+                </div>
+
+
+                <div class="lifecycle-form-actions">
+
+                    <a href="{{ url_for(
+                        'lifecycle.requests'
+                    ) }}"
+                       class="btn btn-secondary">
+
+                        Отмена
+
+                    </a>
+
+
+                    <button type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-primary">
+
+                        {{ icon("plus", 18) }}
+
+                        Создать запрос
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+
+        <!-- ==========================================
+             Информационная панель
+             ========================================== -->
+
+        <aside class="lifecycle-form-aside">
+
+            <section class="lifecycle-panel">
+
+                {{ section_heading(
+                    "Что произойдёт дальше?",
+                    "Этапы обработки запроса",
+                    "layers"
+                ) }}
+
+
+                <div class="lifecycle-guide-steps">
+
+
+                    <div class="lifecycle-guide-step">
+
+                        <div class="lifecycle-guide-number">1</div>
+
+                        <div>
+
+                            <strong>Создание запроса</strong>
+
+                            <p>
+
+                                Система сохраняет параметры
+                                выбранного файла и основание
+                                операции.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="lifecycle-guide-step">
+
+                        <div class="lifecycle-guide-number">2</div>
+
+                        <div>
+
+                            <strong>Согласование</strong>
+
+                            <p>
+
+                                Дата-стюард проверяет
+                                обоснованность запроса
+                                и принимает решение.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="lifecycle-guide-step">
+
+                        <div class="lifecycle-guide-number">3</div>
+
+                        <div>
+
+                            <strong>Проверка файла</strong>
+
+                            <p>
+
+                                Перед исполнением проверяются
+                                метаданные, размер,
+                                контрольная сумма и путь.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="lifecycle-guide-step">
+
+                        <div class="lifecycle-guide-number">4</div>
+
+                        <div>
+
+                            <strong>Исполнение</strong>
+
+                            <p>
+
+                                Администратор выполняет
+                                подтверждённую операцию.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="lifecycle-guide-step">
+
+                        <div class="lifecycle-guide-number">5</div>
+
+                        <div>
+
+                            <strong>Регистрация результата</strong>
+
+                            <p>
+
+                                Состояние запроса обновляется,
+                                сведения сохраняются в журнале.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            {{ notice(
+                "Защита файлов",
+                "На этапе создания запроса физический
+                файл не изменяется и не удаляется.",
+                "info"
+            ) }}
+
+
+            {{ notice(
+                "Повторные запросы",
+                "Система проверяет наличие активных
+                запросов для выбранного файла.
+                Одновременное выполнение конфликтующих
+                операций не допускается.",
+                "info"
+            ) }}
+
+        </aside>
+
+    </div>
+
+{% else %}
+
+    <section class="lifecycle-panel">
+
+        {{ empty_state(
+            "Нет доступных файлов",
+            "В доступных источниках отсутствуют
+            файловые объекты, подходящие
+            для создания запроса.",
+            "folder",
+            url_for("lifecycle.requests"),
+            "К списку запросов"
+        ) }}
+
+    </section>
+
+{% endif %}
+
+
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+
+{% block lifecycle_title %}
+
+    Ошибка операции
+
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+
+    Ошибка операции
+
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+
+    Ошибка
+
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Не удалось завершить запрошенную операцию.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}{% endblock %}
+
+
+{% block lifecycle_content %}
+
+    <div class="lifecycle-panel
+                lifecycle-error-panel">
+
+        <div class="lifecycle-error-icon">
+
+            {{ icon("warning", 36) }}
+
+        </div>
+
+        <div class="lifecycle-error-content">
+
+            <h2>
+
+                {{ error_title
+                   | default("Ошибка выполнения") }}
+
+            </h2>
+
+            <p>
+
+                {{ error_message
+                   | default(
+                       "Не удалось выполнить операцию."
+                   ) }}
+
+            </p>
+
+        </div>
+
+        <div class="lifecycle-error-actions">
+
+            <a href="{{ url_for(
+                'lifecycle.index'
+            ) }}"
+               class="btn btn-primary">
+
+                {{ icon("dashboard", 18) }}
+
+                К обзору
+
+            </a>
+
+            <a href="{{ url_for(
+                'lifecycle.requests'
+            ) }}"
+               class="btn btn-secondary">
+
+                {{ icon("layers", 18) }}
+
+                К запросам
+
+            </a>
+
+        </div>
+
+    </div>
+
+{% endblock %}

@@ -1,0 +1,1647 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    metric_card,
+    section_heading,
+    empty_state,
+    notice,
+    render_field,
+    pagination_controls
+%}
+
+
+{% block lifecycle_title %}
+    Журнал операций
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Журнал операций
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Журнал операций
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Мониторинг действий пользователей,
+    контроль операций жизненного цикла,
+    анализ результатов обработки данных
+    и обеспечение прозрачности управления.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.audit',
+        **request.args.to_dict()
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+    <a href="{{ url_for('lifecycle.requests') }}"
+       class="btn btn-secondary">
+
+        {{ icon("layers", 17) }}
+
+        Реестр запросов
+
+    </a>
+
+    <a href="{{ url_for('lifecycle.archives') }}"
+       class="btn btn-secondary">
+
+        {{ icon("archive", 17) }}
+
+        Архивное хранилище
+
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% set status_colors = {
+    "success": "#10b981",
+    "failed": "#ef4444",
+    "denied": "#dc2626",
+    "warning": "#f59e0b"
+} %}
+
+
+{% set status_classes = {
+    "success": "success",
+    "failed": "danger",
+    "denied": "danger",
+    "warning": "warning"
+} %}
+
+
+{% set status_icons = {
+    "success": "success",
+    "failed": "error",
+    "denied": "lock",
+    "warning": "warning"
+} %}
+
+
+{% set action_icons = {
+    "retention_policy_create": "plus",
+    "retention_policy_update": "edit",
+    "retention_policy_activate": "success",
+    "retention_policy_deactivate": "settings",
+    "lifecycle_request_create": "file",
+    "lifecycle_request_approve": "success",
+    "lifecycle_request_reject": "close",
+    "lifecycle_request_cancel": "close",
+    "lifecycle_archive_start": "archive",
+    "lifecycle_archive_verified": "shield",
+    "lifecycle_archive_complete": "archive",
+    "lifecycle_archive_failed": "error",
+    "lifecycle_delete_start": "delete",
+    "lifecycle_delete_complete": "delete",
+    "lifecycle_delete_failed": "error",
+    "lifecycle_retention_automation": "refresh"
+} %}
+
+
+{% set success_percent = (
+    overview.successful / overview.total * 100
+    if overview.total > 0
+    else none
+) %}
+
+
+<!-- ==================================================
+     Сводные показатели журнала
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Сводка журнала операций",
+        "Количественные показатели
+        зарегистрированных событий.",
+        "analytics"
+    ) }}
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-six">
+
+        {{ metric_card(
+            "Всего событий",
+            overview.total,
+            "history",
+            "Записи журнала жизненного цикла",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Успешные события",
+            overview.successful,
+            "success",
+            "События со статусом success",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Ошибки",
+            overview.failed,
+            "error",
+            "Неуспешные события",
+            "warning"
+            if overview.failed > 0
+            else "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Отказы в доступе",
+            overview.denied,
+            "lock",
+            "Зарегистрированные отказы",
+            "warning"
+            if overview.denied > 0
+            else "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Архивирование",
+            overview.completed_archives,
+            "archive",
+            "События завершения архивирования",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Удаление",
+            overview.completed_deletions,
+            "delete",
+            "События завершения удаления",
+            "neutral"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Предупреждения
+     ================================================== -->
+
+{% if overview.failed > 0
+      or overview.denied > 0
+      or overview.warnings > 0 %}
+
+    {{ notice(
+        "В журнале присутствуют события,
+        требующие внимания",
+        "Ошибки: "
+        ~ overview.failed
+        ~ ". Отказы: "
+        ~ overview.denied
+        ~ ". Предупреждения: "
+        ~ overview.warnings
+        ~ ". Используйте фильтры журнала
+        для изучения соответствующих записей.",
+        "warning"
+    ) }}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Аналитические диаграммы
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+
+    <!-- ==============================================
+         Распределение событий по статусам
+         ============================================== -->
+
+    <section class="lifecycle-panel
+                    lifecycle-distribution-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Результаты операций",
+                "Распределение событий
+                по зарегистрированным статусам.",
+                "analytics"
+            ) }}
+
+        </div>
+
+        {% if overview.total > 0 %}
+
+            <div class="lifecycle-distribution-layout">
+
+                <div class="lifecycle-donut-wrapper">
+
+                    {% set chart = namespace(offset=0) %}
+
+                    <svg class="lifecycle-donut"
+                         viewBox="0 0 200 200"
+                         role="img"
+                         aria-label="Распределение
+                         событий по статусам">
+
+                        <circle
+                            class="lifecycle-donut-track"
+                            cx="100"
+                            cy="100"
+                            r="76"
+                            fill="none"
+                            stroke-width="22"
+                        />
+
+                        {% for item in
+                            overview.status_distribution %}
+
+                            {% if item.count > 0 %}
+
+                                {% set segment = (
+                                    item.count
+                                    / overview.total
+                                    * 100
+                                ) %}
+
+                                <circle
+                                    cx="100"
+                                    cy="100"
+                                    r="76"
+                                    fill="none"
+                                    stroke="{{ status_colors.get(
+                                        item.status,
+                                        '#94a3b8'
+                                    ) }}"
+                                    stroke-width="22"
+                                    pathLength="100"
+                                    stroke-dasharray="{{ segment }}
+                                    {{ 100 - segment }}"
+                                    stroke-dashoffset="{{ -chart.offset }}"
+                                    transform="rotate(-90 100 100)">
+
+                                    <title>
+
+                                        {{ item.title }}:
+                                        {{ item.count }}
+
+                                    </title>
+
+                                </circle>
+
+                                {% set chart.offset = (
+                                    chart.offset + segment
+                                ) %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                        <text
+                            x="100"
+                            y="97"
+                            text-anchor="middle"
+                            class="lifecycle-donut-value">
+
+                            {{ overview.total }}
+
+                        </text>
+
+                        <text
+                            x="100"
+                            y="120"
+                            text-anchor="middle"
+                            class="lifecycle-donut-label">
+
+                            Всего событий
+
+                        </text>
+
+                    </svg>
+
+                </div>
+
+                <div class="lifecycle-chart-legend">
+
+                    {% for item in
+                        overview.status_distribution %}
+
+                        <div class="lifecycle-legend-row">
+
+                            <span
+                                class="lifecycle-legend-dot"
+
+                                style="background-color: {{
+                                    status_colors.get(
+                                        item.status,
+                                        '#94a3b8'
+                                    )
+                                }}">
+
+                            </span>
+
+                            <span class="lifecycle-legend-label">
+
+                                {{ item.title }}
+
+                            </span>
+
+                            <strong>
+
+                                {{ item.count }}
+
+                            </strong>
+
+                            <span class="lifecycle-legend-percent">
+
+                                {{ "%.1f" | format(
+                                    item.count
+                                    / overview.total
+                                    * 100
+                                ) }}%
+
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-panel-divider"></div>
+
+            <div class="lifecycle-compression-summary">
+
+                <div class="lifecycle-compression-icon">
+
+                    {{ icon("success", 28) }}
+
+                </div>
+
+                <div class="lifecycle-compression-content">
+
+                    <span>
+
+                        Доля успешных событий
+
+                    </span>
+
+                    <strong class="lifecycle-text-success">
+
+                        {{ "%.2f" | format(
+                            success_percent
+                        ) }}%
+
+                    </strong>
+
+                    <p>
+
+                        Отношение количества успешных
+                        записей к общему количеству
+                        зарегистрированных событий.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Журнал пока пуст",
+                "Диаграмма появится после
+                регистрации первых событий.",
+                "analytics"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ==============================================
+         Распределение по типам действий
+         ============================================== -->
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Активность по типам действий",
+                "Наиболее часто регистрируемые
+                операции жизненного цикла.",
+                "history"
+            ) }}
+
+        </div>
+
+        {% if overview.action_distribution %}
+
+            {% set chart_max = [
+                overview.action_distribution
+                | map(attribute="count")
+                | max,
+                1
+            ] | max %}
+
+            <div class="lifecycle-volume-chart
+                        lifecycle-audit-action-chart">
+
+                {% for item in
+                    overview.action_distribution[:8] %}
+
+                    <div class="lifecycle-volume-row">
+
+                        <div class="lifecycle-volume-label">
+
+                            <span title="{{ item.action }}">
+
+                                {{ item.title }}
+
+                            </span>
+
+                            <strong>
+
+                                {{ item.count }}
+
+                            </strong>
+
+                        </div>
+
+                        <div class="lifecycle-volume-track">
+
+                            <div
+                                class="lifecycle-volume-fill
+                                       lifecycle-volume-archived"
+
+                                style="width: {{
+                                    item.count
+                                    / chart_max
+                                    * 100
+                                }}%">
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="lifecycle-report-meta">
+
+                {{ icon("info", 15) }}
+
+                <span>
+
+                    Отображается до восьми
+                    наиболее частых типов событий.
+
+                    Количество событий не равно
+                    количеству уникальных операций.
+
+                </span>
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Нет данных для анализа",
+                "Статистика действий появится
+                после регистрации событий.",
+                "history"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Фильтры журнала
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-filter-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Фильтры журнала",
+            "Поиск событий по типу действия,
+            результату и периоду регистрации.",
+            "filter"
+        ) }}
+
+    </div>
+
+    <form method="get"
+          action="{{ url_for('lifecycle.audit') }}"
+          class="lifecycle-filter-form"
+          id="lifecycle-audit-filter-form">
+
+        <div class="lifecycle-filter-grid
+                    lifecycle-audit-filter-grid">
+
+            {{ render_field(form.action) }}
+
+            {{ render_field(form.status) }}
+
+            {{ render_field(form.date_from) }}
+
+            {{ render_field(form.date_to) }}
+
+        </div>
+
+        <div class="lifecycle-filter-bottom">
+
+            <div class="lifecycle-search-field">
+
+                <label for="{{ form.search.id }}"
+                       class="sr-only">
+
+                    Поиск по журналу
+
+                </label>
+
+                <div class="lifecycle-search-wrapper">
+
+                    {{ icon("search", 18) }}
+
+                    {{ form.search(
+                        class="lifecycle-form-control",
+                        placeholder="Поиск по журналу операций..."
+                    ) }}
+
+                </div>
+
+                {% for error in form.search.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="lifecycle-filter-actions">
+
+                <a href="{{ url_for('lifecycle.audit') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("close", 16) }}
+
+                    Сбросить
+
+                </a>
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    {{ icon("filter", 17) }}
+
+                    Применить
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+    <div class="lifecycle-report-meta">
+
+        {{ icon("info", 15) }}
+
+        <span>
+
+            Фильтры изменяют содержимое реестра.
+
+            Сводные показатели отражают
+            общую статистику журнала.
+
+        </span>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Реестр событий
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-audit-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Журнал событий",
+            "Зарегистрированные действия
+            пользователей и системы.",
+            "history"
+        ) }}
+
+        <span class="lifecycle-count">
+
+            {{ pagination.total }}
+
+        </span>
+
+    </div>
+
+    {% if logs %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table
+                          lifecycle-audit-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">№</th>
+
+                        <th scope="col">Дата и время</th>
+
+                        <th scope="col">Пользователь</th>
+
+                        <th scope="col">Действие</th>
+
+                        <th scope="col">Объект</th>
+
+                        <th scope="col">Результат</th>
+
+                        <th scope="col">Подробности</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in logs %}
+
+                        <tr>
+
+                            <!-- Идентификатор записи -->
+
+                            <td>
+
+                                <span class="lifecycle-record-id">
+
+                                    #{{ item.id }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Дата регистрации -->
+
+                            <td class="lifecycle-nowrap">
+
+                                {% if item.created_at %}
+
+                                    {% set event_date =
+                                        item.created_at | string %}
+
+                                    <div class="lifecycle-audit-date">
+
+                                        <time datetime="{{ event_date }}">
+
+                                            {{ event_date[:10] }}
+
+                                        </time>
+
+                                        <span class="lifecycle-muted">
+
+                                            {{ event_date[11:19] }}
+
+                                        </span>
+
+                                    </div>
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Пользователь -->
+
+                            <td>
+
+                                <div class="lifecycle-audit-user">
+
+                                    <div class="lifecycle-user-avatar">
+
+                                        {% if item.user_id is none %}
+
+                                            {{ icon("settings", 18) }}
+
+                                        {% else %}
+
+                                            {{ (
+                                                item.username
+                                                or "?"
+                                            )[:1] | upper }}
+
+                                        {% endif %}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong>
+
+                                            {{ item.username }}
+
+                                        </strong>
+
+                                        {% if item.full_name %}
+
+                                            <span class="lifecycle-muted">
+
+                                                {{ item.full_name }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                        {% if item.user_id is not none %}
+
+                                            <span class="lifecycle-muted">
+
+                                                ID: {{ item.user_id }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Тип действия -->
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon(
+                                            action_icons.get(
+                                                item.action,
+                                                "history"
+                                            ),
+                                            20
+                                        ) }}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong>
+
+                                            {{ item.action_title }}
+
+                                        </strong>
+
+                                        <span
+                                            class="lifecycle-file-path"
+                                            title="{{ item.action }}">
+
+                                            {{ item.action }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Объект операции -->
+
+                            <td>
+
+                                <div class="lifecycle-file-info">
+
+                                    <strong>
+
+                                        {{ item.entity_title or "—" }}
+
+                                    </strong>
+
+                                    {% if item.entity_id is not none %}
+
+                                        <span class="lifecycle-muted">
+
+                                            ID: {{ item.entity_id }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Результат -->
+
+                            <td>
+
+                                <span class="lifecycle-badge
+                                             lifecycle-badge-{{ status_classes.get(
+                                                 item.status,
+                                                 'neutral'
+                                             ) }}">
+
+                                    {{ icon(
+                                        status_icons.get(
+                                            item.status,
+                                            "info"
+                                        ),
+                                        14
+                                    ) }}
+
+                                    {{ item.status_title }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Подробности -->
+
+                            <td>
+
+                                <button
+                                    type="button"
+                                    class="icon-btn"
+                                    data-audit-details="{{ item.id }}"
+                                    aria-controls="audit-details-{{ item.id }}"
+                                    aria-expanded="false"
+                                    title="Подробности события"
+                                    aria-label="Подробности события №{{ item.id }}">
+
+                                    {{ icon("eye", 18) }}
+
+                                </button>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- ==================================
+                             Раскрываемые сведения
+                             ================================== -->
+
+                        <tr
+                            class="lifecycle-audit-details-row"
+                            id="audit-details-{{ item.id }}"
+                            hidden>
+
+                            <td colspan="7">
+
+                                <div class="lifecycle-audit-details">
+
+                                    <div class="lifecycle-panel-header">
+
+                                        {{ section_heading(
+                                            "Событие №" ~ item.id,
+                                            "Подробные сведения
+                                            о зарегистрированном действии.",
+                                            "history"
+                                        ) }}
+
+                                        <button
+                                            type="button"
+                                            class="icon-btn"
+                                            data-audit-close="{{ item.id }}"
+                                            title="Закрыть подробности"
+                                            aria-label="Закрыть подробности">
+
+                                            {{ icon("close", 18) }}
+
+                                        </button>
+
+                                    </div>
+
+
+                                    <!-- Основные сведения -->
+
+                                    <div class="lifecycle-audit-details-grid">
+
+                                        <dl class="lifecycle-detail-list">
+
+                                            <div>
+
+                                                <dt>Идентификатор события</dt>
+
+                                                <dd>#{{ item.id }}</dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Дата регистрации</dt>
+
+                                                <dd>
+
+                                                    {{ item.created_at or "—" }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Пользователь</dt>
+
+                                                <dd>
+
+                                                    {{ item.username }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Полное имя</dt>
+
+                                                <dd>
+
+                                                    {{ item.full_name or "—" }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>ID пользователя</dt>
+
+                                                <dd>
+
+                                                    {{ item.user_id
+                                                       if item.user_id is not none
+                                                       else "Система" }}
+
+                                                </dd>
+
+                                            </div>
+
+                                        </dl>
+
+                                        <dl class="lifecycle-detail-list">
+
+                                            <div>
+
+                                                <dt>Действие</dt>
+
+                                                <dd>
+
+                                                    {{ item.action_title }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Код действия</dt>
+
+                                                <dd>
+
+                                                    <code>
+
+                                                        {{ item.action }}
+
+                                                    </code>
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Тип объекта</dt>
+
+                                                <dd>
+
+                                                    {{ item.entity_title or "—" }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>ID объекта</dt>
+
+                                                <dd>
+
+                                                    {{ item.entity_id
+                                                       if item.entity_id is not none
+                                                       else "—" }}
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Результат</dt>
+
+                                                <dd>
+
+                                                    <span class="lifecycle-badge
+                                                        lifecycle-badge-{{ status_classes.get(
+                                                            item.status,
+                                                            'neutral'
+                                                        ) }}">
+
+                                                        {{ item.status_title }}
+
+                                                    </span>
+
+                                                </dd>
+
+                                            </div>
+
+                                        </dl>
+
+                                    </div>
+
+
+                                    <!-- Дополнительные данные -->
+
+                                    <div class="lifecycle-audit-payload">
+
+                                        <div class="lifecycle-panel-header">
+
+                                            {{ section_heading(
+                                                "Данные события",
+                                                "Дополнительные сведения,
+                                                сохранённые в журнале.",
+                                                "file"
+                                            ) }}
+
+                                            {% if item.details is not none %}
+
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-secondary"
+                                                    data-copy-target="audit-payload-{{ item.id }}">
+
+                                                    {{ icon("copy", 16) }}
+
+                                                    Копировать
+
+                                                </button>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                        {% if item.details is not none %}
+
+                                            <pre
+                                                class="lifecycle-json-block"
+                                                id="audit-payload-{{ item.id }}"><code>{{ item.details | tojson(indent=2) }}</code></pre>
+
+                                        {% else %}
+
+                                            <p class="lifecycle-muted">
+
+                                                Дополнительные сведения
+                                                отсутствуют.
+
+                                            </p>
+
+                                        {% endif %}
+
+                                    </div>
+
+
+                                    <!-- Связанный запрос -->
+
+                                    {% if item.entity_type == "lifecycle_request"
+                                          and item.entity_id is not none %}
+
+                                        <div class="lifecycle-form-actions">
+
+                                            <a href="{{ url_for(
+                                                'lifecycle.request_detail',
+                                                request_id=item.entity_id
+                                            ) }}"
+                                               class="btn btn-secondary">
+
+                                                {{ icon("file", 17) }}
+
+                                                Открыть связанный запрос
+
+                                                {{ icon("arrow-right", 16) }}
+
+                                            </a>
+
+                                        </div>
+
+                                    {% endif %}
+
+
+                                    <div class="lifecycle-report-meta">
+
+                                        {{ icon("lock", 15) }}
+
+                                        <span>
+
+                                            Запись доступна только
+                                            для просмотра.
+
+                                            Редактирование и удаление
+                                            через интерфейс журнала
+                                            не предусмотрены.
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- ==========================================
+             Постраничная навигация
+             ========================================== -->
+
+        <div class="lifecycle-table-footer">
+
+            <span>
+
+                Найдено событий:
+
+                <strong>
+
+                    {{ pagination.total }}
+
+                </strong>
+
+            </span>
+
+            {% if pagination.pages > 0 %}
+
+                <span>
+
+                    Страница {{ pagination.page }}
+
+                    из {{ pagination.pages }}
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        {{ pagination_controls(pagination) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "События не найдены",
+            "В журнале отсутствуют записи,
+            соответствующие выбранным условиям.",
+            "history",
+            url_for("lifecycle.audit"),
+            "Сбросить фильтры"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Последние зарегистрированные события
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-recent-events-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Последняя активность",
+            "До десяти последних событий
+            общего журнала жизненного цикла.",
+            "clock"
+        ) }}
+
+        <span class="lifecycle-count">
+
+            {{ overview.latest_events | length }}
+
+        </span>
+
+    </div>
+
+    {% if overview.latest_events %}
+
+        <div class="lifecycle-audit-timeline">
+
+            {% for event in overview.latest_events %}
+
+                <article class="lifecycle-audit-timeline-item">
+
+                    <div class="lifecycle-audit-timeline-marker
+                                lifecycle-timeline-{{ status_classes.get(
+                                    event.status,
+                                    'neutral'
+                                ) }}">
+
+                        {{ icon(
+                            action_icons.get(
+                                event.action,
+                                "history"
+                            ),
+                            19
+                        ) }}
+
+                    </div>
+
+                    <div class="lifecycle-audit-timeline-content">
+
+                        <div class="lifecycle-audit-timeline-header">
+
+                            <strong>
+
+                                {{ event.action_title }}
+
+                            </strong>
+
+                            <span class="lifecycle-badge
+                                         lifecycle-badge-{{ status_classes.get(
+                                             event.status,
+                                             'neutral'
+                                         ) }}">
+
+                                {{ event.status_title }}
+
+                            </span>
+
+                        </div>
+
+                        <p>
+
+                            Пользователь:
+
+                            {{ event.username }}
+
+                            {% if event.entity_id is not none %}
+
+                                · {{ event.entity_title }}
+
+                                №{{ event.entity_id }}
+
+                            {% endif %}
+
+                        </p>
+
+                        {% if event.created_at %}
+
+                            <time datetime="{{ event.created_at }}"
+                                  class="lifecycle-muted">
+
+                                {{ event.created_at }}
+
+                            </time>
+
+                        {% endif %}
+
+                    </div>
+
+                    <span class="lifecycle-record-id">
+
+                        #{{ event.id }}
+
+                    </span>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        {{ empty_state(
+            "Активность отсутствует",
+            "Последние события появятся
+            после выполнения операций.",
+            "clock"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Принципы аудита
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Контроль жизненного цикла",
+            "Основные группы регистрируемых действий.",
+            "shield"
+        ) }}
+
+        <div class="lifecycle-guide-steps">
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">1</div>
+
+                <div>
+
+                    <strong>Управление правилами</strong>
+
+                    <p>
+
+                        Создание, изменение,
+                        активация и деактивация
+                        правил хранения.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">2</div>
+
+                <div>
+
+                    <strong>Согласование запросов</strong>
+
+                    <p>
+
+                        Создание, подтверждение,
+                        отклонение и отмена
+                        запросов жизненного цикла.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">3</div>
+
+                <div>
+
+                    <strong>Исполнение операций</strong>
+
+                    <p>
+
+                        Зарегистрированные этапы
+                        архивирования и удаления,
+                        результаты проверок и ошибки.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">4</div>
+
+                <div>
+
+                    <strong>Автоматизация</strong>
+
+                    <p>
+
+                        Регистрация запусков
+                        автоматического формирования
+                        запросов по правилам хранения.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==============================================
+         Методика оценки
+         ============================================== -->
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Методика оценки",
+            "Количественные показатели журнала.",
+            "analytics"
+        ) }}
+
+        <div class="lifecycle-formula-list">
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Доля успешных событий
+
+                </strong>
+
+                <div class="lifecycle-formula">
+
+                    P = (Nₛ / N) × 100%
+
+                </div>
+
+                <p>
+
+                    Nₛ — количество успешных событий.
+
+                    N — общее количество событий.
+
+                </p>
+
+            </div>
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Доля событий с ошибками
+
+                </strong>
+
+                <div class="lifecycle-formula">
+
+                    F = (Nₑ / N) × 100%
+
+                </div>
+
+                <p>
+
+                    Nₑ — количество событий
+                    со статусом ошибки.
+
+                </p>
+
+            </div>
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Текущее значение доли ошибок
+
+                </strong>
+
+                <div class="lifecycle-formula">
+
+                    {% if overview.total > 0 %}
+
+                        {{ "%.2f" | format(
+                            overview.failed
+                            / overview.total
+                            * 100
+                        ) }}%
+
+                    {% else %}
+
+                        —
+
+                    {% endif %}
+
+                </div>
+
+                <p>
+
+                    При отсутствии записей
+                    относительные показатели
+                    не определяются.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Ограничения журнала
+     ================================================== -->
+
+{{ notice(
+    "Журналирование и безопасность",
+    "Журнал предназначен для контроля
+    зарегистрированных действий пользователей.
+    Записи доступны через интерфейс
+    только для чтения. Отсутствие записи
+    не является доказательством того,
+    что соответствующее действие не происходило.",
+    "info"
+) }}
+
+<div class="lifecycle-report-meta">
+
+    {{ icon("info", 15) }}
+
+    <span>
+
+        Статистика рассчитывается по записям
+        журнала жизненного цикла.
+
+        Одна операция может формировать
+        несколько событий.
+
+        Даты отображаются в формате,
+        возвращаемом сервисом.
+
+    </span>
+
+</div>
+
+
+{% endblock %}

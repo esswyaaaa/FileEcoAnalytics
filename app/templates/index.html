@@ -357,7 +357,7 @@
 
                 <strong class="dashboard-summary-value">
 
-                    04
+                    05
 
                 </strong>
 
@@ -384,7 +384,7 @@
 
                 <strong class="dashboard-summary-value">
 
-                    03
+                    04
 
                 </strong>
 
@@ -443,7 +443,7 @@
 
             <span class="dashboard-section-count">
 
-                4 модуля
+                5 модулей
 
             </span>
 
@@ -498,6 +498,23 @@
                     "Сравнение"
                 ],
                 endpoint="experiments.index"
+            ) }}
+
+
+            {{ module_card(
+                title="Жизненный цикл",
+                description="Управление сроками хранения
+                данных, согласование запросов,
+                архивирование и контролируемое
+                удаление файловых объектов.",
+                icon_name="archive",
+                color="green",
+                features=[
+                    "Сроки хранения",
+                    "Архивирование",
+                    "Запросы"
+                ],
+                endpoint="lifecycle.index"
             ) }}
 
 

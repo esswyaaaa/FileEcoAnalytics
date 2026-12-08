@@ -1,0 +1,729 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    metric_card,
+    empty_state,
+    section_heading,
+    notice
+%}
+
+
+{% block lifecycle_title %}
+
+    Правила хранения
+
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+
+    Правила хранения данных
+
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Управление сроками хранения файлов,
+    настройка категорий данных и действий
+    после истечения установленного срока.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for('lifecycle.policies') }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+    {% if lifecycle_permissions.can_manage_policies %}
+
+        <a href="{{ url_for('lifecycle.create_policy') }}"
+           class="btn btn-primary">
+
+            {{ icon("plus", 18) }}
+
+            Создать правило
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+<!-- ==================================================
+     Названия категорий
+     ================================================== -->
+
+{% set category_titles = {
+
+    "documents": "Документы",
+    "spreadsheets": "Таблицы",
+    "presentations": "Презентации",
+    "images": "Изображения",
+    "audio": "Аудиозаписи",
+    "video": "Видеозаписи",
+    "archives": "Архивы",
+    "source_code": "Программный код",
+    "databases": "Базы данных",
+    "structured_data": "Структурированные данные",
+    "logs": "Журналы",
+    "temporary": "Временные файлы",
+    "backups": "Резервные копии",
+    "executables": "Исполняемые файлы",
+    "other": "Прочие файлы"
+
+} %}
+
+
+<!-- ==================================================
+     Сводные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Состояние правил",
+        "Сводная информация о настроенных
+        сроках хранения данных.",
+        "dashboard"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-four">
+
+        {{ metric_card(
+            "Всего правил",
+            overview.total_policies,
+            "settings",
+            "Настроенные правила хранения",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Активные правила",
+            overview.active_policies,
+            "success",
+            "Участвуют в расчёте сроков",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Отключённые правила",
+            overview.inactive_policies,
+            "clock",
+            "Временно не применяются",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Автоматические правила",
+            overview.automatic_archive_policies,
+            "refresh",
+            "Формирование запросов на архивирование",
+            "success"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Покрытие категорий
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-policy-coverage">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Покрытие категорий данных",
+            "Доля категорий с активными
+            правилами хранения.",
+            "layers"
+        ) }}
+
+    </div>
+
+
+    {% set total_categories = category_titles | length %}
+
+    {% set coverage_percent = (
+        overview.covered_categories
+        / total_categories
+        * 100
+    ) %}
+
+
+    <div class="lifecycle-coverage-summary">
+
+        <div>
+
+            <span class="lifecycle-muted">
+
+                Категории с активными правилами
+
+            </span>
+
+            <div class="lifecycle-coverage-value">
+
+                {{ overview.covered_categories }}
+
+                <span>
+
+                    / {{ total_categories }}
+
+                </span>
+
+            </div>
+
+        </div>
+
+        <strong class="lifecycle-text-success">
+
+            {{ "%.1f" | format(coverage_percent) }}%
+
+        </strong>
+
+    </div>
+
+
+    <div class="lifecycle-volume-track"
+         role="progressbar"
+         aria-label="Покрытие категорий"
+         aria-valuemin="0"
+         aria-valuemax="{{ total_categories }}"
+         aria-valuenow="{{ overview.covered_categories }}">
+
+        <div class="lifecycle-volume-fill
+                    lifecycle-volume-archive"
+
+             style="width: {{ coverage_percent }}%">
+
+        </div>
+
+    </div>
+
+
+    <div class="lifecycle-category-grid">
+
+        {% for category, title in category_titles.items() %}
+
+            {% set active_rules = policies
+                | selectattr("category", "equalto", category)
+                | selectattr("is_active")
+                | list
+            %}
+
+            <div class="lifecycle-category-item
+                {% if active_rules %}
+                    lifecycle-category-covered
+                {% endif %}">
+
+                {% if active_rules %}
+
+                    {{ icon("success", 17) }}
+
+                {% else %}
+
+                    {{ icon("file", 17) }}
+
+                {% endif %}
+
+                <span>{{ title }}</span>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Реестр правил хранения
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-policies-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Реестр правил хранения",
+            "Настройки хранения для отдельных
+            категорий файлов.",
+            "settings"
+        ) }}
+
+        <span class="lifecycle-count">
+
+            {{ overview.total_policies }}
+
+        </span>
+
+    </div>
+
+
+    {% if policies %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table
+                          lifecycle-policies-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Правило</th>
+
+                        <th scope="col">Категория</th>
+
+                        <th scope="col">Срок хранения</th>
+
+                        <th scope="col">Начало отсчёта</th>
+
+                        <th scope="col">Действие</th>
+
+                        <th scope="col">Автоматизация</th>
+
+                        <th scope="col">Статус</th>
+
+                        {% if lifecycle_permissions.can_manage_policies %}
+
+                            <th scope="col">Управление</th>
+
+                        {% endif %}
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for policy in policies %}
+
+                        <tr>
+
+                            <!-- Название правила -->
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon("settings", 20) }}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong class="lifecycle-file-name">
+
+                                            {{ policy.name }}
+
+                                        </strong>
+
+                                        {% if policy.description %}
+
+                                            <span class="lifecycle-file-path"
+                                                  title="{{ policy.description }}">
+
+                                                {{ policy.description
+                                                   | truncate(65, true) }}
+
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="lifecycle-file-path">
+
+                                                Правило №{{ policy.id }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Категория -->
+
+                            <td>
+
+                                <span class="lifecycle-category-label">
+
+                                    {{ category_titles.get(
+                                        policy.category,
+                                        policy.category
+                                    ) }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Срок хранения -->
+
+                            <td>
+
+                                <div class="lifecycle-retention-period">
+
+                                    <strong>
+
+                                        {{ policy.retention_days }}
+
+                                    </strong>
+
+                                    <span>дн.</span>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Начало отсчёта -->
+
+                            <td>
+
+                                <span class="lifecycle-date-basis">
+
+                                    {{ policy.date_basis_title }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Действие -->
+
+                            <td>
+
+                                {% if policy.expiration_action == "archive" %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-info">
+
+                                        {{ icon("archive", 14) }}
+
+                                        Архивирование
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-neutral">
+
+                                        {{ icon("eye", 14) }}
+
+                                        Рассмотрение
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Автоматизация -->
+
+                            <td>
+
+                                {% if policy.automatic_archive %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-success">
+
+                                        {{ icon("refresh", 14) }}
+
+                                        Настроена
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-neutral">
+
+                                        Вручную
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Статус -->
+
+                            <td>
+
+                                {% if policy.is_active %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-success">
+
+                                        <span class="lifecycle-status-dot"></span>
+
+                                        Активно
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-neutral">
+
+                                        <span class="lifecycle-status-dot"></span>
+
+                                        Отключено
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Управление -->
+
+                            {% if lifecycle_permissions.can_manage_policies %}
+
+                                <td>
+
+                                    <div class="lifecycle-row-actions">
+
+                                        <a href="{{ url_for(
+                                            'lifecycle.edit_policy',
+                                            policy_id=policy.id
+                                        ) }}"
+                                           class="icon-btn"
+                                           title="Редактировать правило"
+                                           aria-label="Редактировать правило {{ policy.name }}">
+
+                                            {{ icon("edit", 17) }}
+
+                                        </a>
+
+
+                                        <form method="post"
+                                              action="{{ url_for(
+                                                  'lifecycle.change_policy_state',
+                                                  policy_id=policy.id
+                                              ) }}"
+                                              class="lifecycle-inline-form">
+
+                                            {% if state_form.csrf_token is defined %}{{ state_form.csrf_token(
+                                                id="policy-csrf-" ~ policy.id
+                                            ) }}{% endif %}
+
+                                            <input type="hidden"
+                                                   name="is_active"
+                                                   value="{{ '0' if policy.is_active else '1' }}">
+
+
+                                            {% if policy.is_active %}
+
+                                                <button type="submit"
+                                                        class="icon-btn
+                                                               lifecycle-action-warning"
+                                                        title="Отключить правило"
+                                                        aria-label="Отключить правило {{ policy.name }}">
+
+                                                    {{ icon("close", 17) }}
+
+                                                </button>
+
+                                            {% else %}
+
+                                                <button type="submit"
+                                                        class="icon-btn
+                                                               lifecycle-action-success"
+                                                        title="Активировать правило"
+                                                        aria-label="Активировать правило {{ policy.name }}">
+
+                                                    {{ icon("success", 17) }}
+
+                                                </button>
+
+                                            {% endif %}
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            {% endif %}
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="lifecycle-table-footer">
+
+            <span>
+
+                Всего правил: {{ overview.total_policies }}
+
+            </span>
+
+            <span>
+
+                Активных: {{ overview.active_policies }}
+
+            </span>
+
+        </div>
+
+    {% else %}
+
+        {{ empty_state(
+            "Правила хранения отсутствуют",
+            "Создайте первое правило, чтобы
+            определить срок хранения файлов
+            выбранной категории.",
+            "settings",
+            url_for("lifecycle.create_policy")
+                if lifecycle_permissions.can_manage_policies
+                else none,
+            "Создать правило"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Дополнительные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Параметры хранения",
+        "Дополнительные характеристики
+        активных правил.",
+        "analytics"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-four">
+
+        {{ metric_card(
+            "Минимальный срок",
+            (
+                overview.min_retention_days ~ " дн."
+                if overview.min_retention_days is not none
+                else "—"
+            ),
+            "clock",
+            "Среди активных правил",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Максимальный срок",
+            (
+                overview.max_retention_days ~ " дн."
+                if overview.max_retention_days is not none
+                else "—"
+            ),
+            "clock",
+            "Среди активных правил",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Архивирование",
+            overview.archive_policies,
+            "archive",
+            "Активные правила архивирования",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Ручное рассмотрение",
+            overview.review_policies,
+            "eye",
+            "Активные правила рассмотрения",
+            "neutral"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Информация о правилах
+     ================================================== -->
+
+{{ notice(
+    "Принцип применения правил",
+    "Для каждой категории допускается одно правило
+    хранения. Срок рассчитывается относительно
+    выбранной даты файла. Отключённые правила
+    не участвуют в расчёте сроков.",
+    "info"
+) }}
+
+
+{{ notice(
+    "Безопасность операций",
+    "Истечение срока хранения не приводит
+    к автоматическому удалению файла.
+    Автоматизация формирует запросы на архивирование.
+    Физические операции выполняются после
+    согласования и проверки полномочий.",
+    "info"
+) }}
+
+
+{% if not lifecycle_permissions.can_manage_policies %}
+
+    {{ notice(
+        "Режим просмотра",
+        "Создание, изменение и управление
+        активностью правил хранения доступны
+        только дата-стюарду.",
+        "info"
+    ) }}
+
+{% endif %}
+
+
+{% endblock %}

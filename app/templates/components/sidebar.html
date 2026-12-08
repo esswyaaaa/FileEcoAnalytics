@@ -9,7 +9,7 @@
        class="sidebar-link{% if active %} is-active{% endif %}"
        aria-label="{{ label }}"
        title="{{ label }}"
-       {% if active %}aria-current="true"{% endif %}>
+       {% if active %}aria-current="page"{% endif %}>
 
         <span class="sidebar-link-icon">
             {{ icon(icon_name, 20) }}
@@ -163,10 +163,21 @@
                     Управление
                 </span>
 
-                {{ disabled_nav_item(
-                    "Жизненный цикл",
-                    "layers"
-                ) }}
+                {% if current_user.has_role(
+                    "owner",
+                    "steward",
+                    "admin",
+                    "auditor"
+                ) %}
+
+                    {{ nav_item(
+                        "lifecycle.index",
+                        "Жизненный цикл",
+                        "layers",
+                        ("lifecycle",)
+                    ) }}
+
+                {% endif %}
 
                 {{ disabled_nav_item(
                     "Резервные копии",

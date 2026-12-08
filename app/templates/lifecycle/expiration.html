@@ -1,0 +1,1632 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    metric_card,
+    empty_state,
+    section_heading,
+    notice
+%}
+
+
+{% block lifecycle_title %}
+    Сроки хранения
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Контроль сроков хранения
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Анализ сроков хранения файловых объектов,
+    выявление просроченных данных и формирование
+    запросов на архивирование.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.expiration',
+        **request.args.to_dict()
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+    <a href="{{ url_for('lifecycle.policies') }}"
+       class="btn btn-secondary">
+
+        {{ icon("settings", 17) }}
+
+        Правила хранения
+
+    </a>
+
+    {% if lifecycle_permissions.can_run_automation %}
+
+        <a href="{{ url_for('lifecycle.automation') }}"
+           class="btn btn-primary">
+
+            {{ icon("refresh", 18) }}
+
+            Автоматизация
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% set summary = report.summary %}
+
+{% set counters = namespace(
+    expired=0,
+    expiring_soon=0,
+    valid=0,
+    no_policy=0,
+    unknown_date=0,
+    invalid_date=0,
+    ineligible=0
+) %}
+
+
+{% for item in summary.status_distribution %}
+
+    {% if item is mapping %}
+
+        {% set entry = item %}
+
+    {% else %}
+
+        {% set entry = summary.status_distribution[item] %}
+
+    {% endif %}
+
+
+    {% if entry.status == "expired" %}
+
+        {% set counters.expired = entry.files_count %}
+
+    {% elif entry.status == "expiring_soon" %}
+
+        {% set counters.expiring_soon = entry.files_count %}
+
+    {% elif entry.status == "valid" %}
+
+        {% set counters.valid = entry.files_count %}
+
+    {% elif entry.status == "no_policy" %}
+
+        {% set counters.no_policy = entry.files_count %}
+
+    {% elif entry.status == "unknown_date" %}
+
+        {% set counters.unknown_date = entry.files_count %}
+
+    {% elif entry.status == "invalid_date" %}
+
+        {% set counters.invalid_date = entry.files_count %}
+
+    {% elif entry.status == "ineligible" %}
+
+        {% set counters.ineligible = entry.files_count %}
+
+    {% endif %}
+
+{% endfor %}
+
+
+{% set status_colors = {
+
+    "valid": "#10b981",
+    "expiring_soon": "#f59e0b",
+    "expired": "#ef4444",
+    "no_policy": "#94a3b8",
+    "unknown_date": "#8b5cf6",
+    "invalid_date": "#f97316",
+    "ineligible": "#64748b"
+
+} %}
+
+
+{% set status_classes = {
+
+    "valid": "success",
+    "expiring_soon": "warning",
+    "expired": "danger",
+    "no_policy": "neutral",
+    "unknown_date": "info",
+    "invalid_date": "warning",
+    "ineligible": "neutral"
+
+} %}
+
+
+<!-- ==================================================
+     Основные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Состояние сроков хранения",
+        "Сводные показатели по выбранному
+        источнику данных.",
+        "dashboard"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-six">
+
+        {{ metric_card(
+            "Проверено файлов",
+            summary.total_files,
+            "file",
+            "Логический объём: "
+            ~ format_bytes(summary.total_size_bytes),
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Срок истёк",
+            counters.expired,
+            "clock",
+            "Требуют рассмотрения",
+            "warning" if counters.expired else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Срок истекает",
+            counters.expiring_soon,
+            "warning",
+            "В течение "
+            ~ report.warning_days
+            ~ " дней",
+            "warning"
+            if counters.expiring_soon
+            else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Срок не истёк",
+            counters.valid,
+            "success",
+            "Хранение продолжается",
+            "success"
+        ) }}
+
+
+        {{ metric_card(
+            "Без правила хранения",
+            counters.no_policy,
+            "settings",
+            "Не установлен срок хранения",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Кандидаты на архивирование",
+            summary.archive_candidates,
+            "archive",
+            format_bytes(
+                summary.archive_candidate_bytes
+            ),
+            "success"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Предупреждение о просроченных данных
+     ================================================== -->
+
+{% if counters.expired > 0 %}
+
+    {{ notice(
+        "Обнаружены файлы с истёкшим сроком хранения",
+        "Количество просроченных файлов: "
+        ~ counters.expired
+        ~ ". Проверьте результаты отчёта
+        и сформируйте необходимые запросы.",
+        "warning"
+    ) }}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Аналитические диаграммы
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+
+    <!-- Распределение по статусам -->
+
+    <section class="lifecycle-panel
+                    lifecycle-distribution-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Распределение файлов",
+                "Состояние сроков хранения",
+                "analytics"
+            ) }}
+
+        </div>
+
+
+        {% if summary.total_files > 0 %}
+
+            <div class="lifecycle-distribution-layout">
+
+                <div class="lifecycle-donut-wrapper">
+
+                    {% set chart = namespace(offset=0) %}
+
+                    <svg class="lifecycle-donut"
+                         viewBox="0 0 200 200"
+                         role="img"
+                         aria-label="Распределение файлов
+                         по срокам хранения">
+
+                        <circle
+                            class="lifecycle-donut-track"
+                            cx="100"
+                            cy="100"
+                            r="76"
+                            fill="none"
+                            stroke-width="22"
+                        />
+
+
+                        {% for item in summary.status_distribution %}
+
+                            {% if item is mapping %}
+
+                                {% set entry = item %}
+
+                            {% else %}
+
+                                {% set entry = summary.status_distribution[item] %}
+
+                            {% endif %}
+
+
+                            {% if entry.files_count > 0 %}
+
+                                {% set segment = (
+                                    entry.files_count
+                                    / summary.total_files
+                                    * 100
+                                ) %}
+
+                                <circle
+                                    cx="100"
+                                    cy="100"
+                                    r="76"
+                                    fill="none"
+                                    stroke="{{ status_colors.get(
+                                        entry.status,
+                                        '#94a3b8'
+                                    ) }}"
+                                    stroke-width="22"
+                                    pathLength="100"
+                                    stroke-dasharray="{{ segment }}
+                                    {{ 100 - segment }}"
+                                    stroke-dashoffset="{{ -chart.offset }}"
+                                    transform="rotate(-90 100 100)">
+
+                                    <title>
+
+                                        {{ entry.status_title }}:
+                                        {{ entry.files_count }}
+
+                                    </title>
+
+                                </circle>
+
+                                {% set chart.offset = (
+                                    chart.offset + segment
+                                ) %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+
+                        <text
+                            x="100"
+                            y="97"
+                            text-anchor="middle"
+                            class="lifecycle-donut-value">
+
+                            {{ summary.total_files }}
+
+                        </text>
+
+                        <text
+                            x="100"
+                            y="120"
+                            text-anchor="middle"
+                            class="lifecycle-donut-label">
+
+                            Всего файлов
+
+                        </text>
+
+                    </svg>
+
+                </div>
+
+
+                <div class="lifecycle-chart-legend">
+
+                    {% for item in summary.status_distribution %}
+
+                        {% if item is mapping %}
+
+                            {% set entry = item %}
+
+                        {% else %}
+
+                            {% set entry = summary.status_distribution[item] %}
+
+                        {% endif %}
+
+
+                        <div class="lifecycle-legend-row">
+
+                            <span
+                                class="lifecycle-legend-dot"
+                                style="background-color:
+                                {{ status_colors.get(
+                                    entry.status,
+                                    '#94a3b8'
+                                ) }}">
+
+                            </span>
+
+
+                            <span class="lifecycle-legend-label">
+
+                                {{ entry.status_title }}
+
+                            </span>
+
+
+                            <strong>
+
+                                {{ entry.files_count }}
+
+                            </strong>
+
+
+                            <span class="lifecycle-legend-percent">
+
+                                {{ "%.1f" | format(
+                                    entry.files_count
+                                    / summary.total_files
+                                    * 100
+                                ) }}%
+
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Нет данных для анализа",
+                "В выбранной области отсутствуют
+                файловые объекты.",
+                "analytics"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Потенциал обработки -->
+
+    <section class="lifecycle-panel
+                    lifecycle-expiration-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Потенциал оптимизации",
+                "Файлы, требующие дальнейшей обработки",
+                "archive"
+            ) }}
+
+        </div>
+
+
+        <div class="lifecycle-expiration-summary">
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-success">
+
+                    {{ icon("archive", 21) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Кандидаты на архивирование
+
+                    </strong>
+
+                    <span>
+
+                        {{ format_bytes(
+                            summary.archive_candidate_bytes
+                        ) }}
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ summary.archive_candidates }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-success">
+
+                    {{ icon("refresh", 21) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Кандидаты для автоматизации
+
+                    </strong>
+
+                    <span>
+
+                        {{ format_bytes(
+                            summary.automatic_archive_candidate_bytes
+                        ) }}
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ summary.automatic_archive_candidates }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-warning">
+
+                    {{ icon("eye", 21) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Ручное рассмотрение
+
+                    </strong>
+
+                    <span>
+
+                        {{ format_bytes(
+                            summary.review_candidate_bytes
+                        ) }}
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ summary.review_candidates }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-neutral">
+
+                    {{ icon("info", 21) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Недоступны для обработки
+
+                    </strong>
+
+                    <span>
+
+                        Не соответствуют условиям
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ counters.ineligible }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-panel-divider"></div>
+
+
+        <div class="lifecycle-report-meta">
+
+            {{ icon("info", 16) }}
+
+            <span>
+
+                Кандидаты для автоматизации входят
+                в общее количество кандидатов
+                на архивирование.
+
+                Показатели не суммируются.
+
+            </span>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Качество исходных данных
+     ================================================== -->
+
+{% if counters.unknown_date or counters.invalid_date %}
+
+    {{ notice(
+        "Обнаружены проблемы с датами файлов",
+        "Неизвестная дата: "
+        ~ counters.unknown_date
+        ~ ". Некорректная дата: "
+        ~ counters.invalid_date
+        ~ ". Для таких объектов невозможно
+        достоверно определить срок хранения.",
+        "warning"
+    ) }}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Фильтрация отчёта
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-filter-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Параметры отчёта",
+            "Настройте область проверки
+            и условия отображения файлов.",
+            "filter"
+        ) }}
+
+    </div>
+
+
+    <form method="get"
+          action="{{ url_for('lifecycle.expiration') }}"
+          class="lifecycle-filter-form">
+
+
+        <div class="lifecycle-filter-grid">
+
+
+            <!-- Источник данных -->
+
+            <div class="lifecycle-form-field">
+
+                <label for="{{ form.source_id.id }}"
+                       class="lifecycle-form-label">
+
+                    Источник данных
+
+                </label>
+
+                {{ form.source_id(
+                    class="lifecycle-form-control"
+                ) }}
+
+                {% for error in form.source_id.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Категория -->
+
+            <div class="lifecycle-form-field">
+
+                <label for="{{ form.category.id }}"
+                       class="lifecycle-form-label">
+
+                    Категория данных
+
+                </label>
+
+                {{ form.category(
+                    class="lifecycle-form-control"
+                ) }}
+
+                {% for error in form.category.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Статус -->
+
+            <div class="lifecycle-form-field">
+
+                <label for="{{ form.status.id }}"
+                       class="lifecycle-form-label">
+
+                    Состояние срока
+
+                </label>
+
+                {{ form.status(
+                    class="lifecycle-form-control"
+                ) }}
+
+                {% for error in form.status.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Период предупреждения -->
+
+            <div class="lifecycle-form-field">
+
+                <label for="{{ form.warning_days.id }}"
+                       class="lifecycle-form-label">
+
+                    Предупреждение, дней
+
+                </label>
+
+                {{ form.warning_days(
+                    class="lifecycle-form-control"
+                ) }}
+
+                {% for error in form.warning_days.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-filter-bottom">
+
+
+            <div class="lifecycle-search-field">
+
+                <label for="{{ form.search.id }}"
+                       class="sr-only">
+
+                    Поиск файлов
+
+                </label>
+
+                <div class="lifecycle-search-wrapper">
+
+                    {{ icon("search", 18) }}
+
+                    {{ form.search(
+                        class="lifecycle-form-control",
+                        placeholder="Название, путь или правило хранения..."
+                    ) }}
+
+                </div>
+
+                {% for error in form.search.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <div class="lifecycle-filter-actions">
+
+                <a href="{{ url_for('lifecycle.expiration') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("close", 16) }}
+
+                    Сбросить
+
+                </a>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    {{ icon("filter", 17) }}
+
+                    Применить
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+    <div class="lifecycle-report-meta">
+
+        {{ icon("info", 15) }}
+
+        <span>
+
+            Сводные показатели относятся ко всему
+            выбранному источнику. Фильтры категории,
+            статуса и поиска изменяют содержимое таблицы.
+
+        </span>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Таблица результатов
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-expiration-results">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Результаты проверки",
+            "Сведения о сроках хранения
+            отдельных файловых объектов.",
+            "file"
+        ) }}
+
+        <span class="lifecycle-count">
+
+            {{ report.results_count }}
+
+        </span>
+
+    </div>
+
+
+    {% if results %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table
+                          lifecycle-expiration-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Файл</th>
+
+                        <th scope="col">Категория</th>
+
+                        <th scope="col">Размер</th>
+
+                        <th scope="col">Правило</th>
+
+                        <th scope="col">Начало срока</th>
+
+                        <th scope="col">Истечение срока</th>
+
+                        <th scope="col">Остаток срока</th>
+
+                        <th scope="col">Статус</th>
+
+                        {% if lifecycle_permissions.can_create_requests %}
+
+                            <th scope="col">Действия</th>
+
+                        {% endif %}
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in results %}
+
+                        <tr class="
+                            {% if item.status == 'expired' %}
+                                lifecycle-expired-row
+                            {% endif %}
+                        ">
+
+
+                            <!-- Файл -->
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon("file", 20) }}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong
+                                            class="lifecycle-file-name"
+                                            title="{{ item.name }}">
+
+                                            {{ item.name }}
+
+                                        </strong>
+
+                                        <span
+                                            class="lifecycle-file-path"
+                                            title="{{ item.relative_path }}">
+
+                                            {{ item.relative_path
+                                               | truncate(65, true) }}
+
+                                        </span>
+
+                                        {% for source in sources %}
+
+                                            {% if source.id == item.source_id %}
+
+                                                <span class="lifecycle-file-path">
+
+                                                    {{ source.name }}
+
+                                                </span>
+
+                                            {% endif %}
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Категория -->
+
+                            <td>
+
+                                <span class="lifecycle-category-label">
+
+                                    {{ item.category_title }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Размер -->
+
+                            <td class="lifecycle-nowrap">
+
+                                {{ format_bytes(item.size_bytes) }}
+
+                            </td>
+
+
+                            <!-- Правило хранения -->
+
+                            <td>
+
+                                {% if item.policy_id %}
+
+                                    <div class="lifecycle-policy-cell">
+
+                                        <strong>
+
+                                            {{ item.policy_name }}
+
+                                        </strong>
+
+                                        <span class="lifecycle-muted">
+
+                                            {{ item.retention_days }} дн.
+
+                                        </span>
+
+                                        {% if item.automatic_archive %}
+
+                                            <span class="lifecycle-automation-label">
+
+                                                {{ icon("refresh", 13) }}
+
+                                                Автоматизация
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="lifecycle-muted">
+
+                                        Не задано
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Начало срока -->
+
+                            <td class="lifecycle-nowrap">
+
+                                {% if item.reference_date %}
+
+                                    <time datetime="{{ item.reference_date }}"
+                                          title="{{ item.reference_date }}">
+
+                                        {{ item.reference_date | moscow_datetime }}
+
+                                    </time>
+
+                                {% else %}
+
+                                    <span class="lifecycle-muted">—</span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Истечение срока -->
+
+                            <td class="lifecycle-nowrap">
+
+                                {% if item.expiration_date %}
+
+                                    <time datetime="{{ item.expiration_date }}"
+                                          title="{{ item.expiration_date }}">
+
+                                        {{ item.expiration_date | moscow_datetime }}
+
+                                    </time>
+
+                                {% else %}
+
+                                    <span class="lifecycle-muted">—</span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Остаток срока -->
+
+                            <td>
+
+                                {% if item.status == "expired" %}
+
+                                    <div class="lifecycle-retention-indicator">
+
+                                        <strong class="lifecycle-text-danger">
+
+                                            {% if item.overdue_days == 0 %}
+
+                                                Менее суток
+
+                                            {% else %}
+
+                                                {{ item.overdue_days }} дн.
+
+                                            {% endif %}
+
+                                        </strong>
+
+                                        <span class="lifecycle-muted">
+
+                                            Просрочено
+
+                                        </span>
+
+                                        <div class="lifecycle-retention-track">
+
+                                            <div class="lifecycle-retention-fill
+                                                        lifecycle-retention-expired"
+                                                 style="width: 100%">
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+
+                                {% elif item.status in (
+                                    "valid",
+                                    "expiring_soon"
+                                ) and item.remaining_days is not none %}
+
+                                    {% set elapsed_percent = [
+
+                                        0,
+
+                                        [
+
+                                            100,
+
+                                            (
+                                                item.age_days
+                                                / item.retention_days
+                                                * 100
+                                            )
+                                            if item.age_days is not none
+                                               and item.retention_days
+                                            else 0
+
+                                        ] | min
+
+                                    ] | max %}
+
+
+                                    <div class="lifecycle-retention-indicator">
+
+                                        <strong class="
+                                            {% if item.status == 'expiring_soon' %}
+                                                lifecycle-text-warning
+                                            {% else %}
+                                                lifecycle-text-success
+                                            {% endif %}
+                                        ">
+
+                                            {{ item.remaining_days }} дн.
+
+                                        </strong>
+
+                                        <span class="lifecycle-muted">
+
+                                            Осталось
+
+                                        </span>
+
+                                        <div class="lifecycle-retention-track"
+                                             role="progressbar"
+                                             aria-label="Использованная доля срока хранения"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100"
+                                             aria-valuenow="{{ elapsed_percent | round(1) }}">
+
+                                            <div class="lifecycle-retention-fill
+
+                                                {% if item.status == 'expiring_soon' %}
+
+                                                    lifecycle-retention-warning
+
+                                                {% else %}
+
+                                                    lifecycle-retention-valid
+
+                                                {% endif %}"
+
+                                                 style="width: {{ elapsed_percent }}%">
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="lifecycle-muted">—</span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Статус -->
+
+                            <td>
+
+                                <div class="lifecycle-status-cell">
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-{{ status_classes.get(
+                                                     item.status,
+                                                     'neutral'
+                                                 ) }}"
+                                          title="{{ item.reason or '' }}">
+
+                                        <span class="lifecycle-status-dot"></span>
+
+                                        {{ item.status_title }}
+
+                                    </span>
+
+                                    {% if item.reason %}
+
+                                        <span class="lifecycle-status-reason"
+                                              title="{{ item.reason }}">
+
+                                            {{ item.reason
+                                               | truncate(85, true) }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Действия -->
+
+                            {% if lifecycle_permissions.can_create_requests %}
+
+                                <td>
+
+                                    {% if item.archive_candidate
+                                          and item.is_eligible
+                                          and item.policy_id %}
+
+                                        <form method="post"
+                                              action="{{ url_for(
+                                                  'lifecycle.create_from_retention'
+                                              ) }}"
+                                              class="lifecycle-inline-form">
+
+                                            {% if action_form.csrf_token is defined %}{{ action_form.csrf_token(
+                                                id="retention-csrf-"
+                                                   ~ item.file_object_id
+                                            ) }}{% endif %}
+
+                                            <input type="hidden"
+                                                   name="file_object_id"
+                                                   value="{{ item.file_object_id }}">
+
+                                            <input type="hidden"
+                                                   name="policy_id"
+                                                   value="{{ item.policy_id }}">
+
+                                            <button type="submit"
+                                                    class="btn btn-secondary
+                                                           lifecycle-btn-small"
+                                                    title="Создать запрос на архивирование">
+
+                                                {{ icon("archive", 16) }}
+
+                                                Запрос
+
+                                            </button>
+
+                                        </form>
+
+
+                                    {% elif item.review_required
+                                            and item.is_eligible %}
+
+                                        <a href="{{ url_for(
+                                            'lifecycle.create_request',
+                                            file_object_id=item.file_object_id
+                                        ) }}"
+                                           class="btn btn-secondary
+                                                  lifecycle-btn-small">
+
+                                            {{ icon("eye", 16) }}
+
+                                            Рассмотреть
+
+                                        </a>
+
+                                    {% else %}
+
+                                        <span class="lifecycle-muted">—</span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            {% endif %}
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="lifecycle-table-footer">
+
+            <span>
+
+                Найдено файлов: {{ report.results_count }}
+
+            </span>
+
+            <span>
+
+                Проверено файлов: {{ summary.total_files }}
+
+            </span>
+
+        </div>
+
+    {% else %}
+
+        {{ empty_state(
+            "Файлы не найдены",
+            "В выбранной области отсутствуют файлы,
+            соответствующие параметрам отчёта.
+            Попробуйте изменить условия фильтрации.",
+            "search",
+            url_for("lifecycle.expiration"),
+            "Сбросить фильтры"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Дополнительные пояснения
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Методика определения срока",
+            "Принцип расчёта показателей",
+            "clock"
+        ) }}
+
+
+        <div class="lifecycle-guide-steps">
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">1</div>
+
+                <div>
+
+                    <strong>
+
+                        Определение категории
+
+                    </strong>
+
+                    <p>
+
+                        Для файла определяется категория
+                        и соответствующее активное
+                        правило хранения.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">2</div>
+
+                <div>
+
+                    <strong>
+
+                        Расчёт даты истечения
+
+                    </strong>
+
+                    <p>
+
+                        К дате создания, изменения
+                        или последнего обращения
+                        прибавляется срок хранения.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">3</div>
+
+                <div>
+
+                    <strong>
+
+                        Сравнение с текущим временем
+
+                    </strong>
+
+                    <p>
+
+                        Определяется состояние срока,
+                        количество оставшихся дней
+                        или продолжительность просрочки.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Безопасность обработки",
+            "Контроль операций с файлами",
+            "shield"
+        ) }}
+
+
+        <div class="lifecycle-guide-steps">
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">
+
+                    {{ icon("lock", 17) }}
+
+                </div>
+
+                <div>
+
+                    <strong>
+
+                        Проверка полномочий
+
+                    </strong>
+
+                    <p>
+
+                        Пользователь может создавать
+                        запросы только в пределах
+                        предоставленных полномочий.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">
+
+                    {{ icon("success", 17) }}
+
+                </div>
+
+                <div>
+
+                    <strong>
+
+                        Обязательное согласование
+
+                    </strong>
+
+                    <p>
+
+                        Запрос направляется дата-стюарду.
+                        Создание запроса не изменяет
+                        физический файл.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">
+
+                    {{ icon("history", 17) }}
+
+                </div>
+
+                <div>
+
+                    <strong>
+
+                        Регистрация операций
+
+                    </strong>
+
+                    <p>
+
+                        Изменения состояния запросов
+                        и результаты исполнения
+                        фиксируются в журнале.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+{{ notice(
+    "Особенности расчёта объёмов",
+    "Объём кандидатов представляет собой сумму
+    логических размеров файлов. Он не равен
+    гарантированному объёму освобождаемого
+    дискового пространства.",
+    "info"
+) }}
+
+
+<div class="lifecycle-report-meta">
+
+    {{ icon("info", 15) }}
+
+    <span>
+
+        Отчёт построен на основании метаданных
+        последней инвентаризации.
+
+        Для актуализации сведений о физических
+        файлах необходимо обновлять инвентаризацию.
+
+        Календарные даты в таблице отображаются
+        в исходном представлении отчёта.
+
+    </span>
+
+</div>
+
+
+{% endblock %}

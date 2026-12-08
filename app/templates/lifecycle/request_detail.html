@@ -1,0 +1,1649 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    status_badge,
+    action_badge,
+    origin_badge,
+    section_heading,
+    notice,
+    render_field,
+    render_checkbox,
+    empty_state
+%}
+
+
+{% set item = lifecycle_request %}
+
+
+{% block lifecycle_title %}
+
+    Запрос №{{ item.id }}
+
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+
+    Запрос №{{ item.id }}
+
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+
+    Запрос №{{ item.id }}
+
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Подробные сведения об операции,
+    согласование, исполнение и история
+    изменения состояния запроса.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.request_detail',
+        request_id=item.id
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+
+    <a href="{{ url_for('lifecycle.requests') }}"
+       class="btn btn-secondary">
+
+        {{ icon("arrow-left", 17) }}
+
+        К реестру
+
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+<!-- ==================================================
+     Форматирование даты
+     ================================================== -->
+
+{% macro display_date(value) %}
+
+    {% if value %}
+
+        <time datetime="{{ value.isoformat() }}">
+
+            {{ value | moscow_datetime }}
+
+            МСК
+
+        </time>
+
+    {% else %}
+
+        —
+
+    {% endif %}
+
+{% endmacro %}
+
+
+<!-- ==================================================
+     Заголовок карточки запроса
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-request-summary">
+
+    <div class="lifecycle-request-summary-main">
+
+        <div class="lifecycle-request-main-icon
+
+            {% if item.action == 'delete' %}
+
+                lifecycle-request-delete-icon
+
+            {% endif %}">
+
+            {% if item.action == "archive" %}
+
+                {{ icon("archive", 32) }}
+
+            {% else %}
+
+                {{ icon("delete", 32) }}
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="lifecycle-request-summary-content">
+
+            <div class="lifecycle-request-identifiers">
+
+                <span class="lifecycle-record-id">
+
+                    #{{ item.id }}
+
+                </span>
+
+                {{ action_badge(item.action) }}
+
+                {{ origin_badge(item.origin) }}
+
+            </div>
+
+            <h2>{{ item.file_name }}</h2>
+
+            <p>{{ item.relative_path }}</p>
+
+        </div>
+
+
+        <div class="lifecycle-request-summary-status">
+
+            {{ status_badge(
+                item.status,
+                item.status_title
+            ) }}
+
+        </div>
+
+    </div>
+
+
+    <div class="lifecycle-panel-divider"></div>
+
+
+    <div class="lifecycle-request-summary-grid">
+
+        <div class="lifecycle-detail-value">
+
+            <span>Источник данных</span>
+
+            <strong>{{ item.source_name }}</strong>
+
+        </div>
+
+
+        <div class="lifecycle-detail-value">
+
+            <span>Размер файла</span>
+
+            <strong>{{ format_bytes(item.size_bytes) }}</strong>
+
+        </div>
+
+
+        <div class="lifecycle-detail-value">
+
+            <span>Дата создания запроса</span>
+
+            <strong>
+
+                {{ display_date(item.requested_at) }}
+
+            </strong>
+
+        </div>
+
+
+        <div class="lifecycle-detail-value">
+
+            <span>Инициатор</span>
+
+            <strong>
+
+                {% if item.requested_by %}
+
+                    {{ item.requested_by.full_name
+                       or item.requested_by.username }}
+
+                {% else %}
+
+                    Не указан
+
+                {% endif %}
+
+            </strong>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Уведомления о состоянии запроса
+     ================================================== -->
+
+{% if item.status == "pending" %}
+
+    {{ notice(
+        "Ожидает согласования",
+        "Запрос создан. Физическая операция
+        ещё не выполнялась. Необходимо решение
+        дата-стюарда.",
+        "info"
+    ) }}
+
+{% elif item.status == "approved" %}
+
+    {{ notice(
+        "Запрос подтверждён",
+        "Операция доступна для исполнения
+        администратором после необходимых проверок.",
+        "success"
+    ) }}
+
+{% elif item.status == "executing" %}
+
+    {{ notice(
+        "Операция выполняется",
+        "Запрос находится в состоянии исполнения.
+        Повторно запускать операцию нельзя.
+        Если состояние долго не изменяется,
+        требуется проверка администратором.",
+        "info"
+    ) }}
+
+{% elif item.status == "completed" %}
+
+    {{ notice(
+        "Операция завершена",
+        item.result_message
+            or "Исполнение запроса завершено.",
+        "success"
+    ) }}
+
+{% elif item.status == "rejected" %}
+
+    {{ notice(
+        "Запрос отклонён",
+        item.decision_comment
+            or "Дата-стюард отклонил запрос.",
+        "warning"
+    ) }}
+
+{% elif item.status == "cancelled" %}
+
+    {{ notice(
+        "Запрос отменён",
+        item.cancellation_reason
+            or "Запрос отменён до исполнения.",
+        "info"
+    ) }}
+
+{% elif item.status == "failed" %}
+
+    {{ notice(
+        "Ошибка исполнения",
+        item.error_message
+            or "Не удалось завершить операцию.",
+        "danger"
+    ) }}
+
+{% elif item.status == "reconciliation_required" %}
+
+    {{ notice(
+        "Требуется проверка состояния данных",
+        "Фактическое состояние файловой системы
+        может отличаться от учётных записей.
+        Необходимо проверить исходный файл,
+        архив и записи базы данных.
+        Повторное исполнение заблокировано.",
+        "danger"
+    ) }}
+
+    {% if item.error_message %}
+
+        {{ notice(
+            "Сведения об ошибке",
+            item.error_message,
+            "warning"
+        ) }}
+
+    {% endif %}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Основное содержимое карточки
+     ================================================== -->
+
+<div class="lifecycle-request-detail-layout">
+
+
+    <div class="lifecycle-request-main">
+
+
+        <!-- ==========================================
+             Метаданные файла
+             ========================================== -->
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Сведения о файле",
+                    "Метаданные, сохранённые
+                    при создании запроса.",
+                    "file"
+                ) }}
+
+            </div>
+
+
+            <dl class="lifecycle-detail-list">
+
+                <div>
+
+                    <dt>Название файла</dt>
+
+                    <dd>{{ item.file_name }}</dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Относительный путь</dt>
+
+                    <dd class="lifecycle-path-value">
+
+                        {{ item.relative_path }}
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Источник данных</dt>
+
+                    <dd>{{ item.source_name }}</dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Путь источника</dt>
+
+                    <dd class="lifecycle-path-value">
+
+                        {{ item.source_relative_path }}
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Владелец данных</dt>
+
+                    <dd>
+
+                        {% if item.source_owner %}
+
+                            {{ item.source_owner.full_name
+                               or item.source_owner.username }}
+
+                        {% else %}
+
+                            Пользователь №{{ item.source_owner_id }}
+
+                        {% endif %}
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Категория</dt>
+
+                    <dd>
+
+                        {% set category_titles = {
+
+                            "documents": "Документы",
+                            "spreadsheets": "Таблицы",
+                            "presentations": "Презентации",
+                            "images": "Изображения",
+                            "audio": "Аудиозаписи",
+                            "video": "Видеозаписи",
+                            "archives": "Архивы",
+                            "source_code": "Программный код",
+                            "databases": "Базы данных",
+                            "structured_data": "Структурированные данные",
+                            "logs": "Журналы",
+                            "temporary": "Временные файлы",
+                            "backups": "Резервные копии",
+                            "executables": "Исполняемые файлы",
+                            "other": "Прочие файлы"
+
+                        } %}
+
+                        {{ category_titles.get(
+                            item.category,
+                            item.category
+                        ) }}
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Логический размер</dt>
+
+                    <dd>
+
+                        {{ format_bytes(item.size_bytes) }}
+
+                        <span class="lifecycle-muted">
+
+                            ({{ item.size_bytes }} Б)
+
+                        </span>
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Последнее изменение файла</dt>
+
+                    <dd>
+
+                        {{ display_date(
+                            item.file_modified_at
+                        ) }}
+
+                    </dd>
+
+                </div>
+
+
+                <div>
+
+                    <dt>Идентификатор объекта</dt>
+
+                    <dd>
+
+                        {{ item.file_object_id
+                           if item.file_object_id is not none
+                           else "Связанный объект отсутствует" }}
+
+                    </dd>
+
+                </div>
+
+            </dl>
+
+
+            <div class="lifecycle-checksum-block">
+
+                <div class="lifecycle-checksum-header">
+
+                    <div>
+
+                        {{ icon("shield", 18) }}
+
+                        <strong>Контрольная сумма SHA-256</strong>
+
+                    </div>
+
+
+                    <button type="button"
+                            class="icon-btn"
+                            data-copy-text="{{ item.checksum }}"
+                            title="Копировать SHA-256"
+                            aria-label="Копировать контрольную сумму">
+
+                        {{ icon("copy", 17) }}
+
+                    </button>
+
+                </div>
+
+
+                <code class="lifecycle-checksum-value">
+
+                    {{ item.checksum }}
+
+                </code>
+
+                <p>
+
+                    Контрольная сумма используется
+                    для проверки соответствия файла
+                    сохранённым метаданным.
+
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Основание операции
+             ========================================== -->
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Основание операции",
+                    "Причина формирования запроса.",
+                    "edit"
+                ) }}
+
+                {{ origin_badge(item.origin) }}
+
+            </div>
+
+
+            <div class="lifecycle-description-block">
+
+                {{ item.reason }}
+
+            </div>
+
+
+            {% if item.analysis_id %}
+
+                <div class="lifecycle-related-record">
+
+                    {{ icon("analytics", 19) }}
+
+                    <div>
+
+                        <strong>
+
+                            Аналитическая рекомендация
+
+                        </strong>
+
+                        <code>{{ item.analysis_id }}</code>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            {% if item.policy_id or item.policy_snapshot %}
+
+                <div class="lifecycle-related-record">
+
+                    {{ icon("settings", 19) }}
+
+                    <div>
+
+                        <strong>Правило хранения</strong>
+
+                        <span>
+
+                            {% if item.policy %}
+
+                                {{ item.policy.name }}
+
+                            {% elif item.policy_id %}
+
+                                Правило №{{ item.policy_id }}
+
+                            {% else %}
+
+                                Сохранён снимок правила
+
+                            {% endif %}
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            {% if item.policy_snapshot %}
+
+                <details class="lifecycle-details">
+
+                    <summary>
+
+                        Снимок параметров правила
+
+                    </summary>
+
+                    <pre class="lifecycle-json-block">{{ item.policy_snapshot }}</pre>
+
+                </details>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ==========================================
+             Результат согласования
+             ========================================== -->
+
+        {% if item.approved_at
+              or item.rejected_at
+              or item.cancelled_at %}
+
+            <section class="lifecycle-panel">
+
+                {{ section_heading(
+                    "Результат согласования",
+                    "Сведения о принятых решениях.",
+                    "shield"
+                ) }}
+
+
+                <dl class="lifecycle-detail-list">
+
+                    {% if item.approved_at %}
+
+                        <div>
+
+                            <dt>Подтвердил</dt>
+
+                            <dd>
+
+                                {% if item.approved_by %}
+
+                                    {{ item.approved_by.full_name
+                                       or item.approved_by.username }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Дата подтверждения</dt>
+
+                            <dd>
+
+                                {{ display_date(item.approved_at) }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if item.rejected_at %}
+
+                        <div>
+
+                            <dt>Отклонил</dt>
+
+                            <dd>
+
+                                {% if item.rejected_by %}
+
+                                    {{ item.rejected_by.full_name
+                                       or item.rejected_by.username }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Дата отклонения</dt>
+
+                            <dd>
+
+                                {{ display_date(item.rejected_at) }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if item.decision_comment %}
+
+                        <div>
+
+                            <dt>Комментарий к решению</dt>
+
+                            <dd class="lifecycle-description-value">
+
+                                {{ item.decision_comment }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if item.cancelled_at %}
+
+                        <div>
+
+                            <dt>Отменил</dt>
+
+                            <dd>
+
+                                {% if item.cancelled_by %}
+
+                                    {{ item.cancelled_by.full_name
+                                       or item.cancelled_by.username }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Дата отмены</dt>
+
+                            <dd>
+
+                                {{ display_date(item.cancelled_at) }}
+
+                            </dd>
+
+                        </div>
+
+
+                        <div>
+
+                            <dt>Причина отмены</dt>
+
+                            <dd class="lifecycle-description-value">
+
+                                {{ item.cancellation_reason or "—" }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+                </dl>
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Результат исполнения
+             ========================================== -->
+
+        {% if item.execution_started_at
+              or item.executed_at
+              or item.result_message
+              or item.error_message %}
+
+            <section class="lifecycle-panel">
+
+                {{ section_heading(
+                    "Результат исполнения",
+                    "Сведения о физической операции.",
+                    "settings"
+                ) }}
+
+
+                <dl class="lifecycle-detail-list">
+
+                    <div>
+
+                        <dt>Исполнитель</dt>
+
+                        <dd>
+
+                            {% if item.executed_by %}
+
+                                {{ item.executed_by.full_name
+                                   or item.executed_by.username }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div>
+
+                        <dt>Начало исполнения</dt>
+
+                        <dd>
+
+                            {{ display_date(
+                                item.execution_started_at
+                            ) }}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div>
+
+                        <dt>Завершение исполнения</dt>
+
+                        <dd>
+
+                            {{ display_date(item.executed_at) }}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div>
+
+                        <dt>Результат</dt>
+
+                        <dd>
+
+                            {{ status_badge(
+                                item.status,
+                                item.status_title
+                            ) }}
+
+                        </dd>
+
+                    </div>
+
+                </dl>
+
+
+                {% if item.result_message %}
+
+                    <div class="lifecycle-description-block">
+
+                        {{ item.result_message }}
+
+                    </div>
+
+                {% endif %}
+
+
+                {% if item.error_message %}
+
+                    {{ notice(
+                        "Сведения об ошибке",
+                        item.error_message,
+                        "danger"
+                    ) }}
+
+                {% endif %}
+
+
+                {% if item.archived_object %}
+
+                    <div class="lifecycle-related-record">
+
+                        {{ icon("archive", 23) }}
+
+                        <div>
+
+                            <strong>
+
+                                Архив №{{ item.archived_object.id }}
+
+                            </strong>
+
+                            <span>
+
+                                {{ format_bytes(
+                                    item.archived_object.archive_size_bytes
+                                ) }}
+
+                            </span>
+
+                            {{ status_badge(
+                                item.archived_object.status,
+                                item.archived_object.status_title
+                            ) }}
+
+                        </div>
+
+
+                        <a href="{{ url_for(
+                            'lifecycle.archives'
+                        ) }}"
+                           class="btn btn-secondary">
+
+                            К архивам
+
+                            {{ icon("arrow-right", 16) }}
+
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Согласование запроса
+             ========================================== -->
+
+        {% if permissions.can_approve
+              and available_actions.can_approve %}
+
+            <section class="lifecycle-panel
+                            lifecycle-decision-panel">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Подтверждение запроса",
+                        "Принятие решения дата-стюардом.",
+                        "shield"
+                    ) }}
+
+                </div>
+
+
+                <form method="post"
+                      action="{{ url_for(
+                          'lifecycle.approve',
+                          request_id=item.id
+                      ) }}"
+                      class="lifecycle-form"
+                      id="approve-request-form">
+
+                    {% if approve_form.csrf_token is defined %}{{ approve_form.csrf_token(
+                        id="approve-csrf-token"
+                    ) }}{% endif %}
+
+
+                    <div class="lifecycle-form-fields">
+
+                        {{ render_field(
+                            approve_form.comment,
+                            "Необязательный комментарий
+                            к принятому решению."
+                        ) }}
+
+
+                        {{ render_checkbox(
+                            approve_form.confirmed,
+                            "Подтверждаю обоснованность
+                            выбранной операции."
+                        ) }}
+
+                    </div>
+
+
+                    <div class="lifecycle-form-actions">
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            {{ icon("success", 18) }}
+
+                            Подтвердить запрос
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Отклонение запроса
+             ========================================== -->
+
+        {% if permissions.can_reject
+              and available_actions.can_reject %}
+
+            <section class="lifecycle-panel
+                            lifecycle-decision-panel">
+
+                {{ section_heading(
+                    "Отклонение запроса",
+                    "Укажите причину отказа
+                    в согласовании.",
+                    "close"
+                ) }}
+
+
+                <form method="post"
+                      action="{{ url_for(
+                          'lifecycle.reject',
+                          request_id=item.id
+                      ) }}"
+                      class="lifecycle-form"
+                      id="reject-request-form">
+
+                    {% if reject_form.csrf_token is defined %}{{ reject_form.csrf_token(
+                        id="reject-csrf-token"
+                    ) }}{% endif %}
+
+
+                    <div class="lifecycle-form-field">
+
+                        <label for="reject-comment"
+                               class="lifecycle-form-label">
+
+                            Причина отклонения
+
+                            <span class="lifecycle-required">*</span>
+
+                        </label>
+
+
+                        {{ reject_form.comment(
+                            id="reject-comment",
+                            class="lifecycle-form-control",
+                            placeholder="Укажите причину отклонения..."
+                        ) }}
+
+
+                        {% for error in reject_form.comment.errors %}
+
+                            <span class="lifecycle-field-error">
+
+                                {{ error }}
+
+                            </span>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <div class="lifecycle-form-actions">
+
+                        <button type="submit"
+                                class="btn btn-secondary
+                                       lifecycle-action-danger">
+
+                            {{ icon("close", 18) }}
+
+                            Отклонить запрос
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Физическое исполнение
+             ========================================== -->
+
+        {% if permissions.can_execute
+              and available_actions.can_execute %}
+
+            <section class="lifecycle-panel
+                            lifecycle-execution-panel
+
+                {% if item.action == 'delete' %}
+
+                    lifecycle-danger-panel
+
+                {% endif %}">
+
+                <div class="lifecycle-panel-header">
+
+                    {{ section_heading(
+                        "Исполнение операции",
+                        "Физическое изменение файловой системы.",
+                        "settings"
+                    ) }}
+
+                    {{ action_badge(item.action) }}
+
+                </div>
+
+
+                {% if item.action == "delete" %}
+
+                    {{ notice(
+                        "Внимание: удаление файла",
+                        "После успешного исполнения
+                        исходный файл будет удалён.
+                        Восстановление не гарантируется.
+                        Перед продолжением проверьте
+                        название, путь и основание операции.",
+                        "danger"
+                    ) }}
+
+                {% else %}
+
+                    {{ notice(
+                        "Архивирование файла",
+                        "Система создаст ZIP-архив
+                        и проверит его целостность.
+                        Удаление исходного файла
+                        выполняется после необходимых проверок.",
+                        "info"
+                    ) }}
+
+                {% endif %}
+
+
+                <div class="lifecycle-execution-target">
+
+                    {{ icon("file", 24) }}
+
+                    <div>
+
+                        <strong>{{ item.file_name }}</strong>
+
+                        <span>{{ item.relative_path }}</span>
+
+                    </div>
+
+                    <strong>
+
+                        {{ format_bytes(item.size_bytes) }}
+
+                    </strong>
+
+                </div>
+
+
+                <form method="post"
+                      action="{{ url_for(
+                          'lifecycle.execute',
+                          request_id=item.id
+                      ) }}"
+                      class="lifecycle-form"
+                      id="execute-request-form"
+                      data-execution-action="{{ item.action }}">
+
+
+                    {% if execute_form.csrf_token is defined %}{{ execute_form.csrf_token(
+                        id="execute-csrf-token"
+                    ) }}{% endif %}
+
+
+                    <div class="lifecycle-form-fields">
+
+                        {{ render_checkbox(
+                            execute_form.confirmed,
+                            "Подтверждаю выполнение
+                            указанной физической операции."
+                        ) }}
+
+
+                        {% if item.action == "delete" %}
+
+                            {{ render_field(
+                                execute_form.confirmation_text,
+                                "Введите контрольное слово
+                                УДАЛИТЬ заглавными буквами."
+                            ) }}
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="lifecycle-form-actions">
+
+                        <button type="submit"
+                                class="btn
+
+                                    {% if item.action == 'delete' %}
+
+                                        lifecycle-btn-danger
+
+                                    {% else %}
+
+                                        btn-primary
+
+                                    {% endif %}">
+
+                            {% if item.action == "delete" %}
+
+                                {{ icon("delete", 18) }}
+
+                                Выполнить удаление
+
+                            {% else %}
+
+                                {{ icon("archive", 18) }}
+
+                                Выполнить архивирование
+
+                            {% endif %}
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Отмена запроса
+             ========================================== -->
+
+        {% if permissions.can_cancel
+              and available_actions.can_cancel %}
+
+            <section class="lifecycle-panel
+                            lifecycle-cancel-panel">
+
+                {{ section_heading(
+                    "Отмена запроса",
+                    "Прекращение обработки
+                    до физического исполнения.",
+                    "close"
+                ) }}
+
+
+                <form method="post"
+                      action="{{ url_for(
+                          'lifecycle.cancel',
+                          request_id=item.id
+                      ) }}"
+                      class="lifecycle-form"
+                      id="cancel-request-form">
+
+
+                    {% if cancel_form.csrf_token is defined %}{{ cancel_form.csrf_token(
+                        id="cancel-csrf-token"
+                    ) }}{% endif %}
+
+
+                    {{ render_field(
+                        cancel_form.reason,
+                        "Укажите причину отмены запроса."
+                    ) }}
+
+
+                    <div class="lifecycle-form-actions">
+
+                        <button type="submit"
+                                class="btn btn-secondary">
+
+                            {{ icon("close", 17) }}
+
+                            Отменить запрос
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- ==============================================
+         Правая панель
+         ============================================== -->
+
+    <aside class="lifecycle-request-aside">
+
+
+        <!-- ==========================================
+             История запроса
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-timeline-panel">
+
+            {{ section_heading(
+                "История запроса",
+                "Хронология зарегистрированных состояний.",
+                "history"
+            ) }}
+
+
+            {% if timeline %}
+
+                <div class="lifecycle-timeline">
+
+                    {% for event in timeline %}
+
+                        <div class="lifecycle-timeline-event">
+
+                            <div class="lifecycle-timeline-marker
+
+                                {% if event.action in (
+                                    'approved',
+                                    'completed'
+                                ) %}
+
+                                    lifecycle-timeline-success
+
+                                {% elif event.action in (
+                                    'failed',
+                                    'rejected',
+                                    'reconciliation_required'
+                                ) %}
+
+                                    lifecycle-timeline-danger
+
+                                {% else %}
+
+                                    lifecycle-timeline-neutral
+
+                                {% endif %}">
+
+
+                                {% if event.action in (
+                                    "approved",
+                                    "completed"
+                                ) %}
+
+                                    {{ icon("success", 15) }}
+
+                                {% elif event.action in (
+                                    "failed",
+                                    "rejected",
+                                    "reconciliation_required"
+                                ) %}
+
+                                    {{ icon("warning", 15) }}
+
+                                {% elif event.action == "cancelled" %}
+
+                                    {{ icon("close", 15) }}
+
+                                {% elif event.action == "executing" %}
+
+                                    {{ icon("refresh", 15) }}
+
+                                {% else %}
+
+                                    {{ icon("file", 15) }}
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div class="lifecycle-timeline-content">
+
+                                <strong>
+
+                                    {{ event.title }}
+
+                                </strong>
+
+
+                                {% if event.created_at %}
+
+                                    <time class="lifecycle-timeline-date"
+                                          datetime="{{ event.created_at }}">
+
+                                        {{ event.created_at }}
+
+                                    </time>
+
+                                {% endif %}
+
+
+                                {% if event.user_id %}
+
+                                    <span class="lifecycle-timeline-user">
+
+                                        {{ icon("user", 14) }}
+
+                                        Пользователь №{{ event.user_id }}
+
+                                    </span>
+
+                                {% endif %}
+
+
+                                {% if event.comment %}
+
+                                    <p class="lifecycle-timeline-comment">
+
+                                        {{ event.comment }}
+
+                                    </p>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                {{ empty_state(
+                    "История отсутствует",
+                    "Нет зарегистрированных событий.",
+                    "history"
+                ) }}
+
+            {% endif %}
+
+
+            <div class="lifecycle-report-meta">
+
+                {{ icon("info", 15) }}
+
+                <span>
+
+                    Хронология сформирована
+                    на основании сохранённых
+                    состояний запроса.
+
+                </span>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Доступные полномочия
+             ========================================== -->
+
+        <section class="lifecycle-panel">
+
+            {{ section_heading(
+                "Доступные действия",
+                "С учётом роли и состояния запроса.",
+                "shield"
+            ) }}
+
+
+            {% set actions = [
+
+                (
+                    "Подтверждение",
+                    permissions.can_approve
+                    and available_actions.can_approve
+                ),
+
+                (
+                    "Отклонение",
+                    permissions.can_reject
+                    and available_actions.can_reject
+                ),
+
+                (
+                    "Исполнение",
+                    permissions.can_execute
+                    and available_actions.can_execute
+                ),
+
+                (
+                    "Отмена",
+                    permissions.can_cancel
+                    and available_actions.can_cancel
+                )
+
+            ] %}
+
+
+            <div class="lifecycle-permissions-list">
+
+                {% for title, allowed in actions %}
+
+                    <div class="lifecycle-permission-row">
+
+                        <span>{{ title }}</span>
+
+                        {% if allowed %}
+
+                            <span class="lifecycle-badge
+                                         lifecycle-badge-success">
+
+                                {{ icon("success", 13) }}
+
+                                Доступно
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="lifecycle-badge
+                                         lifecycle-badge-neutral">
+
+                                {{ icon("lock", 13) }}
+
+                                Недоступно
+
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        {{ notice(
+            "Контроль целостности",
+            "Перед исполнением система повторно
+            проверяет состояние запроса
+            и соответствие файла сохранённым данным.",
+            "info"
+        ) }}
+
+
+        {% if lifecycle_permissions.can_view_audit %}
+
+            <section class="lifecycle-panel">
+
+                {{ section_heading(
+                    "Журнал операций",
+                    "Дополнительные сведения
+                    о действиях пользователей.",
+                    "history"
+                ) }}
+
+
+                <a href="{{ url_for('lifecycle.audit') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("history", 17) }}
+
+                    Открыть журнал
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+            </section>
+
+        {% endif %}
+
+    </aside>
+
+</div>
+
+
+{% endblock %}

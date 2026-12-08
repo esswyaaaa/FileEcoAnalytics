@@ -876,11 +876,63 @@
 
                                 <!-- Управление объектом -->
 
+                                {% set can_request_lifecycle = (
+                                    current_user.has_role(
+                                        "owner",
+                                        "steward",
+                                        "admin"
+                                    )
+                                    and (
+                                        current_user.has_role(
+                                            "steward",
+                                            "admin"
+                                        )
+                                        or source.owner_id == current_user.id
+                                    )
+                                    and source.is_active
+                                    and item.is_file
+                                    and item.is_automatic
+                                    and item.is_present
+                                    and item.checksum
+                                    and item.checksum|length == 64
+                                    and item.size_bytes >= 0
+                                ) %}
+
                                 {% if can_manage_objects %}
 
                                     <td class="table-actions-sticky">
 
                                         <div class="object-row-actions">
+
+                                            {% if can_request_lifecycle %}
+
+                                                <a class="inventory-icon-button"
+                                                   href="{{ url_for(
+                                                       'lifecycle.create_request',
+                                                       file_object_id=item.id,
+                                                       action='archive'
+                                                   ) }}"
+                                                   title="Создать запрос на архивирование"
+                                                   aria-label="Создать запрос на архивирование {{ item.name }}">
+
+                                                    {{ icon("archive", 17) }}
+
+                                                </a>
+
+                                                <a class="inventory-icon-button inventory-icon-delete"
+                                                   href="{{ url_for(
+                                                       'lifecycle.create_request',
+                                                       file_object_id=item.id,
+                                                       action='delete'
+                                                   ) }}"
+                                                   title="Создать запрос на физическое удаление"
+                                                   aria-label="Создать запрос на физическое удаление {{ item.name }}">
+
+                                                    {{ icon("delete", 17) }}
+
+                                                </a>
+
+                                            {% endif %}
 
                                             <a class="inventory-icon-button inventory-icon-edit"
                                                href="{{ url_for(
@@ -900,8 +952,8 @@
                                                    'objects.delete',
                                                    object_id=item.id
                                                ) }}"
-                                               title="Удалить"
-                                               aria-label="Удалить {{ item.name }}">
+                                               title="Удалить запись из каталога"
+                                               aria-label="Удалить запись {{ item.name }} из каталога">
 
                                                 {{ icon("delete", 17) }}
 

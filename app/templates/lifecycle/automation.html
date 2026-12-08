@@ -1,0 +1,1874 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    metric_card,
+    section_heading,
+    empty_state,
+    notice,
+    render_field
+%}
+
+
+{% block lifecycle_title %}
+    Автоматизация жизненного цикла
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Автоматизация
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Автоматизация жизненного цикла
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Автоматизированный анализ сроков хранения,
+    выявление кандидатов на архивирование
+    и формирование запросов на основании
+    действующих правил.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for('lifecycle.automation') }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+    <a href="{{ url_for('lifecycle.policies') }}"
+       class="btn btn-secondary">
+
+        {{ icon("settings", 17) }}
+
+        Правила хранения
+
+    </a>
+
+    <a href="{{ url_for('lifecycle.requests') }}"
+       class="btn btn-secondary">
+
+        {{ icon("layers", 17) }}
+
+        Реестр запросов
+
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+{% if lifecycle_permissions.can_execute_requests %}
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+
+            <div>
+
+                <h2>
+                    Автоматическое исполнение
+                </h2>
+
+                <p>
+                    Архивирование согласованных запросов
+                    по действующим правилам хранения.
+                </p>
+
+            </div>
+
+            <a
+                href="{{ url_for(
+                    'lifecycle.automatic_archiving'
+                ) }}"
+                class="btn btn-primary"
+            >
+                {{ icon("archive", 18) }}
+                Управление архивированием
+            </a>
+
+        </div>
+
+    </section>
+
+{% endif %}
+
+
+
+{% set result_status_titles = {
+    "running": "Выполняется",
+    "completed": "Обработка завершена",
+    "completed_with_errors": "Завершено с ошибками",
+    "batch_completed": "Пакет обработан",
+    "interrupted": "Обработка прервана"
+} %}
+
+
+{% set result_status_classes = {
+    "running": "info",
+    "completed": "success",
+    "completed_with_errors": "warning",
+    "batch_completed": "success",
+    "interrupted": "danger"
+} %}
+
+
+<!-- ==================================================
+     Сводные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Состояние автоматизации",
+        "Показатели действующих правил
+        и доступных кандидатов на архивирование.",
+        "dashboard"
+    ) }}
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-six">
+
+        {{ metric_card(
+            "Автоматические правила",
+            overview.active_automatic_policies,
+            "settings",
+            "Активные правила архивирования",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Кандидаты на архивирование",
+            overview.automatic_candidates,
+            "archive",
+            "По действующим правилам",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Существующие запросы",
+            overview.existing_requests,
+            "layers",
+            "Файлы с активными запросами",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Доступно для обработки",
+            overview.available_candidates,
+            "file",
+            "Кандидаты без активных запросов",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Объём кандидатов",
+            format_bytes(
+                overview.available_candidate_bytes
+            ),
+            "database",
+            "Логический размер доступных файлов",
+            "neutral"
+        ) }}
+
+        {{ metric_card(
+            "Размер пакета",
+            overview.default_batch_limit,
+            "filter",
+            "Значение по умолчанию",
+            "neutral"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Информационные уведомления
+     ================================================== -->
+
+{% if overview.active_automatic_policies == 0 %}
+
+    {{ notice(
+        "Автоматические правила отсутствуют",
+        "Для формирования запросов необходимо
+        создать и активировать правило хранения
+        с действием архивирования и включённым
+        параметром автоматической обработки.",
+        "warning"
+    ) }}
+
+{% elif overview.automatic_candidates == 0 %}
+
+    {{ notice(
+        "Кандидаты отсутствуют",
+        "На момент анализа не обнаружено файлов,
+        соответствующих условиям автоматического
+        формирования запросов на архивирование.",
+        "info"
+    ) }}
+
+{% elif overview.available_candidates == 0 %}
+
+    {{ notice(
+        "Все кандидаты уже обрабатываются",
+        "Для обнаруженных кандидатов существуют
+        активные запросы. Повторное создание
+        конфликтующих запросов не допускается.",
+        "info"
+    ) }}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Схема автоматизированной обработки
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-workflow-panel">
+
+    {{ section_heading(
+        "Процесс автоматизации",
+        "Последовательность обработки файлов
+        на основании правил хранения.",
+        "layers"
+    ) }}
+
+    <div class="lifecycle-workflow">
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("settings", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Правила хранения</strong>
+
+                <span>Категории и сроки</span>
+
+            </div>
+
+        </div>
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("clock", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Анализ сроков</strong>
+
+                <span>Выявление кандидатов</span>
+
+            </div>
+
+        </div>
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("shield", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Проверка</strong>
+
+                <span>Защита важных данных</span>
+
+            </div>
+
+        </div>
+
+        <div class="lifecycle-workflow-arrow">
+
+            {{ icon("arrow-right", 20) }}
+
+        </div>
+
+        <div class="lifecycle-workflow-step">
+
+            <div class="lifecycle-workflow-icon">
+
+                {{ icon("file", 23) }}
+
+            </div>
+
+            <div>
+
+                <strong>Создание запросов</strong>
+
+                <span>Передача на согласование</span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Настройки автоматизации
+     ================================================== -->
+
+<div class="lifecycle-form-layout">
+
+    <div class="lifecycle-automation-main">
+
+        <section class="lifecycle-panel
+                        lifecycle-form-section">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Параметры обработки",
+                    "Настройте область анализа
+                    и максимальное количество
+                    кандидатов в одном пакете.",
+                    "settings"
+                ) }}
+
+            </div>
+
+            {% if lifecycle_permissions.can_run_automation %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'lifecycle.automation'
+                      ) }}"
+                      class="lifecycle-form"
+                      id="lifecycle-automation-form">
+
+                    {{ form.hidden_tag() }}
+
+                    {% for error in (form.csrf_token.errors if form.csrf_token is defined else []) %}
+
+                        {{ notice(
+                            "Ошибка безопасности формы",
+                            error,
+                            "warning"
+                        ) }}
+
+                    {% endfor %}
+
+                    <div class="lifecycle-form-fields">
+
+                        {{ render_field(
+                            form.source_id,
+                            "Выберите конкретный источник
+                            или все доступные источники."
+                        ) }}
+
+                        {{ render_field(
+                            form.batch_limit,
+                            "Максимальное количество
+                            кандидатов для обработки
+                            за один запуск."
+                        ) }}
+
+                        <div class="lifecycle-report-meta">
+
+                            {{ icon("info", 15) }}
+
+                            <span>
+
+                                Допустимый размер пакета:
+                                до {{ overview.max_batch_limit }}
+                                объектов.
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="lifecycle-panel-divider"></div>
+
+                    <!-- Режим предварительного анализа -->
+
+                    <div class="lifecycle-automation-mode">
+
+                        <div class="lifecycle-automation-mode-icon">
+
+                            {{ icon("search", 26) }}
+
+                        </div>
+
+                        <div class="lifecycle-automation-mode-content">
+
+                            <strong>
+
+                                Предварительный анализ
+
+                            </strong>
+
+                            <p>
+
+                                Проверка кандидатов
+                                без создания запросов
+                                и без изменения
+                                физических файлов.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Режим формирования запросов -->
+
+                    <div class="lifecycle-automation-mode">
+
+                        <div class="lifecycle-automation-mode-icon
+                                    lifecycle-automation-mode-active">
+
+                            {{ icon("refresh", 26) }}
+
+                        </div>
+
+                        <div class="lifecycle-automation-mode-content">
+
+                            <strong>
+
+                                Формирование запросов
+
+                            </strong>
+
+                            <p>
+
+                                Проверка кандидатов
+                                и автоматическое создание
+                                запросов на архивирование
+                                для последующего согласования.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    {{ notice(
+                        "Физические файлы не изменяются",
+                        "Оба режима не выполняют
+                        непосредственное архивирование
+                        или удаление файлов.
+                        Созданные запросы передаются
+                        на согласование.",
+                        "info"
+                    ) }}
+
+                    <div class="lifecycle-form-actions
+                                lifecycle-automation-actions">
+
+                        <button
+                            type="submit"
+                            name="{{ form.preview.name }}"
+                            value="{{ form.preview.label.text }}"
+                            class="btn btn-secondary"
+                            id="automation-preview-button">
+
+                            {{ icon("search", 18) }}
+
+                            Предварительный анализ
+
+                        </button>
+
+                        <button
+                            type="submit"
+                            name="{{ form.submit.name }}"
+                            value="{{ form.submit.label.text }}"
+                            class="btn btn-primary"
+                            id="automation-run-button">
+
+                            {{ icon("refresh", 18) }}
+
+                            Запустить обработку
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                {{ notice(
+                    "Режим просмотра",
+                    "Ваша роль не предусматривает
+                    запуск автоматизированной обработки.",
+                    "info"
+                ) }}
+
+            {% endif %}
+
+        </section>
+
+    </div>
+
+
+    <!-- ==============================================
+         Информационная панель
+         ============================================== -->
+
+    <aside class="lifecycle-form-aside">
+
+        <section class="lifecycle-panel">
+
+            {{ section_heading(
+                "Условия обработки",
+                "Требования к файловым объектам.",
+                "shield"
+            ) }}
+
+            <div class="lifecycle-guide-steps">
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">1</div>
+
+                    <div>
+
+                        <strong>Действующее правило</strong>
+
+                        <p>
+
+                            Для категории файла
+                            должно существовать
+                            активное правило хранения.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">2</div>
+
+                    <div>
+
+                        <strong>Истечение срока</strong>
+
+                        <p>
+
+                            Срок хранения файла
+                            должен быть завершён
+                            согласно выбранной дате отсчёта.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">3</div>
+
+                    <div>
+
+                        <strong>Автоматическая обработка</strong>
+
+                        <p>
+
+                            Правило должно предусматривать
+                            архивирование и автоматическое
+                            формирование запросов.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">4</div>
+
+                    <div>
+
+                        <strong>Отсутствие конфликтов</strong>
+
+                        <p>
+
+                            Для файла не должно
+                            существовать другого
+                            активного запроса.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">5</div>
+
+                    <div>
+
+                        <strong>Проверка защиты</strong>
+
+                        <p>
+
+                            Защищённые экземпляры
+                            и файлы, не прошедшие
+                            проверки, исключаются
+                            из создания запросов.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="lifecycle-panel">
+
+            {{ section_heading(
+                "Приоритет обработки",
+                "Порядок отбора кандидатов.",
+                "filter"
+            ) }}
+
+            <div class="lifecycle-guide-steps">
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">1</div>
+
+                    <div>
+
+                        <strong>Просрочка хранения</strong>
+
+                        <p>
+
+                            Сначала рассматриваются
+                            файлы с наибольшим
+                            периодом просрочки.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">2</div>
+
+                    <div>
+
+                        <strong>Размер файла</strong>
+
+                        <p>
+
+                            При одинаковой просрочке
+                            приоритет получают
+                            более крупные файлы.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">3</div>
+
+                    <div>
+
+                        <strong>Идентификатор</strong>
+
+                        <p>
+
+                            При равных показателях
+                            применяется сортировка
+                            по идентификатору объекта.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </aside>
+
+</div>
+
+
+<!-- ==================================================
+     Результаты автоматизированной обработки
+     ================================================== -->
+
+{% if result is not none %}
+
+    <section class="lifecycle-overview-section"
+             id="automation-results">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Результаты обработки",
+                "Количественные показатели
+                выполненного запуска.",
+                "analytics"
+            ) }}
+
+            <span class="lifecycle-badge
+                         lifecycle-badge-{{ result_status_classes.get(
+                             result.status,
+                             'neutral'
+                         ) }}">
+
+                <span class="lifecycle-status-dot"></span>
+
+                {{ result_status_titles.get(
+                    result.status,
+                    result.status
+                ) }}
+
+            </span>
+
+        </div>
+
+        {% if result.dry_run %}
+
+            {{ notice(
+                "Предварительный анализ завершён",
+                "Отчёт отражает результаты
+                проверки кандидатов.
+                Запросы в данном режиме
+                не создаются.",
+                "info"
+            ) }}
+
+        {% elif result.status == "interrupted" %}
+
+            {{ notice(
+                "Обработка прервана",
+                "Не все кандидаты были обработаны.
+                Запросы, созданные до прерывания,
+                могут сохраняться в реестре.",
+                "warning"
+            ) }}
+
+        {% elif result.status == "completed_with_errors" %}
+
+            {{ notice(
+                "Обработка завершена с ошибками",
+                "Для части кандидатов не удалось
+                завершить обработку.
+                Подробности представлены
+                в таблице результатов.",
+                "warning"
+            ) }}
+
+        {% elif result.status == "batch_completed" %}
+
+            {{ notice(
+                "Пакет обработан",
+                "Обработка ограничена выбранным
+                размером пакета. Для оставшихся
+                кандидатов потребуется новый запуск.",
+                "info"
+            ) }}
+
+        {% else %}
+
+            {{ notice(
+                "Обработка завершена",
+                "Результаты формирования запросов
+                доступны в отчёте и реестре
+                жизненного цикла.",
+                "success"
+            ) }}
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Основные метрики результата
+             ========================================== -->
+
+        <div class="lifecycle-metrics-grid
+                    lifecycle-metrics-grid-six">
+
+            {{ metric_card(
+                "Всего кандидатов",
+                result.total_candidates,
+                "layers",
+                "Обнаружено при запуске",
+                "neutral"
+            ) }}
+
+            {{ metric_card(
+                "Выбрано в пакет",
+                result.selected_candidates,
+                "filter",
+                "С учётом ограничения пакета",
+                "neutral"
+            ) }}
+
+            {{ metric_card(
+                "Обработано",
+                result.processed_candidates,
+                "file",
+                "Проверено в текущем запуске",
+                "neutral"
+            ) }}
+
+            {% if result.dry_run %}
+
+                {{ metric_card(
+                    "Готовы к созданию запросов",
+                    result.ready_candidates,
+                    "success",
+                    "Прошли предварительные проверки",
+                    "success"
+                ) }}
+
+            {% else %}
+
+                {{ metric_card(
+                    "Создано запросов",
+                    result.created_requests,
+                    "success",
+                    "Переданы на согласование",
+                    "success"
+                ) }}
+
+            {% endif %}
+
+            {{ metric_card(
+                "Пропущено",
+                result.skipped_candidates,
+                "shield",
+                "Не потребовали создания запроса",
+                "neutral"
+            ) }}
+
+            {{ metric_card(
+                "Ошибки обработки",
+                result.failed_candidates,
+                "warning",
+                "Кандидаты с ошибками",
+                "warning"
+                if result.failed_candidates > 0
+                else "neutral"
+            ) }}
+
+        </div>
+
+    </section>
+
+
+    <!-- ==============================================
+         Аналитика результатов
+         ============================================== -->
+
+    <div class="lifecycle-dashboard-grid">
+
+        <section class="lifecycle-panel">
+
+            {{ section_heading(
+                "Статистика обработки",
+                "Распределение результатов
+                по основным показателям.",
+                "analytics"
+            ) }}
+
+            {% set chart_items = [
+                (
+                    "Готовы к созданию запросов"
+                    if result.dry_run
+                    else "Создано запросов",
+
+                    result.ready_candidates
+                    if result.dry_run
+                    else result.created_requests,
+
+                    "#10b981"
+                ),
+                (
+                    "Существующие запросы",
+                    result.existing_requests,
+                    "#64748b"
+                ),
+                (
+                    "Защищённые кандидаты",
+                    result.protected_candidates,
+                    "#3b82f6"
+                ),
+                (
+                    "Не прошли проверки",
+                    result.invalid_candidates,
+                    "#f59e0b"
+                ),
+                (
+                    "Ошибки",
+                    result.failed_candidates,
+                    "#ef4444"
+                )
+            ] %}
+
+            {% set chart_max = [
+                result.ready_candidates,
+                result.created_requests,
+                result.existing_requests,
+                result.protected_candidates,
+                result.invalid_candidates,
+                result.failed_candidates,
+                1
+            ] | max %}
+
+            <div class="lifecycle-volume-chart">
+
+                {% for title, count, color in chart_items %}
+
+                    <div class="lifecycle-volume-row">
+
+                        <div class="lifecycle-volume-label">
+
+                            <span>{{ title }}</span>
+
+                            <strong>{{ count }}</strong>
+
+                        </div>
+
+                        <div class="lifecycle-volume-track">
+
+                            <div
+                                class="lifecycle-volume-fill"
+
+                                style="
+                                    width: {{
+                                        count / chart_max * 100
+                                    }}%;
+                                    background-color: {{ color }};
+                                ">
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="lifecycle-report-meta">
+
+                {{ icon("info", 15) }}
+
+                <span>
+
+                    Длина каждой полосы соответствует
+                    количеству объектов относительно
+                    максимального показателя диаграммы.
+
+                </span>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Объёмы данных
+             ========================================== -->
+
+        <section class="lifecycle-panel">
+
+            {{ section_heading(
+                "Объёмы данных",
+                "Логические размеры файлов,
+                рассматриваемых при обработке.",
+                "database"
+            ) }}
+
+            {% set target_size = (
+                result.ready_size_bytes
+                if result.dry_run
+                else result.created_request_size_bytes
+            ) %}
+
+            {% set volume_max = [
+                result.candidate_size_bytes,
+                target_size,
+                1
+            ] | max %}
+
+            <div class="lifecycle-volume-chart">
+
+                <div class="lifecycle-volume-row">
+
+                    <div class="lifecycle-volume-label">
+
+                        <span>Объём кандидатов</span>
+
+                        <strong>
+
+                            {{ format_bytes(
+                                result.candidate_size_bytes
+                            ) }}
+
+                        </strong>
+
+                    </div>
+
+                    <div class="lifecycle-volume-track">
+
+                        <div
+                            class="lifecycle-volume-fill
+                                   lifecycle-volume-original"
+
+                            style="width: {{
+                                result.candidate_size_bytes
+                                / volume_max
+                                * 100
+                            }}%">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-volume-row">
+
+                    <div class="lifecycle-volume-label">
+
+                        <span>
+
+                            {% if result.dry_run %}
+
+                                Объём готовых кандидатов
+
+                            {% else %}
+
+                                Объём созданных запросов
+
+                            {% endif %}
+
+                        </span>
+
+                        <strong>
+
+                            {{ format_bytes(target_size) }}
+
+                        </strong>
+
+                    </div>
+
+                    <div class="lifecycle-volume-track">
+
+                        <div
+                            class="lifecycle-volume-fill
+                                   lifecycle-volume-archived"
+
+                            style="width: {{
+                                target_size / volume_max * 100
+                            }}%">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-panel-divider"></div>
+
+            <dl class="lifecycle-detail-list">
+
+                <div>
+
+                    <dt>Размер пакета</dt>
+
+                    <dd>{{ result.batch_limit }}</dd>
+
+                </div>
+
+                <div>
+
+                    <dt>Оставшиеся кандидаты</dt>
+
+                    <dd>{{ result.remaining_candidates }}</dd>
+
+                </div>
+
+                <div>
+
+                    <dt>Защищённые кандидаты</dt>
+
+                    <dd>{{ result.protected_candidates }}</dd>
+
+                </div>
+
+                <div>
+
+                    <dt>Не прошли проверки</dt>
+
+                    <dd>{{ result.invalid_candidates }}</dd>
+
+                </div>
+
+            </dl>
+
+            {{ notice(
+                "Расчётный объём",
+                "Указанный размер относится
+                к исходным файлам.
+                Он не является фактически
+                высвобожденным пространством.",
+                "info"
+            ) }}
+
+        </section>
+
+    </div>
+
+
+    <!-- ==============================================
+         Сведения о запуске
+         ============================================== -->
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Параметры выполненного запуска",
+            "Режим обработки, продолжительность
+            и регистрация результата.",
+            "clock"
+        ) }}
+
+        <div class="lifecycle-request-summary-grid">
+
+            <div class="lifecycle-detail-value">
+
+                <span>Режим</span>
+
+                <strong>
+
+                    {% if result.dry_run %}
+
+                        Предварительный анализ
+
+                    {% else %}
+
+                        Создание запросов
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+            <div class="lifecycle-detail-value">
+
+                <span>Продолжительность</span>
+
+                <strong>
+
+                    {{ "%.3f" | format(
+                        result.duration_seconds
+                    ) }} с
+
+                </strong>
+
+            </div>
+
+            <div class="lifecycle-detail-value">
+
+                <span>Начало обработки</span>
+
+                <strong>
+
+                    {{ result.started_at or "—" }}
+
+                </strong>
+
+            </div>
+
+            <div class="lifecycle-detail-value">
+
+                <span>Завершение обработки</span>
+
+                <strong>
+
+                    {{ result.finished_at or "—" }}
+
+                </strong>
+
+            </div>
+
+            <div class="lifecycle-detail-value">
+
+                <span>Источник данных</span>
+
+                <strong>
+
+                    {% if result.source_id %}
+
+                        Источник №{{ result.source_id }}
+
+                    {% else %}
+
+                        Все доступные источники
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+            <div class="lifecycle-detail-value">
+
+                <span>Журналирование запуска</span>
+
+                <strong>
+
+                    {% if result.dry_run %}
+
+                        Предварительный анализ
+
+                    {% elif result.audit_saved is defined %}
+
+                        {% if result.audit_saved %}
+
+                            Запись сохранена
+
+                        {% else %}
+
+                            Запись не подтверждена
+
+                        {% endif %}
+
+                    {% else %}
+
+                        Нет сведений
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+        {% if not result.dry_run
+              and result.audit_saved is defined
+              and not result.audit_saved %}
+
+            {{ notice(
+                "Проверьте журнал операций",
+                "Сохранение итоговой записи запуска
+                не подтверждено. Это не означает,
+                что созданные ранее запросы
+                были отменены.",
+                "warning"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ==============================================
+         Созданные запросы
+         ============================================== -->
+
+    {% if result.created_request_ids %}
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Созданные запросы",
+                    "Запросы, сформированные
+                    в текущем запуске.",
+                    "layers"
+                ) }}
+
+                <span class="lifecycle-count">
+
+                    {{ result.created_request_ids | length }}
+
+                </span>
+
+            </div>
+
+            <div class="lifecycle-created-requests">
+
+                {% for request_id in result.created_request_ids %}
+
+                    <a href="{{ url_for(
+                        'lifecycle.request_detail',
+                        request_id=request_id
+                    ) }}"
+                       class="lifecycle-created-request">
+
+                        {{ icon("file", 18) }}
+
+                        <span>
+
+                            Запрос №{{ request_id }}
+
+                        </span>
+
+                        {{ icon("chevron-right", 16) }}
+
+                    </a>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="lifecycle-form-actions">
+
+                <a href="{{ url_for(
+                    'lifecycle.requests',
+                    origin='retention'
+                ) }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("layers", 17) }}
+
+                    Открыть реестр запросов
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+
+    <!-- ==============================================
+         Подробный отчёт
+         ============================================== -->
+
+    <section class="lifecycle-panel
+                    lifecycle-automation-results-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Подробный отчёт",
+                "Результаты обработки отдельных
+                файловых объектов.",
+                "file"
+            ) }}
+
+            <span class="lifecycle-count">
+
+                {{ result.results | length }}
+
+            </span>
+
+        </div>
+
+        {% if result.results %}
+
+            <div class="lifecycle-filter-bottom">
+
+                <div class="lifecycle-search-field">
+
+                    <label for="automation-result-search"
+                           class="sr-only">
+
+                        Поиск по результатам обработки
+
+                    </label>
+
+                    <div class="lifecycle-search-wrapper">
+
+                        {{ icon("search", 18) }}
+
+                        <input
+                            type="search"
+                            id="automation-result-search"
+                            class="lifecycle-form-control"
+                            placeholder="Поиск по отчёту..."
+                            autocomplete="off">
+
+                    </div>
+
+                </div>
+
+                <div class="lifecycle-form-field">
+
+                    <label for="automation-result-status"
+                           class="sr-only">
+
+                        Результат обработки
+
+                    </label>
+
+                    <select
+                        id="automation-result-status"
+                        class="lifecycle-form-control">
+
+                        <option value="">
+
+                            Все результаты
+
+                        </option>
+
+                        {% set statuses = namespace(seen=[]) %}
+
+                        {% for item in result.results %}
+
+                            {% if item.status
+                                  and item.status not in statuses.seen %}
+
+                                <option value="{{ item.status }}">
+
+                                    {{ item.status_title
+                                       or item.status }}
+
+                                </option>
+
+                                {% set statuses.seen =
+                                    statuses.seen + [item.status] %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div class="lifecycle-table-wrapper">
+
+                <table class="lifecycle-table
+                              lifecycle-automation-results-table"
+                       id="automation-results-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">№</th>
+
+                            <th scope="col">Файл</th>
+
+                            <th scope="col">Категория</th>
+
+                            <th scope="col">Размер</th>
+
+                            <th scope="col">Правило</th>
+
+                            <th scope="col">Просрочка</th>
+
+                            <th scope="col">Результат</th>
+
+                            <th scope="col">Запрос</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in result.results %}
+
+                            <tr
+                                data-automation-result-row
+                                data-result-status="{{ item.status or '' }}">
+
+                                <td>
+
+                                    {{ loop.index }}
+
+                                </td>
+
+                                <td>
+
+                                    <div class="lifecycle-file-cell">
+
+                                        <div class="lifecycle-file-icon">
+
+                                            {{ icon("file", 20) }}
+
+                                        </div>
+
+                                        <div class="lifecycle-file-info">
+
+                                            <strong class="lifecycle-file-name">
+
+                                                {{ item.file_name }}
+
+                                            </strong>
+
+                                            <span
+                                                class="lifecycle-file-path"
+                                                title="{{ item.relative_path }}">
+
+                                                {{ item.relative_path
+                                                   | truncate(55, true) }}
+
+                                            </span>
+
+                                            <span class="lifecycle-muted">
+
+                                                Объект №{{ item.file_object_id }}
+
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    {{ item.category_title
+                                       or item.category
+                                       or "—" }}
+
+                                </td>
+
+                                <td class="lifecycle-nowrap">
+
+                                    {{ format_bytes(
+                                        item.size_bytes or 0
+                                    ) }}
+
+                                </td>
+
+                                <td>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong>
+
+                                            {{ item.policy_name or "—" }}
+
+                                        </strong>
+
+                                        {% if item.retention_days is not none %}
+
+                                            <span class="lifecycle-muted">
+
+                                                {{ item.retention_days }} дн.
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.overdue_days is not none %}
+
+                                        <span class="lifecycle-badge
+                                                     lifecycle-badge-warning">
+
+                                            {{ item.overdue_days }} дн.
+
+                                        </span>
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% set status_class = "neutral" %}
+
+                                    {% if item.status in (
+                                        "created",
+                                        "ready"
+                                    ) %}
+
+                                        {% set status_class = "success" %}
+
+                                    {% elif item.status in (
+                                        "protected",
+                                        "invalid"
+                                    ) %}
+
+                                        {% set status_class = "warning" %}
+
+                                    {% elif item.status == "failed" %}
+
+                                        {% set status_class = "danger" %}
+
+                                    {% endif %}
+
+                                    <div class="lifecycle-status-cell">
+
+                                        <span class="lifecycle-badge
+                                                     lifecycle-badge-{{ status_class }}">
+
+                                            {{ item.status_title
+                                               or item.status
+                                               or "—" }}
+
+                                        </span>
+
+                                        {% if item.message %}
+
+                                            <span
+                                                class="lifecycle-result-message"
+                                                title="{{ item.message }}">
+
+                                                {{ item.message }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    {% if item.request_id %}
+
+                                        <a href="{{ url_for(
+                                            'lifecycle.request_detail',
+                                            request_id=item.request_id
+                                        ) }}"
+                                           class="btn btn-secondary">
+
+                                            #{{ item.request_id }}
+
+                                            {{ icon("chevron-right", 15) }}
+
+                                        </a>
+
+                                    {% else %}
+
+                                        <span class="lifecycle-muted">
+
+                                            —
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="lifecycle-table-footer">
+
+                <span>
+
+                    Показано:
+
+                    <strong id="automation-visible-count">
+
+                        {{ result.results | length }}
+
+                    </strong>
+
+                    из {{ result.results | length }}
+
+                </span>
+
+            </div>
+
+            <div id="automation-results-empty"
+                 hidden>
+
+                {{ empty_state(
+                    "Результаты не найдены",
+                    "Измените поисковый запрос
+                    или выбранный статус.",
+                    "search"
+                ) }}
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Нет результатов обработки",
+                "В текущем запуске отсутствуют
+                подробные результаты
+                по отдельным кандидатам.",
+                "inbox"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ==============================================
+         Дальнейшие действия
+         ============================================== -->
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Дальнейшие действия",
+            "Управление результатами автоматизации.",
+            "arrow-right"
+        ) }}
+
+        <div class="lifecycle-form-actions">
+
+            <a href="{{ url_for('lifecycle.expiration') }}"
+               class="btn btn-secondary">
+
+                {{ icon("clock", 17) }}
+
+                Сроки хранения
+
+            </a>
+
+            <a href="{{ url_for('lifecycle.requests') }}"
+               class="btn btn-primary">
+
+                {{ icon("layers", 17) }}
+
+                Перейти к запросам
+
+            </a>
+
+            {% if lifecycle_permissions.can_view_audit %}
+
+                <a href="{{ url_for('lifecycle.audit') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("history", 17) }}
+
+                    Журнал операций
+
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+{% else %}
+
+    <section class="lifecycle-panel">
+
+        {{ empty_state(
+            "Обработка ещё не запускалась",
+            "Настройте параметры и выполните
+            предварительный анализ или формирование
+            запросов. Здесь появится подробный
+            отчёт о результатах.",
+            "analytics"
+        ) }}
+
+    </section>
+
+{% endif %}
+
+
+<!-- ==================================================
+     Ограничения автоматизации
+     ================================================== -->
+
+{{ notice(
+    "Контролируемая автоматизация",
+    "Автоматическое формирование запросов
+    не заменяет согласование и исполнение операций.
+    Удаление физических файлов без подтверждения
+    уполномоченного пользователя не выполняется.",
+    "info"
+) }}
+
+<div class="lifecycle-report-meta">
+
+    {{ icon("info", 15) }}
+
+    <span>
+
+        Сводные показатели рассчитаны:
+
+        {{ overview.checked_at or "—" }}.
+
+        Автоматизированная обработка запускается
+        пользователем через интерфейс приложения.
+
+    </span>
+
+</div>
+
+
+{% endblock %}

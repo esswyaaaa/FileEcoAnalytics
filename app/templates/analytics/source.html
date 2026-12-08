@@ -1159,6 +1159,7 @@
                                 <th>Причины</th>
                                 <th>Рекомендация</th>
                                 <th>Потенциальное сокращение</th>
+                                <th>Действия</th>
                             </tr>
                         </thead>
 
@@ -1205,6 +1206,99 @@
                                         {{ show_size(
                                             item.potential_released_bytes
                                         ) }}
+                                    </td>
+                                    <td>
+
+                                        {% if current_user.has_role(
+                                            "owner",
+                                            "steward",
+                                            "admin"
+                                        )
+                                        and source.is_active
+                                        and (
+                                            current_user.has_role(
+                                                "steward",
+                                                "admin"
+                                            )
+                                            or source.owner_id == current_user.id
+                                        )
+                                        and item.action in ("archive", "delete")
+                                        and result.analysis_id
+                                        and item.id %}
+
+                                            <form method="POST"
+                                                  action="{{ url_for(
+                                                      'lifecycle.create_from_recommendation'
+                                                  ) }}">
+
+                                                <input type="hidden"
+                                                       name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+
+                                                <input type="hidden"
+                                                       name="file_object_id"
+                                                       value="{{ item.id }}">
+
+                                                <input type="hidden"
+                                                       name="analysis_id"
+                                                       value="{{ result.analysis_id }}">
+
+                                                {% if item.action == "archive" %}
+
+                                                    <button type="submit"
+                                                            class="btn btn-secondary"
+                                                            title="Создать запрос на архивирование">
+
+                                                        {{ icon("archive", 16) }}
+
+                                                        <span>В архив</span>
+
+                                                    </button>
+
+                                                {% elif item.action == "delete" %}
+
+                                                    <button type="submit"
+                                                            class="btn btn-secondary"
+                                                            title="Создать запрос на удаление">
+
+                                                        {{ icon("delete", 16) }}
+
+                                                        <span>К удалению</span>
+
+                                                    </button>
+
+                                                {% endif %}
+
+                                            </form>
+
+                                        {% elif item.action == "keep" %}
+
+                                            <span class="muted-text">
+
+                                                {{ icon("shield", 15) }}
+
+                                                Сохранить
+
+                                            </span>
+
+                                        {% elif item.action == "review" %}
+
+                                            <span class="muted-text">
+
+                                                Требуется проверка
+
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="muted-text">
+
+                                                —
+
+                                            </span>
+
+                                        {% endif %}
+
                                     </td>
 
                                 </tr>

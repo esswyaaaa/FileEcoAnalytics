@@ -1,0 +1,2064 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    metric_card,
+    section_heading,
+    empty_state,
+    notice,
+    render_field
+%}
+
+
+{% block lifecycle_title %}
+    Архивное хранилище
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Архивы
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Архивное хранилище
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Контроль архивированных файлов,
+    оценка эффективности сжатия,
+    анализ объёмов хранения и состояния архивов.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.archives',
+        **request.args.to_dict()
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        Обновить
+
+    </a>
+
+
+    <a href="{{ url_for('lifecycle.requests') }}"
+       class="btn btn-secondary">
+
+        {{ icon("layers", 17) }}
+
+        Запросы
+
+    </a>
+
+
+    {% if lifecycle_permissions.can_create_requests %}
+
+        <a href="{{ url_for(
+            'lifecycle.create_request',
+            action='archive'
+        ) }}"
+           class="btn btn-primary">
+
+            {{ icon("plus", 18) }}
+
+            Запрос на архивирование
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% set status_colors = {
+
+    "staged": "#3b82f6",
+    "archived": "#10b981",
+    "restored": "#8b5cf6",
+    "missing": "#ef4444",
+    "corrupted": "#dc2626",
+    "reconciliation_required": "#f59e0b"
+
+} %}
+
+
+{% set status_classes = {
+
+    "staged": "info",
+    "archived": "success",
+    "restored": "neutral",
+    "missing": "danger",
+    "corrupted": "danger",
+    "reconciliation_required": "warning"
+
+} %}
+
+
+{% set problem_count = (
+    overview.missing
+    + overview.corrupted
+    + overview.reconciliation_required
+) %}
+
+
+{% set volume_max = [
+
+    overview.original_size_bytes,
+    overview.archive_size_bytes,
+    1
+
+] | max %}
+
+
+<!-- ==================================================
+     Основные показатели архивного хранилища
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Состояние архивного хранилища",
+        "Сводные показатели по выбранной
+        области данных.",
+        "archive"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-six">
+
+
+        {{ metric_card(
+            "Всего архивных записей",
+            overview.total,
+            "layers",
+            "Все зарегистрированные архивы",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Архивировано",
+            overview.verified_archived_count,
+            "shield",
+            "С подтверждённой проверкой",
+            "success"
+        ) }}
+
+
+        {{ metric_card(
+            "Исходный объём",
+            format_bytes(
+                overview.original_size_bytes
+            ),
+            "folder",
+            "До архивирования",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Архивный объём",
+            format_bytes(
+                overview.archive_size_bytes
+            ),
+            "archive",
+            "После архивирования",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Разница объёмов",
+            (
+                "-" ~ format_bytes(
+                    -overview.size_difference_bytes
+                )
+            )
+            if overview.size_difference_bytes < 0
+            else format_bytes(
+                overview.size_difference_bytes
+            ),
+            "database",
+            "Расчётное изменение объёма",
+            "success"
+            if overview.size_difference_bytes > 0
+            else "warning"
+            if overview.size_difference_bytes < 0
+            else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Требуют внимания",
+            problem_count,
+            "warning",
+            "Проблемные состояния архивов",
+            "warning"
+            if problem_count > 0
+            else "neutral"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Предупреждения о проблемных архивах
+     ================================================== -->
+
+{% if problem_count > 0 %}
+
+    {{ notice(
+        "Обнаружены проблемные состояния архивов",
+        "Отсутствующие архивы: "
+        ~ overview.missing
+        ~ ". Повреждённые: "
+        ~ overview.corrupted
+        ~ ". Требуют сверки: "
+        ~ overview.reconciliation_required
+        ~ ". Необходимо проверить соответствующие
+        записи и фактическое состояние файлов.",
+        "warning"
+    ) }}
+
+{% endif %}
+
+
+{% if overview.staged > 0 %}
+
+    {{ notice(
+        "Обнаружены промежуточные архивные записи",
+        "Количество подготовленных архивов: "
+        ~ overview.staged
+        ~ ". Такие записи не учитываются
+        как успешно завершённое архивирование.",
+        "info"
+    ) }}
+
+{% endif %}
+
+
+<!-- ==================================================
+     Аналитические диаграммы
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+
+    <!-- ==============================================
+         Сравнение объёмов хранения
+         ============================================== -->
+
+    <section class="lifecycle-panel
+                    lifecycle-archive-volume-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Эффективность архивирования",
+                "Сравнение логических объёмов
+                до и после архивирования.",
+                "analytics"
+            ) }}
+
+        </div>
+
+
+        {% if overview.verified_archived_count > 0 %}
+
+            <div class="lifecycle-volume-chart">
+
+
+                <!-- Исходный объём -->
+
+                <div class="lifecycle-volume-row">
+
+                    <div class="lifecycle-volume-label">
+
+                        <span>
+
+                            Исходные файлы
+
+                        </span>
+
+                        <strong>
+
+                            {{ format_bytes(
+                                overview.original_size_bytes
+                            ) }}
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="lifecycle-volume-track">
+
+                        <div
+                            class="lifecycle-volume-fill
+                                   lifecycle-volume-original"
+
+                            style="width: {{
+                                overview.original_size_bytes
+                                / volume_max
+                                * 100
+                            }}%">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Архивный объём -->
+
+                <div class="lifecycle-volume-row">
+
+                    <div class="lifecycle-volume-label">
+
+                        <span>
+
+                            ZIP-архивы
+
+                        </span>
+
+                        <strong>
+
+                            {{ format_bytes(
+                                overview.archive_size_bytes
+                            ) }}
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="lifecycle-volume-track">
+
+                        <div
+                            class="lifecycle-volume-fill
+                                   lifecycle-volume-archived"
+
+                            style="width: {{
+                                overview.archive_size_bytes
+                                / volume_max
+                                * 100
+                            }}%">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-panel-divider"></div>
+
+
+            <div class="lifecycle-compression-summary">
+
+                <div class="lifecycle-compression-icon">
+
+                    {{ icon("analytics", 28) }}
+
+                </div>
+
+
+                <div class="lifecycle-compression-content">
+
+                    <span>
+
+                        Изменение логического объёма
+
+                    </span>
+
+
+                    {% if overview.compression_percent
+                          is not none %}
+
+                        <strong class="
+                            {% if overview.compression_percent > 0 %}
+
+                                lifecycle-text-success
+
+                            {% elif overview.compression_percent < 0 %}
+
+                                lifecycle-text-warning
+
+                            {% endif %}
+                        ">
+
+                            {{ "%.2f" | format(
+                                overview.compression_percent
+                            ) }}%
+
+                        </strong>
+
+                    {% else %}
+
+                        <strong>—</strong>
+
+                    {% endif %}
+
+
+                    <p>
+
+                        {% if overview.compression_percent
+                              is none %}
+
+                            Исходный объём равен нулю.
+                            Процент сжатия не определяется.
+
+                        {% elif overview.compression_percent > 0 %}
+
+                            Архивы занимают меньше места,
+                            чем исходные файлы.
+
+                        {% elif overview.compression_percent < 0 %}
+
+                            Архивы занимают больше места
+                            из-за особенностей данных
+                            и служебной структуры ZIP.
+
+                        {% else %}
+
+                            Логический объём данных
+                            не изменился.
+
+                        {% endif %}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Недостаточно данных",
+                "После успешного архивирования
+                файлов здесь появятся показатели
+                эффективности сжатия.",
+                "analytics"
+            ) }}
+
+        {% endif %}
+
+
+        <div class="lifecycle-report-meta">
+
+            {{ icon("info", 15) }}
+
+            <span>
+
+                В расчёт включаются архивы
+                с завершённым архивированием,
+                зарегистрированной проверкой
+                и удалением исходного файла.
+
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==============================================
+         Распределение архивов по состояниям
+         ============================================== -->
+
+    <section class="lifecycle-panel
+                    lifecycle-distribution-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Состояние архивов",
+                "Распределение зарегистрированных
+                архивных объектов.",
+                "shield"
+            ) }}
+
+        </div>
+
+
+        {% if overview.total > 0 %}
+
+            <div class="lifecycle-distribution-layout">
+
+                <div class="lifecycle-donut-wrapper">
+
+                    {% set chart = namespace(offset=0) %}
+
+
+                    <svg class="lifecycle-donut"
+                         viewBox="0 0 200 200"
+                         role="img"
+                         aria-label="Распределение архивов
+                         по состояниям">
+
+                        <circle
+                            class="lifecycle-donut-track"
+                            cx="100"
+                            cy="100"
+                            r="76"
+                            fill="none"
+                            stroke-width="22"
+                        />
+
+
+                        {% for entry in
+                            overview.status_distribution %}
+
+                            {% if entry.count > 0 %}
+
+                                {% set segment = (
+                                    entry.count
+                                    / overview.total
+                                    * 100
+                                ) %}
+
+
+                                <circle
+                                    cx="100"
+                                    cy="100"
+                                    r="76"
+                                    fill="none"
+                                    stroke="{{ status_colors.get(
+                                        entry.status,
+                                        '#94a3b8'
+                                    ) }}"
+                                    stroke-width="22"
+                                    pathLength="100"
+                                    stroke-dasharray="{{ segment }}
+                                    {{ 100 - segment }}"
+                                    stroke-dashoffset="{{ -chart.offset }}"
+                                    transform="rotate(-90 100 100)">
+
+                                    <title>
+
+                                        {{ entry.title }}:
+                                        {{ entry.count }}
+
+                                    </title>
+
+                                </circle>
+
+
+                                {% set chart.offset = (
+                                    chart.offset + segment
+                                ) %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+
+                        <text
+                            x="100"
+                            y="97"
+                            text-anchor="middle"
+                            class="lifecycle-donut-value">
+
+                            {{ overview.total }}
+
+                        </text>
+
+
+                        <text
+                            x="100"
+                            y="120"
+                            text-anchor="middle"
+                            class="lifecycle-donut-label">
+
+                            Всего архивов
+
+                        </text>
+
+                    </svg>
+
+                </div>
+
+
+                <div class="lifecycle-chart-legend">
+
+                    {% for entry in
+                        overview.status_distribution %}
+
+                        <div class="lifecycle-legend-row">
+
+                            <span
+                                class="lifecycle-legend-dot"
+
+                                style="background-color: {{
+                                    status_colors.get(
+                                        entry.status,
+                                        '#94a3b8'
+                                    )
+                                }}">
+
+                            </span>
+
+
+                            <span class="lifecycle-legend-label">
+
+                                {{ entry.title }}
+
+                            </span>
+
+
+                            <strong>
+
+                                {{ entry.count }}
+
+                            </strong>
+
+
+                            <span class="lifecycle-legend-percent">
+
+                                {{ "%.1f" | format(
+                                    entry.percent
+                                ) }}%
+
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            {{ empty_state(
+                "Архивы отсутствуют",
+                "Распределение появится после
+                регистрации архивных объектов.",
+                "archive"
+            ) }}
+
+        {% endif %}
+
+
+        <div class="lifecycle-report-meta">
+
+            {{ icon("info", 15) }}
+
+            <span>
+
+                Диаграмма отражает сохранённые
+                состояния архивных объектов,
+                а не результаты новой проверки
+                файловой системы.
+
+            </span>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Фильтрация архивов
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-filter-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Фильтры архивного хранилища",
+            "Поиск архивов по источнику,
+            состоянию и сведениям о файле.",
+            "filter"
+        ) }}
+
+    </div>
+
+
+    <form method="get"
+          action="{{ url_for('lifecycle.archives') }}"
+          class="lifecycle-filter-form">
+
+
+        <div class="lifecycle-filter-grid
+                    lifecycle-archive-filter-grid">
+
+            {{ render_field(form.source_id) }}
+
+            {{ render_field(form.status) }}
+
+        </div>
+
+
+        <div class="lifecycle-filter-bottom">
+
+            <div class="lifecycle-search-field">
+
+                <label for="{{ form.search.id }}"
+                       class="sr-only">
+
+                    Поиск архивов
+
+                </label>
+
+
+                <div class="lifecycle-search-wrapper">
+
+                    {{ icon("search", 18) }}
+
+                    {{ form.search(
+                        class="lifecycle-form-control",
+                        placeholder="Название файла, путь или контрольная сумма..."
+                    ) }}
+
+                </div>
+
+
+                {% for error in form.search.errors %}
+
+                    <span class="lifecycle-field-error">
+
+                        {{ error }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <div class="lifecycle-filter-actions">
+
+                <a href="{{ url_for('lifecycle.archives') }}"
+                   class="btn btn-secondary">
+
+                    {{ icon("close", 16) }}
+
+                    Сбросить
+
+                </a>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    {{ icon("filter", 17) }}
+
+                    Применить
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+    <div class="lifecycle-report-meta">
+
+        {{ icon("info", 15) }}
+
+        <span>
+
+            Сводные показатели рассчитываются
+            для выбранного источника.
+
+            Поиск и фильтр состояния изменяют
+            содержимое реестра.
+
+        </span>
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Реестр архивированных объектов
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-archives-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Реестр архивов",
+            "Зарегистрированные архивные объекты
+            и результаты их обработки.",
+            "archive"
+        ) }}
+
+
+        <span class="lifecycle-count">
+
+            {{ pagination.total }}
+
+        </span>
+
+    </div>
+
+
+    {% if archives %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table
+                          lifecycle-archives-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">№</th>
+
+                        <th scope="col">Исходный файл</th>
+
+                        <th scope="col">Исходный объём</th>
+
+                        <th scope="col">Архивный объём</th>
+
+                        <th scope="col">Сжатие</th>
+
+                        <th scope="col">Дата архивирования</th>
+
+                        <th scope="col">Состояние</th>
+
+                        <th scope="col">Действия</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in archives %}
+
+                        <tr>
+
+                            <!-- Идентификатор -->
+
+                            <td>
+
+                                <span class="lifecycle-record-id">
+
+                                    #{{ item.id }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Исходный файл -->
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon("archive", 21) }}
+
+                                    </div>
+
+
+                                    <div class="lifecycle-file-info">
+
+                                        <strong
+                                            class="lifecycle-file-name"
+                                            title="{{ item.original_name }}">
+
+                                            {{ item.original_name }}
+
+                                        </strong>
+
+
+                                        <span class="lifecycle-file-path">
+
+                                            {{ item.source_name }}
+
+                                        </span>
+
+
+                                        <span
+                                            class="lifecycle-file-path"
+                                            title="{{ item.original_relative_path }}">
+
+                                            {{ item.original_relative_path
+                                               | truncate(55, true) }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Исходный объём -->
+
+                            <td class="lifecycle-nowrap">
+
+                                {{ format_bytes(
+                                    item.original_size_bytes
+                                ) }}
+
+                            </td>
+
+
+                            <!-- Архивный объём -->
+
+                            <td>
+
+                                <div class="lifecycle-archive-size-cell">
+
+                                    <strong>
+
+                                        {{ format_bytes(
+                                            item.archive_size_bytes
+                                        ) }}
+
+                                    </strong>
+
+
+                                    <span class="lifecycle-format-label">
+
+                                        {{ item.archive_format | upper }}
+
+                                    </span>
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Эффективность сжатия -->
+
+                            <td>
+
+                                {% if item.compression_percent
+                                      is not none %}
+
+                                    <div class="lifecycle-compression-cell">
+
+                                        <strong class="
+                                            {% if item.compression_percent > 0 %}
+
+                                                lifecycle-text-success
+
+                                            {% elif item.compression_percent < 0 %}
+
+                                                lifecycle-text-warning
+
+                                            {% endif %}
+                                        ">
+
+                                            {{ "%.2f" | format(
+                                                item.compression_percent
+                                            ) }}%
+
+                                        </strong>
+
+
+                                        {% set compression_width = [
+
+                                            0,
+
+                                            [
+                                                item.compression_percent,
+                                                100
+                                            ] | min
+
+                                        ] | max %}
+
+
+                                        <div class="lifecycle-retention-track">
+
+                                            <div
+                                                class="lifecycle-retention-fill
+                                                       lifecycle-retention-valid"
+
+                                                style="width: {{
+                                                    compression_width
+                                                }}%">
+
+                                            </div>
+
+                                        </div>
+
+
+                                        {% if item.size_difference_bytes > 0 %}
+
+                                            <span class="lifecycle-muted">
+
+                                                Меньше на
+
+                                                {{ format_bytes(
+                                                    item.size_difference_bytes
+                                                ) }}
+
+                                            </span>
+
+                                        {% elif item.size_difference_bytes < 0 %}
+
+                                            <span class="lifecycle-muted">
+
+                                                Больше на
+
+                                                {{ format_bytes(
+                                                    -item.size_difference_bytes
+                                                ) }}
+
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="lifecycle-muted">
+
+                                                Без изменения
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="lifecycle-muted">
+
+                                        Не определяется
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- Дата архивирования -->
+
+                            <td>
+
+                                <div class="lifecycle-archive-date">
+
+                                    {% if item.archived_at %}
+
+                                        <time datetime="{{ item.archived_at }}">
+
+                                            {{ item.archived_at | moscow_datetime }}
+
+                                        </time>
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+
+                                    {% if item.archived_by_username %}
+
+                                        <span class="lifecycle-muted">
+
+                                            {{ item.archived_by_username }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Состояние архива -->
+
+                            <td>
+
+                                <div class="lifecycle-status-cell">
+
+                                    <span class="lifecycle-badge
+                                                 lifecycle-badge-{{ status_classes.get(
+                                                     item.status,
+                                                     'neutral'
+                                                 ) }}">
+
+                                        <span class="lifecycle-status-dot"></span>
+
+                                        {{ item.status_title }}
+
+                                    </span>
+
+
+                                    {% if item.status == "archived"
+                                          and item.is_verified %}
+
+                                        <span class="lifecycle-verification-label">
+
+                                            {{ icon("shield", 13) }}
+
+                                            Проверка зарегистрирована
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+
+                            <!-- Действия -->
+
+                            <td>
+
+                                <div class="lifecycle-row-actions">
+
+                                    <button
+                                        type="button"
+                                        class="icon-btn"
+                                        data-archive-details="{{ item.id }}"
+                                        aria-controls="archive-details-{{ item.id }}"
+                                        aria-expanded="false"
+                                        title="Сведения об архиве"
+                                        aria-label="Сведения об архиве №{{ item.id }}">
+
+                                        {{ icon("info", 18) }}
+
+                                    </button>
+
+
+                                    <a href="{{ url_for(
+                                        'lifecycle.request_detail',
+                                        request_id=item.request_id
+                                    ) }}"
+                                       class="icon-btn"
+                                       title="Связанный запрос"
+                                       aria-label="Открыть связанный запрос">
+
+                                        {{ icon("eye", 18) }}
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- ==================================
+                             Раскрываемые сведения об архиве
+                             ================================== -->
+
+                        <tr class="lifecycle-archive-details-row"
+                            id="archive-details-{{ item.id }}"
+                            hidden>
+
+                            <td colspan="8">
+
+                                <div class="lifecycle-archive-details">
+
+
+                                    <div class="lifecycle-panel-header">
+
+                                        {{ section_heading(
+                                            "Сведения об архиве №"
+                                            ~ item.id,
+                                            "Метаданные и результаты
+                                            зарегистрированной проверки.",
+                                            "archive"
+                                        ) }}
+
+                                    </div>
+
+
+                                    <div class="lifecycle-archive-details-grid">
+
+
+                                        <!-- Метаданные -->
+
+                                        <div>
+
+                                            <dl class="lifecycle-detail-list">
+
+                                                <div>
+
+                                                    <dt>Исходный файл</dt>
+
+                                                    <dd>
+
+                                                        {{ item.original_name }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Исходный путь</dt>
+
+                                                    <dd class="lifecycle-path-value">
+
+                                                        {{ item.original_relative_path }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Путь архива</dt>
+
+                                                    <dd class="lifecycle-path-value">
+
+                                                        {{ item.archive_relative_path }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Файл внутри архива</dt>
+
+                                                    <dd class="lifecycle-path-value">
+
+                                                        {{ item.archive_member_name }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Формат архива</dt>
+
+                                                    <dd>
+
+                                                        {{ item.archive_format | upper }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Исходный размер</dt>
+
+                                                    <dd>
+
+                                                        {{ item.original_size_bytes }} Б
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Размер архива</dt>
+
+                                                    <dd>
+
+                                                        {{ item.archive_size_bytes }} Б
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Связанный запрос</dt>
+
+                                                    <dd>
+
+                                                        <a href="{{ url_for(
+                                                            'lifecycle.request_detail',
+                                                            request_id=item.request_id
+                                                        ) }}">
+
+                                                            Запрос №{{ item.request_id }}
+
+                                                        </a>
+
+                                                    </dd>
+
+                                                </div>
+
+                                            </dl>
+
+                                        </div>
+
+
+                                        <!-- Даты и состояние -->
+
+                                        <div>
+
+                                            <dl class="lifecycle-detail-list">
+
+                                                <div>
+
+                                                    <dt>Изменение исходного файла</dt>
+
+                                                    <dd>
+
+                                                        {{ item.original_modified_at
+                                                           or "—" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Дата архивирования</dt>
+
+                                                    <dd>
+
+                                                        {{ item.archived_at
+                                                           or "—" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Дата проверки</dt>
+
+                                                    <dd>
+
+                                                        {{ item.verified_at
+                                                           or "Не зарегистрирована" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Удаление оригинала</dt>
+
+                                                    <dd>
+
+                                                        {{ item.original_removed_at
+                                                           or "Не зарегистрировано" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Дата восстановления</dt>
+
+                                                    <dd>
+
+                                                        {{ item.restored_at
+                                                           or "—" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Исполнитель</dt>
+
+                                                    <dd>
+
+                                                        {{ item.archived_by_username
+                                                           or "—" }}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt>Последнее обновление записи</dt>
+
+                                                    <dd>
+
+                                                        {{ item.updated_at
+                                                           or "—" }}
+
+                                                    </dd>
+
+                                                </div>
+
+                                            </dl>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- ======================
+                                         Контрольная сумма файла
+                                         ====================== -->
+
+                                    <div class="lifecycle-checksum-block">
+
+                                        <div class="lifecycle-checksum-header">
+
+                                            <div>
+
+                                                {{ icon("shield", 18) }}
+
+                                                <strong>
+
+                                                    SHA-256 исходного файла
+
+                                                </strong>
+
+                                            </div>
+
+
+                                            <button
+                                                type="button"
+                                                class="icon-btn"
+                                                data-copy-text="{{ item.original_checksum }}"
+                                                title="Копировать SHA-256 файла"
+                                                aria-label="Копировать SHA-256 файла">
+
+                                                {{ icon("copy", 17) }}
+
+                                            </button>
+
+                                        </div>
+
+
+                                        <code class="lifecycle-checksum-value">
+
+                                            {{ item.original_checksum }}
+
+                                        </code>
+
+                                    </div>
+
+
+                                    <!-- ======================
+                                         Контрольная сумма ZIP
+                                         ====================== -->
+
+                                    <div class="lifecycle-checksum-block">
+
+                                        <div class="lifecycle-checksum-header">
+
+                                            <div>
+
+                                                {{ icon("archive", 18) }}
+
+                                                <strong>
+
+                                                    SHA-256 ZIP-архива
+
+                                                </strong>
+
+                                            </div>
+
+
+                                            <button
+                                                type="button"
+                                                class="icon-btn"
+                                                data-copy-text="{{ item.archive_checksum }}"
+                                                title="Копировать SHA-256 архива"
+                                                aria-label="Копировать SHA-256 архива">
+
+                                                {{ icon("copy", 17) }}
+
+                                            </button>
+
+                                        </div>
+
+
+                                        <code class="lifecycle-checksum-value">
+
+                                            {{ item.archive_checksum }}
+
+                                        </code>
+
+
+                                        <p>
+
+                                            Контрольные суммы исходного
+                                            файла и ZIP-архива относятся
+                                            к разным объектам.
+
+                                            Их совпадение не является
+                                            условием корректности
+                                            архивирования.
+
+                                        </p>
+
+                                    </div>
+
+
+                                    {% if item.status in (
+                                        "missing",
+                                        "corrupted",
+                                        "reconciliation_required"
+                                    ) %}
+
+                                        {{ notice(
+                                            "Требуется проверка архива",
+                                            "Сохранённое состояние указывает
+                                            на необходимость проверки
+                                            фактического состояния данных.",
+                                            "warning"
+                                        ) }}
+
+                                    {% endif %}
+
+
+                                    <div class="lifecycle-report-meta">
+
+                                        {{ icon("info", 15) }}
+
+                                        <span>
+
+                                            Сведения отображаются
+                                            из учётной записи архива.
+
+                                            Просмотр карточки не запускает
+                                            повторную проверку целостности.
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- ==========================================
+             Постраничная навигация
+             ========================================== -->
+
+        <div class="lifecycle-table-footer">
+
+            <span>
+
+                Найдено архивов: {{ pagination.total }}
+
+            </span>
+
+
+            {% if pagination.pages > 0 %}
+
+                <span>
+
+                    Страница {{ pagination.page }}
+
+                    из {{ pagination.pages }}
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        {% if pagination.pages > 1 %}
+
+            {% set filters = request.args.to_dict() %}
+
+            {% set _ = filters.pop("page", none) %}
+
+
+            <nav class="lifecycle-pagination"
+                 aria-label="Страницы реестра архивов">
+
+
+                {% if pagination.has_prev %}
+
+                    <a href="{{ url_for(
+                        'lifecycle.archives',
+                        page=pagination.prev_num,
+                        **filters
+                    ) }}"
+                       class="btn btn-secondary
+                              lifecycle-pagination-button">
+
+                        {{ icon("chevron-left", 17) }}
+
+                        Назад
+
+                    </a>
+
+                {% else %}
+
+                    <span class="btn btn-secondary
+                                 lifecycle-pagination-button
+                                 lifecycle-pagination-disabled"
+                          aria-disabled="true">
+
+                        {{ icon("chevron-left", 17) }}
+
+                        Назад
+
+                    </span>
+
+                {% endif %}
+
+
+                <div class="lifecycle-pagination-pages">
+
+                    {% for page_number in
+                        range(1, pagination.pages + 1) %}
+
+                        {% if page_number == 1
+                              or page_number == pagination.pages
+                              or (
+                                  page_number >= pagination.page - 2
+                                  and
+                                  page_number <= pagination.page + 2
+                              ) %}
+
+
+                            {% if page_number == pagination.page %}
+
+                                <span
+                                    class="lifecycle-pagination-page
+                                           lifecycle-pagination-active"
+                                    aria-current="page">
+
+                                    {{ page_number }}
+
+                                </span>
+
+                            {% else %}
+
+                                <a href="{{ url_for(
+                                    'lifecycle.archives',
+                                    page=page_number,
+                                    **filters
+                                ) }}"
+                                   class="lifecycle-pagination-page">
+
+                                    {{ page_number }}
+
+                                </a>
+
+                            {% endif %}
+
+
+                        {% elif page_number == pagination.page - 3
+                                or page_number == pagination.page + 3 %}
+
+                            <span class="lifecycle-pagination-ellipsis">
+
+                                …
+
+                            </span>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </div>
+
+
+                {% if pagination.has_next %}
+
+                    <a href="{{ url_for(
+                        'lifecycle.archives',
+                        page=pagination.next_num,
+                        **filters
+                    ) }}"
+                       class="btn btn-secondary
+                              lifecycle-pagination-button">
+
+                        Далее
+
+                        {{ icon("chevron-right", 17) }}
+
+                    </a>
+
+                {% else %}
+
+                    <span class="btn btn-secondary
+                                 lifecycle-pagination-button
+                                 lifecycle-pagination-disabled"
+                          aria-disabled="true">
+
+                        Далее
+
+                        {{ icon("chevron-right", 17) }}
+
+                    </span>
+
+                {% endif %}
+
+            </nav>
+
+        {% endif %}
+
+    {% else %}
+
+        {{ empty_state(
+            "Архивы не найдены",
+            "В выбранной области отсутствуют
+            архивные объекты, соответствующие
+            условиям поиска.",
+            "archive",
+            url_for("lifecycle.requests"),
+            "Перейти к запросам"
+        ) }}
+
+
+        {% if request.args %}
+
+            <div class="lifecycle-empty-actions">
+
+                <a href="{{ url_for('lifecycle.archives') }}"
+                   class="btn btn-secondary">
+
+                    Сбросить фильтры
+
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Методика оценки эффективности архивирования
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Методика расчёта",
+            "Количественная оценка
+            эффективности архивирования.",
+            "analytics"
+        ) }}
+
+
+        <div class="lifecycle-formula-list">
+
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Разница логических объёмов
+
+                </strong>
+
+
+                <div class="lifecycle-formula">
+
+                    ΔV = V₀ − Vₐ
+
+                </div>
+
+
+                <p>
+
+                    V₀ — исходный размер файла.
+
+                    Vₐ — размер ZIP-архива.
+
+                </p>
+
+            </div>
+
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Коэффициент сжатия
+
+                </strong>
+
+
+                <div class="lifecycle-formula">
+
+                    K = Vₐ / V₀
+
+                </div>
+
+
+                <p>
+
+                    Отношение архивного объёма
+                    к исходному объёму данных.
+
+                </p>
+
+            </div>
+
+
+            <div class="lifecycle-formula-item">
+
+                <strong>
+
+                    Процент уменьшения объёма
+
+                </strong>
+
+
+                <div class="lifecycle-formula">
+
+                    E = (1 − Vₐ / V₀) × 100%
+
+                </div>
+
+
+                <p>
+
+                    Положительное значение означает
+                    уменьшение логического объёма.
+
+                    Отрицательное — его увеличение.
+
+                    При нулевом исходном объёме
+                    показатель не определяется.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==============================================
+         Контроль целостности архивов
+         ============================================== -->
+
+    <section class="lifecycle-panel">
+
+        {{ section_heading(
+            "Контроль целостности",
+            "Принципы безопасного архивирования.",
+            "shield"
+        ) }}
+
+
+        <div class="lifecycle-guide-steps">
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">1</div>
+
+                <div>
+
+                    <strong>
+
+                        Проверка исходного файла
+
+                    </strong>
+
+
+                    <p>
+
+                        Перед архивированием
+                        проверяются путь, размер
+                        и контрольная сумма файла.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">2</div>
+
+                <div>
+
+                    <strong>
+
+                        Создание ZIP-архива
+
+                    </strong>
+
+
+                    <p>
+
+                        Файл помещается
+                        в выделенное архивное
+                        хранилище приложения.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">3</div>
+
+                <div>
+
+                    <strong>
+
+                        Проверка содержимого
+
+                    </strong>
+
+
+                    <p>
+
+                        Проверяется целостность ZIP
+                        и соответствие содержимого
+                        исходному файлу.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-guide-step">
+
+                <div class="lifecycle-guide-number">4</div>
+
+                <div>
+
+                    <strong>
+
+                        Завершение операции
+
+                    </strong>
+
+
+                    <p>
+
+                        После необходимых проверок
+                        удаляется исходный файл,
+                        обновляются учётные записи
+                        и журнал операций.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Ограничения расчётных показателей
+     ================================================== -->
+
+{{ notice(
+    "Архивирование и резервное копирование",
+    "Архивирование предназначено для управления
+    жизненным циклом данных и оптимизации хранения.
+
+    Архив не заменяет независимую резервную копию.
+    При повреждении накопителя могут быть потеряны
+    и исходные данные, и архивы.",
+    "info"
+) }}
+
+
+{{ notice(
+    "Особенности оценки объёма",
+    "Показатели рассчитаны по логическим размерам
+    файлов и архивов.
+
+    Фактическое изменение занятого пространства
+    зависит от файловой системы, размера кластеров
+    и других особенностей накопителя.",
+    "info"
+) }}
+
+
+<div class="lifecycle-report-meta">
+
+    {{ icon("info", 15) }}
+
+    <span>
+
+        Архивное хранилище отображает сведения,
+        зарегистрированные системой.
+
+        Календарные даты представлены
+        в исходном формате сервиса.
+
+    </span>
+
+</div>
+
+
+{% endblock %}

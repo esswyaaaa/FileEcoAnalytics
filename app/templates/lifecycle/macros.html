@@ -1,0 +1,845 @@
+{% from "components/icons.html" import icon %}
+
+
+{# ==================================================
+   Форматирование размера данных
+   ================================================== #}
+
+{% macro format_bytes(value) -%}
+
+    {%- if value is none -%}
+
+        —
+
+    {%- elif value | abs >= 1073741824 -%}
+
+        {{ "%.2f" | format(value / 1073741824) }} ГиБ
+
+    {%- elif value | abs >= 1048576 -%}
+
+        {{ "%.2f" | format(value / 1048576) }} МиБ
+
+    {%- elif value | abs >= 1024 -%}
+
+        {{ "%.2f" | format(value / 1024) }} КиБ
+
+    {%- else -%}
+
+        {{ value }} Б
+
+    {%- endif -%}
+
+{%- endmacro %}
+
+
+{# ==================================================
+   Форматирование процентов
+   ================================================== #}
+
+{% macro format_percent(value) -%}
+
+    {%- if value is none -%}
+
+        —
+
+    {%- else -%}
+
+        {{ "%.2f" | format(value) }}%
+
+    {%- endif -%}
+
+{%- endmacro %}
+
+
+{# ==================================================
+   Информационная карточка
+   ================================================== #}
+
+{% macro metric_card(
+    title,
+    value,
+    icon_name="analytics",
+    description="",
+    tone="neutral"
+) %}
+
+    <article class="lifecycle-metric-card
+                    lifecycle-tone-{{ tone }}">
+
+        <div class="lifecycle-metric-header">
+
+            <span class="lifecycle-metric-label">
+
+                {{ title }}
+
+            </span>
+
+            <div class="lifecycle-metric-icon">
+
+                {{ icon(icon_name, 21) }}
+
+            </div>
+
+        </div>
+
+        <div class="lifecycle-metric-value">
+
+            {{ value }}
+
+        </div>
+
+        {% if description %}
+
+            <p class="lifecycle-metric-description">
+
+                {{ description }}
+
+            </p>
+
+        {% endif %}
+
+    </article>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Статусы запросов и архивных объектов
+   ================================================== #}
+
+{% macro status_badge(status, title=None) %}
+
+    {% set statuses = {
+
+        "pending": (
+            "warning",
+            "clock",
+            "Ожидает подтверждения"
+        ),
+
+        "approved": (
+            "info",
+            "success",
+            "Подтверждён"
+        ),
+
+        "rejected": (
+            "danger",
+            "close",
+            "Отклонён"
+        ),
+
+        "cancelled": (
+            "neutral",
+            "close",
+            "Отменён"
+        ),
+
+        "executing": (
+            "info",
+            "refresh",
+            "Выполняется"
+        ),
+
+        "completed": (
+            "success",
+            "success",
+            "Завершён"
+        ),
+
+        "failed": (
+            "danger",
+            "error",
+            "Ошибка выполнения"
+        ),
+
+        "reconciliation_required": (
+            "warning",
+            "warning",
+            "Требуется проверка"
+        ),
+
+        "staged": (
+            "info",
+            "archive",
+            "Подготовлен"
+        ),
+
+        "archived": (
+            "success",
+            "archive",
+            "Архивирован"
+        ),
+
+        "restored": (
+            "success",
+            "refresh",
+            "Восстановлен"
+        ),
+
+        "missing": (
+            "danger",
+            "warning",
+            "Отсутствует"
+        ),
+
+        "corrupted": (
+            "danger",
+            "error",
+            "Повреждён"
+        ),
+
+        "valid": (
+            "success",
+            "success",
+            "Срок не истёк"
+        ),
+
+        "expiring_soon": (
+            "warning",
+            "clock",
+            "Срок истекает"
+        ),
+
+        "expired": (
+            "danger",
+            "clock",
+            "Срок истёк"
+        ),
+
+        "no_policy": (
+            "neutral",
+            "info",
+            "Нет правила"
+        ),
+
+        "unknown_date": (
+            "neutral",
+            "info",
+            "Дата неизвестна"
+        ),
+
+        "invalid_date": (
+            "warning",
+            "warning",
+            "Некорректная дата"
+        ),
+
+        "ineligible": (
+            "neutral",
+            "lock",
+            "Недоступен"
+        ),
+
+        "active": (
+            "success",
+            "success",
+            "Активно"
+        ),
+
+        "inactive": (
+            "neutral",
+            "close",
+            "Отключено"
+        ),
+
+        "success": (
+            "success",
+            "success",
+            "Успешно"
+        ),
+
+        "denied": (
+            "danger",
+            "lock",
+            "Отказано"
+        ),
+
+        "warning": (
+            "warning",
+            "warning",
+            "Предупреждение"
+        ),
+
+        "ready": (
+            "success",
+            "success",
+            "Готов к обработке"
+        ),
+
+        "created": (
+            "success",
+            "success",
+            "Запрос создан"
+        ),
+
+        "existing": (
+            "neutral",
+            "layers",
+            "Запрос существует"
+        ),
+
+        "protected": (
+            "warning",
+            "shield",
+            "Защищён"
+        ),
+
+        "invalid": (
+            "danger",
+            "warning",
+            "Некорректный объект"
+        )
+
+    } %}
+
+
+    {% set item = statuses.get(
+        status,
+        ("neutral", "info", "Неизвестный статус")
+    ) %}
+
+    <span class="lifecycle-badge
+                 lifecycle-badge-{{ item[0] }}">
+
+        {{ icon(item[1], 13) }}
+
+        <span>{{ title or item[2] }}</span>
+
+    </span>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Тип операции
+   ================================================== #}
+
+{% macro action_badge(action) %}
+
+    {% if action == "archive" %}
+
+        <span class="lifecycle-badge
+                     lifecycle-badge-info">
+
+            {{ icon("archive", 14) }}
+
+            Архивирование
+
+        </span>
+
+    {% elif action == "delete" %}
+
+        <span class="lifecycle-badge
+                     lifecycle-badge-danger">
+
+            {{ icon("delete", 14) }}
+
+            Удаление
+
+        </span>
+
+    {% else %}
+
+        <span class="lifecycle-badge
+                     lifecycle-badge-neutral">
+
+            {{ icon("info", 14) }}
+
+            Неизвестная операция
+
+        </span>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{# ==================================================
+   Источник создания запроса
+   ================================================== #}
+
+{% macro origin_badge(origin) %}
+
+    {% set origins = {
+
+        "manual": (
+            "edit",
+            "Ручной запрос"
+        ),
+
+        "recommendation": (
+            "analytics",
+            "Рекомендация"
+        ),
+
+        "retention": (
+            "clock",
+            "Правило хранения"
+        )
+
+    } %}
+
+    {% set item = origins.get(
+        origin,
+        ("info", "Неизвестный источник")
+    ) %}
+
+    <span class="lifecycle-origin">
+
+        {{ icon(item[0], 15) }}
+
+        {{ item[1] }}
+
+    </span>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Пустое состояние
+   ================================================== #}
+
+{% macro empty_state(
+    title="Данные отсутствуют",
+    description="",
+    icon_name="inbox",
+    action_url=None,
+    action_label=None
+) %}
+
+    <div class="lifecycle-empty-state">
+
+        <div class="lifecycle-empty-icon">
+
+            {{ icon(icon_name, 32) }}
+
+        </div>
+
+        <h3>{{ title }}</h3>
+
+        {% if description %}
+
+            <p>{{ description }}</p>
+
+        {% endif %}
+
+        {% if action_url and action_label %}
+
+            <a href="{{ action_url }}"
+               class="btn btn-primary">
+
+                {{ icon("plus", 17) }}
+
+                {{ action_label }}
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Заголовок панели
+   ================================================== #}
+
+{% macro section_heading(
+    title,
+    description="",
+    icon_name=None
+) %}
+
+    <div class="lifecycle-section-heading">
+
+        {% if icon_name %}
+
+            <div class="lifecycle-section-icon">
+
+                {{ icon(icon_name, 20) }}
+
+            </div>
+
+        {% endif %}
+
+        <div>
+
+            <h2>{{ title }}</h2>
+
+            {% if description %}
+
+                <p>{{ description }}</p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Информационное уведомление
+   ================================================== #}
+
+{% macro notice(
+    title,
+    description,
+    tone="info"
+) %}
+
+    {% set icons = {
+
+        "info": "info",
+        "success": "success",
+        "warning": "warning",
+        "danger": "error"
+
+    } %}
+
+    <div class="lifecycle-notice
+                lifecycle-notice-{{ tone }}"
+
+         role="{% if tone == 'danger' %}alert{% else %}status{% endif %}">
+
+        <div class="lifecycle-notice-icon">
+
+            {{ icon(
+                icons.get(tone, "info"),
+                21
+            ) }}
+
+        </div>
+
+        <div class="lifecycle-notice-content">
+
+            <strong>{{ title }}</strong>
+
+            <p>{{ description }}</p>
+
+        </div>
+
+    </div>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Индикатор распределения
+   ================================================== #}
+
+{% macro progress_bar(
+    value,
+    total,
+    label="",
+    tone="success"
+) %}
+
+    {% set percent = (
+        value / total * 100
+        if total > 0
+        else 0
+    ) %}
+
+    {% set safe_percent = [
+        100,
+        [0, percent] | max
+    ] | min %}
+
+    <div class="lifecycle-progress">
+
+        <div class="lifecycle-progress-header">
+
+            <span>{{ label }}</span>
+
+            <strong>
+
+                {{ "%.1f" | format(percent) }}%
+
+            </strong>
+
+        </div>
+
+        <div class="lifecycle-progress-track"
+             role="progressbar"
+             aria-label="{{ label or 'Распределение' }}"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="{{ safe_percent | round(1) }}">
+
+            <div class="lifecycle-progress-fill
+                        lifecycle-progress-{{ tone }}"
+
+                 style="width: {{ safe_percent }}%">
+
+            </div>
+
+        </div>
+
+    </div>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Пагинация
+
+   Поддерживает:
+   - объект Pagination SQLAlchemy;
+   - словарь с параметрами пагинации.
+   ================================================== #}
+
+{% macro pagination_controls(pagination) %}
+
+    {% if pagination.total > 0 %}
+
+        {% set page = pagination.page %}
+
+        {% set pages = pagination.pages %}
+
+        {% set per_page = pagination.per_page %}
+
+        {% set first_item = (
+            (page - 1) * per_page + 1
+            if page <= pages
+            else 0
+        ) %}
+
+        {% set last_item = (
+            [page * per_page, pagination.total] | min
+            if page <= pages
+            else 0
+        ) %}
+
+        {% set query_args = request.args.to_dict() %}
+
+        {% set previous_args = dict(
+            query_args,
+            page=pagination.prev_num or 1
+        ) %}
+
+        {% set next_args = dict(
+            query_args,
+            page=pagination.next_num or pages
+        ) %}
+
+
+        <div class="lifecycle-pagination">
+
+            <div class="lifecycle-pagination-summary">
+
+                Показано
+
+                <strong>
+
+                    {{ first_item }}–{{ last_item }}
+
+                </strong>
+
+                из
+
+                <strong>
+
+                    {{ pagination.total }}
+
+                </strong>
+
+            </div>
+
+
+            <nav class="lifecycle-pagination-controls"
+                 aria-label="Страницы реестра">
+
+                {% if pagination.has_prev %}
+
+                    <a href="{{ url_for(
+                        request.endpoint,
+                        **previous_args
+                    ) }}"
+                       class="lifecycle-page-button"
+                       aria-label="Предыдущая страница">
+
+                        {{ icon("chevron-left", 18) }}
+
+                    </a>
+
+                {% else %}
+
+                    <button type="button"
+                            class="lifecycle-page-button"
+                            aria-label="Предыдущая страница"
+                            disabled>
+
+                        {{ icon("chevron-left", 18) }}
+
+                    </button>
+
+                {% endif %}
+
+
+                <span class="lifecycle-page-indicator">
+
+                    {{ page }} / {{ pages }}
+
+                </span>
+
+
+                {% if pagination.has_next %}
+
+                    <a href="{{ url_for(
+                        request.endpoint,
+                        **next_args
+                    ) }}"
+                       class="lifecycle-page-button"
+                       aria-label="Следующая страница">
+
+                        {{ icon("chevron-right", 18) }}
+
+                    </a>
+
+                {% else %}
+
+                    <button type="button"
+                            class="lifecycle-page-button"
+                            aria-label="Следующая страница"
+                            disabled>
+
+                        {{ icon("chevron-right", 18) }}
+
+                    </button>
+
+                {% endif %}
+
+            </nav>
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{# ==================================================
+   Ошибки поля формы
+   ================================================== #}
+
+{% macro field_errors(field) %}
+
+    {% if field.errors %}
+
+        <div class="lifecycle-field-errors"
+             role="alert">
+
+            {% for error in field.errors %}
+
+                <span>
+
+                    {{ icon("error", 14) }}
+
+                    {{ error }}
+
+                </span>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{# ==================================================
+   Обычное поле формы
+   ================================================== #}
+
+{% macro render_field(field, help_text="") %}
+
+    <div class="lifecycle-form-group
+                {% if field.errors %}
+                    has-error
+                {% endif %}">
+
+        <label for="{{ field.id }}"
+               class="lifecycle-form-label">
+
+            {{ field.label.text }}
+
+            {% if field.flags.required %}
+
+                <span class="lifecycle-required"
+                      aria-hidden="true">
+
+                    *
+
+                </span>
+
+            {% endif %}
+
+        </label>
+
+        {{ field(
+            class_="lifecycle-form-control",
+            aria_invalid="true"
+                if field.errors
+                else "false"
+        ) }}
+
+        {% if help_text %}
+
+            <p class="lifecycle-form-help">
+
+                {{ help_text }}
+
+            </p>
+
+        {% endif %}
+
+        {{ field_errors(field) }}
+
+    </div>
+
+{% endmacro %}
+
+
+{# ==================================================
+   Поле с чекбоксом
+   ================================================== #}
+
+{% macro render_checkbox(field, help_text="") %}
+
+    <div class="lifecycle-checkbox-group">
+
+        <label class="lifecycle-checkbox"
+               for="{{ field.id }}">
+
+            {{ field(
+                class_="lifecycle-checkbox-input"
+            ) }}
+
+            <span>
+
+                <strong>
+
+                    {{ field.label.text }}
+
+                </strong>
+
+                {% if help_text %}
+
+                    <small>{{ help_text }}</small>
+
+                {% endif %}
+
+            </span>
+
+        </label>
+
+        {{ field_errors(field) }}
+
+    </div>
+
+{% endmacro %}

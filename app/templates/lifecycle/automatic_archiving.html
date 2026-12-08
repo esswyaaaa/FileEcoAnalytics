@@ -1,0 +1,813 @@
+
+{% extends "lifecycle/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    format_percent,
+    metric_card,
+    status_badge,
+    empty_state,
+    notice,
+    render_field,
+    render_checkbox,
+    field_errors
+%}
+
+{% from "components/icons.html" import icon %}
+
+
+{% block lifecycle_title %}
+    Автоматическое архивирование
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+    Автоматическое архивирование
+{% endblock %}
+
+
+{% block lifecycle_description %}
+    Пакетное исполнение согласованных запросов
+    на архивирование по правилам хранения.
+{% endblock %}
+
+
+{% block lifecycle_breadcrumb %}
+    Автоматическое архивирование
+{% endblock %}
+
+
+{% block lifecycle_css %}
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/automatic_archiving.css'
+        ) }}"
+    >
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a
+        href="{{ url_for('lifecycle.automation') }}"
+        class="btn btn-secondary"
+    >
+        {{ icon("arrow-left", 18) }}
+        <span>Автоматизация</span>
+    </a>
+
+    <a
+        href="{{ url_for('lifecycle.archives') }}"
+        class="btn btn-secondary"
+    >
+        {{ icon("archive", 18) }}
+        <span>Реестр архивов</span>
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+<div class="automatic-archive-page">
+
+    <section class="automatic-archive-hero">
+
+        <div class="automatic-archive-hero-icon">
+            {{ icon("archive", 30) }}
+        </div>
+
+        <div class="automatic-archive-hero-content">
+
+            <span class="automatic-archive-eyebrow">
+                FILEECO ANALYTICS
+            </span>
+
+            <h2>Управление архивированием</h2>
+
+            <p>
+                Автоматическое исполнение запросов,
+                подтверждённых дата-стюардом,
+                с повторной проверкой правил хранения
+                и целостности данных.
+            </p>
+
+            <div class="automatic-archive-tags">
+
+                <span class="automatic-archive-tag">
+                    {{ icon("shield", 14) }}
+                    Контроль целостности
+                </span>
+
+                <span class="automatic-archive-tag">
+                    {{ icon("lock", 14) }}
+                    Только администратор
+                </span>
+
+                <span class="automatic-archive-tag">
+                    {{ icon("history", 14) }}
+                    Журналирование
+                </span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="
+        lifecycle-metrics-grid
+        lifecycle-metrics-grid-four
+    ">
+
+        {{ metric_card(
+            "Согласованные запросы",
+            overview.total_candidates,
+            "inbox",
+            "Потенциальные кандидаты"
+        ) }}
+
+        {{ metric_card(
+            "Объём кандидатов",
+            format_bytes(
+                overview.candidate_size_bytes
+            ),
+            "database",
+            "Исходный логический объём"
+        ) }}
+
+        {{ metric_card(
+            "Архивировано за запуск",
+            result.completed_archives
+                if result and not result.dry_run
+                else "—",
+            "archive",
+            "Результат текущего исполнения",
+            "success"
+        ) }}
+
+        {{ metric_card(
+            "Изменение объёма",
+            format_bytes(
+                result.size_difference_bytes
+            )
+                if result and not result.dry_run
+                else "—",
+            "analytics",
+            "Разница логических объёмов"
+        ) }}
+
+    </section>
+
+
+    <div class="automatic-archive-columns">
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                <div>
+                    <h2>Параметры обработки</h2>
+
+                    <p>
+                        Настройте пакет автоматического
+                        архивирования.
+                    </p>
+                </div>
+
+                {{ icon("settings", 22) }}
+
+            </div>
+
+            <form
+                method="POST"
+                id="automatic-archive-form"
+                class="automatic-archive-form"
+            >
+
+                {{ form.hidden_tag() }}
+
+                {% if form.csrf_token is defined %}{{ field_errors(form.csrf_token) }}{% endif %}
+
+                {{ render_field(
+                    form.source_id,
+                    "Ограничение области обработки."
+                ) }}
+
+                {{ render_field(
+                    form.batch_limit,
+                    "От 1 до 1000 запросов за запуск."
+                ) }}
+
+                <div class="automatic-archive-confirmation">
+
+                    {{ render_checkbox(
+                        form.confirmed,
+                        "Подтверждение требуется только "
+                        "для физического архивирования."
+                    ) }}
+
+                </div>
+
+                {{ field_errors(form.preview) }}
+
+                <div class="automatic-archive-actions">
+
+                    <button
+                        type="submit"
+                        name="{{ form.preview.name }}"
+                        value="1"
+                        class="btn btn-secondary"
+                        id="automatic-archive-preview"
+                    >
+                        {{ icon("eye", 18) }}
+                        Предпросмотр
+                    </button>
+
+                    <button
+                        type="submit"
+                        name="{{ form.execute.name }}"
+                        value="1"
+                        class="btn btn-primary"
+                        id="automatic-archive-execute"
+                    >
+                        {{ icon("archive", 18) }}
+                        Архивировать
+                    </button>
+
+                </div>
+
+                <div
+                    id="automatic-archive-loading"
+                    class="automatic-archive-loading"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                >
+                    <span
+                        class="automatic-archive-spinner"
+                    ></span>
+
+                    <span>
+                        Выполняется обработка запросов…
+                    </span>
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                <div>
+                    <h2>Периодическое исполнение</h2>
+
+                    <p>
+                        Интеграция с планировщиком Windows.
+                    </p>
+                </div>
+
+                {{ icon("clock", 22) }}
+
+            </div>
+
+            <div class="automatic-archive-schedule">
+
+                <div class="automatic-archive-schedule-row">
+
+                    <span>Разрешение запуска</span>
+
+                    {% if scheduled_enabled %}
+
+                        {{ status_badge(
+                            "active",
+                            "Разрешён"
+                        ) }}
+
+                    {% else %}
+
+                        {{ status_badge(
+                            "inactive",
+                            "Отключён"
+                        ) }}
+
+                    {% endif %}
+
+                </div>
+
+                <div class="automatic-archive-schedule-row">
+
+                    <span>Рекомендуемое расписание</span>
+
+                    <strong>Ежедневно, 19:00</strong>
+
+                </div>
+
+                <div class="automatic-archive-schedule-row">
+
+                    <span>Планировщик</span>
+
+                    <strong>Windows Task Scheduler</strong>
+
+                </div>
+
+                <div class="automatic-archive-schedule-row">
+
+                    <span>Размер пакета скрипта</span>
+
+                    <strong>100 запросов</strong>
+
+                </div>
+
+                <div class="automatic-archive-schedule-row">
+
+                    <span>Состояние задачи Windows</span>
+
+                    <strong>Проверяется в Windows</strong>
+
+                </div>
+
+            </div>
+
+            {{ notice(
+                "Безопасный режим",
+                "Автоматическое исполнение доступно "
+                "только для согласованных запросов. "
+                "Автоматическое удаление запрещено.",
+                "info"
+            ) }}
+
+        </section>
+
+    </div>
+
+
+    {% if result %}
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                <div>
+
+                    <h2>Результаты обработки</h2>
+
+                    <p>
+                        {% if result.dry_run %}
+                            Предварительная проверка
+                        {% else %}
+                            Физическое архивирование
+                        {% endif %}
+                        ·
+                        {{ "%.3f"|format(
+                            result.duration_seconds
+                        ) }} с
+                    </p>
+
+                </div>
+
+                {% if result.status == "interrupted" %}
+
+                    {{ status_badge(
+                        "failed",
+                        "Обработка прервана"
+                    ) }}
+
+                {% elif result.status ==
+                    "completed_with_errors" %}
+
+                    {{ status_badge(
+                        "warning",
+                        "Завершено с ошибками"
+                    ) }}
+
+                {% elif result.status ==
+                    "batch_completed" %}
+
+                    {{ status_badge(
+                        "completed",
+                        "Пакет обработан"
+                    ) }}
+
+                {% else %}
+
+                    {{ status_badge(
+                        "completed",
+                        "Завершено"
+                    ) }}
+
+                {% endif %}
+
+            </div>
+
+            {% if result.status == "interrupted" %}
+
+                {{ notice(
+                    "Обработка прервана",
+                    "Необходимо проверить состояние "
+                    "запросов и журнал операций.",
+                    "danger"
+                ) }}
+
+            {% elif result.dry_run %}
+
+                {{ notice(
+                    "Предварительный режим",
+                    "Физическое архивирование "
+                    "не выполнялось.",
+                    "info"
+                ) }}
+
+            {% endif %}
+
+            {% if not result.dry_run
+                and not result.audit_saved %}
+
+                {{ notice(
+                    "Ошибка журналирования",
+                    "Не удалось сохранить итоговую "
+                    "запись пакетной обработки.",
+                    "warning"
+                ) }}
+
+            {% endif %}
+
+
+            <div class="
+                lifecycle-metrics-grid
+                lifecycle-metrics-grid-six
+            ">
+
+                {{ metric_card(
+                    "Обработано",
+                    result.processed_candidates,
+                    "file"
+                ) }}
+
+                {{ metric_card(
+                    "Готово",
+                    result.ready_candidates,
+                    "success"
+                ) }}
+
+                {{ metric_card(
+                    "Архивировано",
+                    result.completed_archives,
+                    "archive"
+                ) }}
+
+                {{ metric_card(
+                    "Пропущено",
+                    result.skipped_candidates,
+                    "info"
+                ) }}
+
+                {{ metric_card(
+                    "Ошибок",
+                    result.failed_candidates,
+                    "error"
+                ) }}
+
+                {{ metric_card(
+                    "Требуют сверки",
+                    result.reconciliation_required,
+                    "warning"
+                ) }}
+
+            </div>
+
+
+            {% if not result.dry_run
+                and result.original_size_bytes > 0 %}
+
+                {% set original =
+                    result.original_size_bytes
+                %}
+
+                {% set archived =
+                    result.archive_size_bytes
+                %}
+
+                {% set difference =
+                    result.size_difference_bytes
+                %}
+
+                {% set max_size =
+                    [original, archived]|max
+                %}
+
+                <div class="automatic-archive-comparison">
+
+                    <h3>Изменение объёма данных</h3>
+
+                    <div class="automatic-archive-bar-label">
+
+                        <span>Исходный объём</span>
+
+                        <strong>
+                            {{ format_bytes(original) }}
+                        </strong>
+
+                    </div>
+
+                    <div class="automatic-archive-bar">
+
+                        <div
+                            class="automatic-archive-bar-before"
+                            style="width: {{
+                                original / max_size * 100
+                            }}%"
+                        ></div>
+
+                    </div>
+
+                    <div class="automatic-archive-bar-label">
+
+                        <span>Архивный объём</span>
+
+                        <strong>
+                            {{ format_bytes(archived) }}
+                        </strong>
+
+                    </div>
+
+                    <div class="automatic-archive-bar">
+
+                        <div
+                            class="automatic-archive-bar-after"
+                            style="width: {{
+                                archived / max_size * 100
+                            }}%"
+                        ></div>
+
+                    </div>
+
+                    <div class="automatic-archive-saving">
+
+                        <span>
+                            Разница логических объёмов
+                        </span>
+
+                        <strong class="{{
+                            'automatic-archive-positive'
+                            if difference >= 0
+                            else 'automatic-archive-negative'
+                        }}">
+
+                            {{ format_bytes(difference) }}
+
+                            ·
+
+                            {{ format_percent(
+                                difference / original * 100
+                            ) }}
+
+                        </strong>
+
+                    </div>
+
+                    <p class="automatic-archive-muted">
+
+                        Показатель не является измерением
+                        фактически освобождённого места
+                        на физическом накопителе.
+
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <section class="lifecycle-panel">
+
+            <div class="lifecycle-panel-header">
+
+                <div>
+
+                    <h2>Обработанные запросы</h2>
+
+                    <p>
+                        Записей:
+                        {{ result.results|length }}
+                    </p>
+
+                </div>
+
+            </div>
+
+            {% if result.results %}
+
+                <div class="automatic-archive-filters">
+
+                    <input
+                        type="search"
+                        id="automatic-archive-search"
+                        class="automatic-archive-input"
+                        placeholder="Поиск по имени файла..."
+                        aria-label="Поиск по имени файла"
+                    >
+
+                    <select
+                        id="automatic-archive-status"
+                        class="automatic-archive-input"
+                        aria-label="Фильтр по статусу"
+                    >
+                        <option value="">
+                            Все статусы
+                        </option>
+
+                        <option value="ready">
+                            Готово
+                        </option>
+
+                        <option value="completed">
+                            Архивировано
+                        </option>
+
+                        <option value="skipped">
+                            Пропущено
+                        </option>
+
+                        <option value="failed">
+                            Ошибка
+                        </option>
+
+                        <option value="reconciliation_required">
+                            Требуется сверка
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="lifecycle-table-wrapper">
+
+                    <table class="lifecycle-table">
+
+                        <thead>
+                            <tr>
+                                <th>Запрос</th>
+                                <th>Файл</th>
+                                <th>Объём</th>
+                                <th>Статус</th>
+                                <th>Результат</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in result.results %}
+
+                                <tr
+                                    data-auto-archive-row
+                                    data-status="{{ item.status }}"
+                                >
+
+                                    <td>
+
+                                        <a
+                                            href="{{ url_for(
+                                                'lifecycle.request_detail',
+                                                request_id=item.request_id
+                                            ) }}"
+                                            class="lifecycle-text-link"
+                                        >
+                                            #{{ item.request_id }}
+                                        </a>
+
+                                    </td>
+
+                                    <td>
+
+                                        <div class="lifecycle-file-cell">
+
+                                            <div class="lifecycle-file-icon">
+
+                                                {{ icon("file", 18) }}
+
+                                            </div>
+
+                                            <div class="lifecycle-file-info">
+
+                                                <span class="lifecycle-file-name">
+
+                                                    {{ item.get(
+                                                        "file_name",
+                                                        "Файл недоступен"
+                                                    ) }}
+
+                                                </span>
+
+                                                <span class="lifecycle-file-path">
+
+                                                    {{ item.get(
+                                                        "relative_path",
+                                                        ""
+                                                    ) }}
+
+                                                </span>
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+                                    <td class="lifecycle-nowrap">
+
+                                        {{ format_bytes(
+                                            item.size_bytes
+                                        ) }}
+
+                                    </td>
+
+                                    <td>
+
+                                        {% if item.status == "skipped" %}
+
+                                            {{ status_badge(
+                                                "warning",
+                                                "Пропущено"
+                                            ) }}
+
+                                        {% elif item.status ==
+                                            "completed" %}
+
+                                            {{ status_badge(
+                                                "completed",
+                                                "Архивировано"
+                                            ) }}
+
+                                        {% else %}
+
+                                            {{ status_badge(
+                                                item.status
+                                            ) }}
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+                                        {{ item.message }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p
+                    id="automatic-archive-empty"
+                    class="automatic-archive-muted"
+                    hidden
+                >
+                    По заданным параметрам ничего не найдено.
+                </p>
+
+            {% else %}
+
+                {{ empty_state(
+                    "Нет подходящих запросов",
+                    "Подтверждённые запросы на "
+                    "автоматическое архивирование "
+                    "отсутствуют.",
+                    "archive"
+                ) }}
+
+            {% endif %}
+
+        </section>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+
+{% block lifecycle_js %}
+
+    <script
+        src="{{ url_for(
+            'static',
+            filename='js/automatic_archiving.js'
+        ) }}"
+        defer
+    ></script>
+
+{% endblock %}

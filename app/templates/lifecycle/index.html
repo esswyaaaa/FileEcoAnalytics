@@ -1,0 +1,1387 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    format_bytes,
+    format_percent,
+    metric_card,
+    status_badge,
+    action_badge,
+    origin_badge,
+    empty_state,
+    section_heading,
+    notice,
+    progress_bar
+%}
+
+
+{% block lifecycle_title %}
+
+    Обзор жизненного цикла
+
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+
+    Жизненный цикл данных
+
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    Контроль сроков хранения, управление архивами,
+    согласование операций и оценка результатов
+    оптимизации файловых объектов.
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for(
+        'lifecycle.index',
+        source_id=source_id or ''
+    ) }}"
+       class="btn btn-secondary">
+
+        {{ icon("refresh", 17) }}
+
+        <span>Обновить</span>
+
+    </a>
+
+    {% if lifecycle_permissions.can_create_requests %}
+
+        <a href="{{ url_for(
+            'lifecycle.create_request'
+        ) }}"
+           class="btn btn-primary">
+
+            {{ icon("plus", 18) }}
+
+            <span>Создать запрос</span>
+
+        </a>
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_notices %}
+
+    {% if overview.requires_attention %}
+
+        {{ notice(
+            "Требуется внимание",
+            "Обнаружены операции или архивные объекты,
+            состояние которых необходимо проверить.
+            Ознакомьтесь с реестром запросов и архивов.",
+            "warning"
+        ) }}
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% set inventory = overview.inventory %}
+
+{% set policies = overview.policies %}
+
+{% set expiration = overview.expiration %}
+
+{% set requests = overview.requests %}
+
+{% set archives = overview.archives %}
+
+{% set optimization = overview.optimization %}
+
+
+<!-- ==================================================
+     Панель фильтрации
+     ================================================== -->
+
+<div class="lifecycle-panel
+            lifecycle-overview-toolbar">
+
+    <form method="get"
+          action="{{ url_for('lifecycle.index') }}"
+          class="lifecycle-source-filter">
+
+        <div class="lifecycle-filter-icon">
+
+            {{ icon("filter", 20) }}
+
+        </div>
+
+        <div class="lifecycle-source-field">
+
+            <label for="overview-source">
+
+                Источник данных
+
+            </label>
+
+            <select name="source_id"
+                    id="overview-source"
+                    class="lifecycle-form-control">
+
+                <option value="">
+
+                    Все доступные источники
+
+                </option>
+
+                {% for source in sources %}
+
+                    <option value="{{ source.id }}"
+
+                        {% if source_id == source.id %}
+                            selected
+                        {% endif %}>
+
+                        {{ source.name }}
+
+                        {% if not source.is_active %}
+                            (отключён)
+                        {% endif %}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-secondary">
+
+            {{ icon("filter", 16) }}
+
+            Применить
+
+        </button>
+
+    </form>
+
+
+    <div class="lifecycle-overview-meta">
+
+        <span class="lifecycle-meta-item">
+
+            {{ icon("database", 16) }}
+
+            Источников:
+
+            <strong>
+
+                {{ overview.sources_count }}
+
+            </strong>
+
+        </span>
+
+        <span class="lifecycle-meta-item">
+
+            <span class="lifecycle-live-dot"></span>
+
+            Активных:
+
+            <strong>
+
+                {{ overview.active_sources_count }}
+
+            </strong>
+
+        </span>
+
+    </div>
+
+</div>
+
+
+<!-- ==================================================
+     Основные показатели
+     ================================================== -->
+
+<section class="lifecycle-overview-section"
+         aria-label="Основные показатели">
+
+    {{ section_heading(
+        "Состояние данных",
+        "Ключевые показатели выбранной области
+        инвентаризации и жизненного цикла.",
+        "dashboard"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-six">
+
+        {{ metric_card(
+            "Активные файлы",
+            inventory.present_files,
+            "file",
+            "Логический объём: "
+            ~ format_bytes(
+                inventory.present_size_bytes
+            ),
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Активные правила",
+            policies.active,
+            "settings",
+            "Правила хранения всех категорий",
+            "success"
+        ) }}
+
+
+        {{ metric_card(
+            "Истёкший срок",
+            expiration.expired_files,
+            "clock",
+            "Файлы с истёкшим сроком хранения",
+            "warning"
+            if expiration.expired_files > 0
+            else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Ожидают подтверждения",
+            requests.pending,
+            "layers",
+            "Запросы на согласовании",
+            "warning"
+            if requests.pending > 0
+            else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Архивировано",
+            archives.verified_archived_count,
+            "archive",
+            "Архивы с зарегистрированной проверкой",
+            "success"
+        ) }}
+
+
+        {{ metric_card(
+            "Операции удаления",
+            requests.completed_deletions,
+            "delete",
+            "Завершённые запросы на удаление",
+            "neutral"
+        ) }}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Состояние запросов
+     ================================================== -->
+
+<div class="lifecycle-dashboard-grid">
+
+    <section class="lifecycle-panel
+                    lifecycle-distribution-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Распределение запросов",
+                "Текущее состояние операций",
+                "analytics"
+            ) }}
+
+            <a href="{{ url_for(
+                'lifecycle.requests',
+                source_id=source_id or ''
+            ) }}"
+               class="lifecycle-text-link">
+
+                Реестр
+
+                {{ icon("arrow-right", 16) }}
+
+            </a>
+
+        </div>
+
+
+        {% if requests.total > 0 %}
+
+            <div class="lifecycle-distribution-layout">
+
+                <div class="lifecycle-donut-wrapper">
+
+                    {% set status_colors = {
+
+                        "pending": "#f59e0b",
+                        "approved": "#3b82f6",
+                        "rejected": "#ef4444",
+                        "cancelled": "#94a3b8",
+                        "executing": "#8b5cf6",
+                        "completed": "#10b981",
+                        "failed": "#dc2626",
+                        "reconciliation_required": "#f97316"
+
+                    } %}
+
+                    {% set chart = namespace(
+                        offset=0
+                    ) %}
+
+                    <svg class="lifecycle-donut"
+                         viewBox="0 0 200 200"
+                         role="img"
+                         aria-label="Распределение
+                         запросов по статусам">
+
+                        <circle
+                            class="lifecycle-donut-track"
+                            cx="100"
+                            cy="100"
+                            r="76"
+                            fill="none"
+                            stroke-width="22"
+                        />
+
+                        {% for item in
+                            requests.status_distribution %}
+
+                            {% if item.count > 0 %}
+
+                                {% set segment = (
+                                    item.count
+                                    / requests.total
+                                    * 100
+                                ) %}
+
+                                <circle
+                                    cx="100"
+                                    cy="100"
+                                    r="76"
+                                    fill="none"
+                                    stroke="{{ status_colors.get(
+                                        item.status,
+                                        '#94a3b8'
+                                    ) }}"
+                                    stroke-width="22"
+                                    pathLength="100"
+                                    stroke-dasharray="{{ segment }}
+                                    {{ 100 - segment }}"
+                                    stroke-dashoffset="{{ -chart.offset }}"
+                                    transform="rotate(
+                                        -90 100 100
+                                    )">
+
+                                    <title>
+
+                                        {{ item.title }}:
+                                        {{ item.count }}
+
+                                    </title>
+
+                                </circle>
+
+                                {% set chart.offset = (
+                                    chart.offset + segment
+                                ) %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+
+                        <text
+                            x="100"
+                            y="97"
+                            text-anchor="middle"
+                            class="lifecycle-donut-value">
+
+                            {{ requests.total }}
+
+                        </text>
+
+                        <text
+                            x="100"
+                            y="120"
+                            text-anchor="middle"
+                            class="lifecycle-donut-label">
+
+                            Всего запросов
+
+                        </text>
+
+                    </svg>
+
+                </div>
+
+
+                <div class="lifecycle-chart-legend">
+
+                    {% for item in
+                        requests.status_distribution %}
+
+                        <div class="lifecycle-legend-row">
+
+                            <span
+                                class="lifecycle-legend-dot"
+                                style="background-color:
+                                {{ status_colors.get(
+                                    item.status,
+                                    '#94a3b8'
+                                ) }}">
+
+                            </span>
+
+                            <span class="lifecycle-legend-label">
+
+                                {{ item.title }}
+
+                            </span>
+
+                            <strong>
+
+                                {{ item.count }}
+
+                            </strong>
+
+                            <span class="lifecycle-legend-percent">
+
+                                {{ "%.1f" | format(
+                                    item.percent
+                                ) }}%
+
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-panel-divider"></div>
+
+
+            {{ progress_bar(
+                requests.completed,
+                requests.total,
+                "Доля завершённых запросов",
+                "success"
+            ) }}
+
+        {% else %}
+
+            {{ empty_state(
+                "Запросов пока нет",
+                "Распределение появится после
+                создания запросов жизненного цикла.",
+                "layers"
+            ) }}
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ==============================================
+         Контроль сроков хранения
+         ============================================== -->
+
+    <section class="lifecycle-panel
+                    lifecycle-expiration-panel">
+
+        <div class="lifecycle-panel-header">
+
+            {{ section_heading(
+                "Контроль сроков хранения",
+                "Результаты применения правил",
+                "clock"
+            ) }}
+
+            <a href="{{ url_for(
+                'lifecycle.expiration',
+                source_id=source_id or ''
+            ) }}"
+               class="lifecycle-text-link">
+
+                Подробнее
+
+                {{ icon("arrow-right", 16) }}
+
+            </a>
+
+        </div>
+
+
+        <div class="lifecycle-expiration-summary">
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-danger">
+
+                    {{ icon("clock", 20) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Срок истёк
+
+                    </strong>
+
+                    <span>
+
+                        Требуют рассмотрения
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ expiration.expired_files }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-warning">
+
+                    {{ icon("warning", 20) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Срок истекает
+
+                    </strong>
+
+                    <span>
+
+                        В течение
+                        {{ overview.warning_days }}
+                        дней
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ expiration.expiring_soon_files }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-success">
+
+                    {{ icon("success", 20) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Срок не истёк
+
+                    </strong>
+
+                    <span>
+
+                        Хранение продолжается
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ expiration.valid_files }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-summary-item">
+
+                <div class="lifecycle-summary-icon
+                            lifecycle-summary-neutral">
+
+                    {{ icon("settings", 20) }}
+
+                </div>
+
+                <div class="lifecycle-summary-text">
+
+                    <strong>
+
+                        Правило отсутствует
+
+                    </strong>
+
+                    <span>
+
+                        Не определён срок хранения
+
+                    </span>
+
+                </div>
+
+                <strong class="lifecycle-summary-value">
+
+                    {{ expiration.no_policy_files }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-panel-divider"></div>
+
+
+        <div class="lifecycle-quick-action">
+
+            <div>
+
+                <strong>
+
+                    Управление правилами
+
+                </strong>
+
+                <p>
+
+                    Настройте сроки хранения
+                    для категорий файлов.
+
+                </p>
+
+            </div>
+
+            <a href="{{ url_for(
+                'lifecycle.policies'
+            ) }}"
+               class="btn btn-secondary">
+
+                {{ icon("settings", 17) }}
+
+                Правила
+
+            </a>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     Результаты архивирования
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-compression-panel">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Результаты архивирования",
+            "Сравнение логического объёма исходных
+            и архивированных данных.",
+            "archive"
+        ) }}
+
+        <a href="{{ url_for(
+            'lifecycle.archives',
+            source_id=source_id or ''
+        ) }}"
+           class="lifecycle-text-link">
+
+            Все архивы
+
+            {{ icon("arrow-right", 16) }}
+
+        </a>
+
+    </div>
+
+
+    {% if archives.verified_archived_count > 0 %}
+
+        <div class="lifecycle-compression-metrics">
+
+            <div class="lifecycle-compression-metric">
+
+                <span>
+
+                    Исходный объём
+
+                </span>
+
+                <strong>
+
+                    {{ format_bytes(
+                        archives.original_size_bytes
+                    ) }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-compression-arrow">
+
+                {{ icon("arrow-right", 25) }}
+
+            </div>
+
+
+            <div class="lifecycle-compression-metric">
+
+                <span>
+
+                    Архивный объём
+
+                </span>
+
+                <strong>
+
+                    {{ format_bytes(
+                        archives.archive_size_bytes
+                    ) }}
+
+                </strong>
+
+            </div>
+
+
+            <div class="lifecycle-compression-metric
+                        lifecycle-compression-result">
+
+                <span>
+
+                    Сокращение объёма
+
+                </span>
+
+                <strong class="
+                    {% if archives.size_difference_bytes > 0 %}
+                        lifecycle-text-success
+                    {% elif archives.size_difference_bytes < 0 %}
+                        lifecycle-text-warning
+                    {% endif %}
+                ">
+
+                    {{ format_percent(
+                        archives.compression_percent
+                    ) }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        {% set max_size = [
+
+            archives.original_size_bytes,
+
+            archives.archive_size_bytes,
+
+            1
+
+        ] | max %}
+
+
+        <div class="lifecycle-volume-chart">
+
+            <div class="lifecycle-volume-row">
+
+                <div class="lifecycle-volume-label">
+
+                    <span>Исходные данные</span>
+
+                    <strong>
+
+                        {{ format_bytes(
+                            archives.original_size_bytes
+                        ) }}
+
+                    </strong>
+
+                </div>
+
+                <div class="lifecycle-volume-track">
+
+                    <div class="lifecycle-volume-fill
+                                lifecycle-volume-original"
+
+                         style="width: {{
+                            archives.original_size_bytes
+                            / max_size
+                            * 100
+                         }}%">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="lifecycle-volume-row">
+
+                <div class="lifecycle-volume-label">
+
+                    <span>Архивные данные</span>
+
+                    <strong>
+
+                        {{ format_bytes(
+                            archives.archive_size_bytes
+                        ) }}
+
+                    </strong>
+
+                </div>
+
+                <div class="lifecycle-volume-track">
+
+                    <div class="lifecycle-volume-fill
+                                lifecycle-volume-archive"
+
+                         style="width: {{
+                            archives.archive_size_bytes
+                            / max_size
+                            * 100
+                         }}%">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="lifecycle-compression-footer">
+
+            <span>
+
+                Разница логических объёмов
+
+            </span>
+
+            <strong class="
+                {% if archives.size_difference_bytes > 0 %}
+                    lifecycle-text-success
+                {% elif archives.size_difference_bytes < 0 %}
+                    lifecycle-text-warning
+                {% endif %}
+            ">
+
+                {{ format_bytes(
+                    archives.size_difference_bytes
+                ) }}
+
+            </strong>
+
+        </div>
+
+
+        {% if archives.size_difference_bytes < 0 %}
+
+            {{ notice(
+                "Архивный объём превышает исходный",
+                "Для небольших или уже сжатых файлов
+                служебные данные ZIP-архива могут
+                увеличивать итоговый объём.",
+                "warning"
+            ) }}
+
+        {% endif %}
+
+    {% else %}
+
+        {{ empty_state(
+            "Архивирование ещё не выполнялось",
+            "После завершения первой подтверждённой
+            операции здесь появятся показатели
+            архивирования.",
+            "archive"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Оценка оптимизации
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Результаты оптимизации",
+        "Учётные показатели завершённых операций.",
+        "analytics"
+    ) }}
+
+
+    <div class="lifecycle-metrics-grid
+                lifecycle-metrics-grid-four">
+
+        {{ metric_card(
+            "Операции вывода из хранения",
+            optimization.completed_removal_operations,
+            "layers",
+            "Завершённые архивирования и удаления",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Удалённый логический объём",
+            format_bytes(
+                optimization.deleted_logical_bytes
+            ),
+            "delete",
+            "По истории завершённых удалений",
+            "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Разница объёмов архивов",
+            format_bytes(
+                optimization.archive_size_difference_bytes
+            ),
+            "archive",
+            "Исходный объём минус архивный",
+            "success"
+            if optimization.archive_size_difference_bytes > 0
+            else "neutral"
+        ) }}
+
+
+        {{ metric_card(
+            "Учётная экономия",
+            format_bytes(
+                optimization.estimated_accounting_savings_bytes
+            ),
+            "analytics",
+            "Расчётная оценка по метаданным",
+            "success"
+            if optimization.estimated_accounting_savings_bytes > 0
+            else "neutral"
+        ) }}
+
+    </div>
+
+
+    {{ notice(
+        "Методика расчёта",
+        optimization.calculation_note,
+        "info"
+    ) }}
+
+</section>
+
+
+<!-- ==================================================
+     Последние запросы
+     ================================================== -->
+
+<section class="lifecycle-panel
+                lifecycle-recent-requests">
+
+    <div class="lifecycle-panel-header">
+
+        {{ section_heading(
+            "Последние запросы",
+            "Недавно созданные запросы
+            жизненного цикла.",
+            "history"
+        ) }}
+
+        <a href="{{ url_for(
+            'lifecycle.requests',
+            source_id=source_id or ''
+        ) }}"
+           class="lifecycle-text-link">
+
+            Все запросы
+
+            {{ icon("arrow-right", 16) }}
+
+        </a>
+
+    </div>
+
+
+    {% if requests.latest_requests %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">
+
+                            Файл
+
+                        </th>
+
+                        <th scope="col">
+
+                            Операция
+
+                        </th>
+
+                        <th scope="col">
+
+                            Размер
+
+                        </th>
+
+                        <th scope="col">
+
+                            Основание
+
+                        </th>
+
+                        <th scope="col">
+
+                            Статус
+
+                        </th>
+
+                        <th scope="col">
+
+                            <span class="sr-only">
+
+                                Действия
+
+                            </span>
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in
+                        requests.latest_requests %}
+
+                        <tr>
+
+                            <td>
+
+                                <div class="lifecycle-file-cell">
+
+                                    <div class="lifecycle-file-icon">
+
+                                        {{ icon("file", 20) }}
+
+                                    </div>
+
+                                    <div class="lifecycle-file-info">
+
+                                        <a href="{{ url_for(
+                                            'lifecycle.request_detail',
+                                            request_id=item.id
+                                        ) }}"
+                                           class="lifecycle-file-name"
+                                           title="{{ item.relative_path }}">
+
+                                            {{ item.file_name }}
+
+                                        </a>
+
+                                        <span class="lifecycle-file-path">
+
+                                            {{ item.source_name }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+
+                            <td>
+
+                                {{ action_badge(
+                                    item.action
+                                ) }}
+
+                            </td>
+
+
+                            <td class="lifecycle-nowrap">
+
+                                {{ format_bytes(
+                                    item.size_bytes
+                                ) }}
+
+                            </td>
+
+
+                            <td>
+
+                                {{ origin_badge(
+                                    item.origin
+                                ) }}
+
+                            </td>
+
+
+                            <td>
+
+                                {{ status_badge(
+                                    item.status,
+                                    item.status_title
+                                ) }}
+
+                            </td>
+
+
+                            <td>
+
+                                <a href="{{ url_for(
+                                    'lifecycle.request_detail',
+                                    request_id=item.id
+                                ) }}"
+                                   class="icon-btn"
+                                   title="Открыть запрос"
+                                   aria-label="Открыть запрос
+                                   {{ item.id }}">
+
+                                    {{ icon(
+                                        "chevron-right",
+                                        19
+                                    ) }}
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        {{ empty_state(
+            "Запросы отсутствуют",
+            "Здесь будут отображаться последние
+            запросы на архивирование и удаление.",
+            "inbox",
+            url_for("lifecycle.create_request")
+                if lifecycle_permissions.can_create_requests
+                else none,
+            "Создать запрос"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==================================================
+     Быстрые переходы
+     ================================================== -->
+
+<section class="lifecycle-overview-section">
+
+    {{ section_heading(
+        "Управление данными",
+        "Быстрый переход к инструментам
+        жизненного цикла.",
+        "layers"
+    ) }}
+
+
+    {% set quick_links = [
+
+        (
+            "Правила хранения",
+            "Настройка сроков по категориям файлов",
+            "settings",
+            "lifecycle.policies",
+            lifecycle_permissions.can_view_policies
+        ),
+
+        (
+            "Сроки хранения",
+            "Поиск файлов с истёкшим сроком",
+            "clock",
+            "lifecycle.expiration",
+            true
+        ),
+
+        (
+            "Запросы",
+            "Создание, согласование и исполнение",
+            "layers",
+            "lifecycle.requests",
+            true
+        ),
+
+        (
+            "Архивное хранилище",
+            "Реестр архивированных объектов",
+            "archive",
+            "lifecycle.archives",
+            true
+        ),
+
+        (
+            "Автоматизация",
+            "Пакетное формирование запросов",
+            "refresh",
+            "lifecycle.automation",
+            lifecycle_permissions.can_run_automation
+        ),
+
+        (
+            "Журнал операций",
+            "История действий пользователей",
+            "history",
+            "lifecycle.audit",
+            lifecycle_permissions.can_view_audit
+        )
+
+    ] %}
+
+
+    <div class="lifecycle-quick-links-grid">
+
+        {% for title, description, icon_name,
+            endpoint, allowed in quick_links %}
+
+            {% if allowed %}
+
+                <a href="{{ url_for(endpoint) }}"
+                   class="lifecycle-quick-link">
+
+                    <div class="lifecycle-quick-link-icon">
+
+                        {{ icon(icon_name, 23) }}
+
+                    </div>
+
+                    <div class="lifecycle-quick-link-content">
+
+                        <strong>
+
+                            {{ title }}
+
+                        </strong>
+
+                        <span>
+
+                            {{ description }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="lifecycle-quick-link-arrow">
+
+                        {{ icon("arrow-right", 19) }}
+
+                    </div>
+
+                </a>
+
+            {% endif %}
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<!-- ==================================================
+     Информация о состоянии отчёта
+     ================================================== -->
+
+<div class="lifecycle-report-meta">
+
+    {{ icon("info", 15) }}
+
+    <span>
+
+        Показатели сформированы на основании
+        текущих записей инвентаризации, правил
+        хранения и истории операций.
+
+        Правила хранения и количество доступных
+        источников отображаются для всей доступной
+        пользователю области.
+
+    </span>
+
+</div>
+
+
+{% endblock %}

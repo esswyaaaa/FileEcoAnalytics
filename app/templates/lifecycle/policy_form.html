@@ -1,0 +1,853 @@
+{% extends "lifecycle/base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% from "lifecycle/macros.html" import
+    section_heading,
+    notice
+%}
+
+
+<!-- ==================================================
+     Локальный макрос отображения поля
+     ================================================== -->
+
+{% macro render_field(field, help_text="") %}
+
+    <div class="lifecycle-form-field
+        {% if field.errors %}
+            lifecycle-field-invalid
+        {% endif %}">
+
+        <label for="{{ field.id }}"
+               class="lifecycle-form-label">
+
+            {{ field.label.text }}
+
+            {% if field.flags.required %}
+
+                <span class="lifecycle-required">*</span>
+
+            {% endif %}
+
+        </label>
+
+
+        {{ field(
+            class="lifecycle-form-control",
+            aria_invalid="true" if field.errors else "false",
+            aria_describedby=field.id ~ "-help"
+        ) }}
+
+
+        <div id="{{ field.id }}-help">
+
+            {% if help_text %}
+
+                <p class="lifecycle-field-help">
+
+                    {{ help_text }}
+
+                </p>
+
+            {% endif %}
+
+
+            {% for error in field.errors %}
+
+                <span class="lifecycle-field-error">
+
+                    {{ icon("error", 15) }}
+
+                    {{ error }}
+
+                </span>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+{% endmacro %}
+
+
+{% block lifecycle_title %}
+
+    {% if mode == "edit" %}
+
+        Редактирование правила
+
+    {% else %}
+
+        Создание правила
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_heading %}
+
+    {% if mode == "edit" %}
+
+        Редактирование правила хранения
+
+    {% else %}
+
+        Новое правило хранения
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_description %}
+
+    {% if mode == "edit" %}
+
+        Изменение параметров хранения
+        и обработки файлов выбранной категории.
+
+    {% else %}
+
+        Настройка срока хранения данных
+        и действий после его истечения.
+
+    {% endif %}
+
+{% endblock %}
+
+
+{% block lifecycle_actions %}
+
+    <a href="{{ url_for('lifecycle.policies') }}"
+       class="btn btn-secondary">
+
+        {{ icon("arrow-left", 17) }}
+
+        К списку правил
+
+    </a>
+
+{% endblock %}
+
+
+{% block lifecycle_content %}
+
+
+{% if mode == "edit" and policy %}
+
+    <div class="lifecycle-panel
+                lifecycle-edit-context">
+
+        <div class="lifecycle-file-cell">
+
+            <div class="lifecycle-file-icon">
+
+                {{ icon("settings", 25) }}
+
+            </div>
+
+            <div class="lifecycle-file-info">
+
+                <strong class="lifecycle-file-name">
+
+                    {{ policy.name }}
+
+                </strong>
+
+                <span class="lifecycle-file-path">
+
+                    Правило хранения №{{ policy.id }}
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        {% if policy.is_active %}
+
+            <span class="lifecycle-badge
+                         lifecycle-badge-success">
+
+                <span class="lifecycle-status-dot"></span>
+
+                Активно
+
+            </span>
+
+        {% else %}
+
+            <span class="lifecycle-badge
+                         lifecycle-badge-neutral">
+
+                Отключено
+
+            </span>
+
+        {% endif %}
+
+    </div>
+
+{% endif %}
+
+
+<div class="lifecycle-form-layout">
+
+
+    <!-- ==============================================
+         Основная форма
+         ============================================== -->
+
+    <form method="post"
+
+          action="{% if mode == 'edit' %}{{ url_for(
+              'lifecycle.edit_policy',
+              policy_id=policy.id
+          ) }}{% else %}{{ url_for(
+              'lifecycle.create_policy'
+          ) }}{% endif %}"
+
+          class="lifecycle-form
+                 lifecycle-policy-form"
+
+          id="retention-policy-form">
+
+
+        {{ form.hidden_tag() }}
+
+
+        {% if (form.csrf_token.errors if form.csrf_token is defined else []) %}
+
+            {% for error in (form.csrf_token.errors if form.csrf_token is defined else []) %}
+
+                {{ notice(
+                    "Ошибка безопасности формы",
+                    error,
+                    "warning"
+                ) }}
+
+            {% endfor %}
+
+        {% endif %}
+
+
+        <!-- ==========================================
+             Основные сведения
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-form-section">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Основные сведения",
+                    "Название, категория и назначение
+                    правила хранения.",
+                    "file"
+                ) }}
+
+            </div>
+
+
+            <div class="lifecycle-form-fields">
+
+                {{ render_field(
+                    form.name,
+                    "Используйте понятное название,
+                    отражающее назначение правила."
+                ) }}
+
+
+                {{ render_field(
+                    form.category,
+                    "Для каждой категории данных
+                    допускается одно правило хранения."
+                ) }}
+
+
+                {{ render_field(
+                    form.description,
+                    "Необязательное описание.
+                    Максимум 2000 символов."
+                ) }}
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Параметры срока хранения
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-form-section">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Срок хранения",
+                    "Настройка продолжительности
+                    и основания расчёта срока.",
+                    "clock"
+                ) }}
+
+            </div>
+
+
+            <div class="lifecycle-form-fields">
+
+                <div class="lifecycle-form-grid">
+
+                    {{ render_field(
+                        form.retention_days,
+                        "Допустимый диапазон:
+                        от 1 до 36 500 дней."
+                    ) }}
+
+
+                    {{ render_field(
+                        form.date_basis,
+                        "Дата файла, относительно которой
+                        рассчитывается срок хранения."
+                    ) }}
+
+                </div>
+
+
+                <div class="lifecycle-retention-formula">
+
+                    <div class="lifecycle-formula-icon">
+
+                        {{ icon("clock", 23) }}
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Расчёт даты истечения срока
+
+                        </strong>
+
+                        <div class="lifecycle-formula-expression">
+
+                            Исходная дата
+
+                            <span>+</span>
+
+                            Срок хранения
+
+                            <span>=</span>
+
+                            Дата истечения
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Действия после истечения срока
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-form-section">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Обработка данных",
+                    "Настройка действий после
+                    истечения срока хранения.",
+                    "archive"
+                ) }}
+
+            </div>
+
+
+            <div class="lifecycle-form-fields">
+
+                {{ render_field(
+                    form.expiration_action,
+                    "Выберите архивирование или
+                    ручное рассмотрение файла."
+                ) }}
+
+
+                <div class="lifecycle-toggle-card">
+
+                    <div class="lifecycle-toggle-icon">
+
+                        {{ icon("refresh", 23) }}
+
+                    </div>
+
+
+                    <div class="lifecycle-toggle-content">
+
+                        <label for="{{ form.automatic_archive.id }}"
+                               class="lifecycle-toggle-title">
+
+                            Автоматическое формирование запросов
+
+                        </label>
+
+                        <p>
+
+                            При запуске автоматизации
+                            система создаёт запросы
+                            на архивирование подходящих
+                            файлов с истёкшим сроком.
+
+                        </p>
+
+                        <span class="lifecycle-field-help">
+
+                            Доступно только при выборе
+                            действия «Архивирование».
+
+                        </span>
+
+
+                        {% for error in form.automatic_archive.errors %}
+
+                            <span class="lifecycle-field-error">
+
+                                {{ icon("error", 15) }}
+
+                                {{ error }}
+
+                            </span>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <div class="lifecycle-switch">
+
+                        {{ form.automatic_archive(
+                            class="lifecycle-switch-input"
+                        ) }}
+
+                        <label for="{{ form.automatic_archive.id }}"
+                               class="lifecycle-switch-track"
+                               aria-hidden="true">
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Активность правила
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-form-section">
+
+            <div class="lifecycle-panel-header">
+
+                {{ section_heading(
+                    "Состояние правила",
+                    "Управление применением
+                    настроенных параметров.",
+                    "settings"
+                ) }}
+
+            </div>
+
+
+            <div class="lifecycle-toggle-card">
+
+                <div class="lifecycle-toggle-icon">
+
+                    {{ icon("success", 23) }}
+
+                </div>
+
+
+                <div class="lifecycle-toggle-content">
+
+                    <label for="{{ form.is_active.id }}"
+                           class="lifecycle-toggle-title">
+
+                        Правило активно
+
+                    </label>
+
+                    <p>
+
+                        Активное правило используется
+                        при определении сроков хранения.
+                        Отключённое правило сохраняется
+                        в системе, но не применяется.
+
+                    </p>
+
+
+                    {% for error in form.is_active.errors %}
+
+                        <span class="lifecycle-field-error">
+
+                            {{ icon("error", 15) }}
+
+                            {{ error }}
+
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+
+                <div class="lifecycle-switch">
+
+                    {{ form.is_active(
+                        class="lifecycle-switch-input"
+                    ) }}
+
+                    <label for="{{ form.is_active.id }}"
+                           class="lifecycle-switch-track"
+                           aria-hidden="true">
+
+                    </label>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Кнопки управления
+             ========================================== -->
+
+        <div class="lifecycle-form-footer">
+
+            <div class="lifecycle-form-footer-info">
+
+                {{ icon("info", 17) }}
+
+                <span>
+
+                    Изменения будут зарегистрированы
+                    в журнале операций.
+
+                </span>
+
+            </div>
+
+
+            <div class="lifecycle-form-actions">
+
+                <a href="{{ url_for('lifecycle.policies') }}"
+                   class="btn btn-secondary">
+
+                    Отмена
+
+                </a>
+
+
+                <button type="submit"
+                        name="{{ form.submit.name }}"
+                        value="{{ form.submit.label.text }}"
+                        class="btn btn-primary">
+
+                    {{ icon("save", 18) }}
+
+                    {% if mode == "edit" %}
+
+                        Сохранить изменения
+
+                    {% else %}
+
+                        Создать правило
+
+                    {% endif %}
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+    <!-- ==============================================
+         Правая информационная панель
+         ============================================== -->
+
+    <aside class="lifecycle-form-aside">
+
+
+        <section class="lifecycle-panel
+                        lifecycle-policy-guide">
+
+            {{ section_heading(
+                "Как работает правило",
+                "Жизненный цикл файла",
+                "layers"
+            ) }}
+
+
+            <div class="lifecycle-guide-steps">
+
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">
+
+                        1
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Определение категории
+
+                        </strong>
+
+                        <p>
+
+                            Система определяет категорию
+                            файла по его расширению.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">
+
+                        2
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Расчёт срока хранения
+
+                        </strong>
+
+                        <p>
+
+                            К выбранной дате файла
+                            прибавляется установленное
+                            количество дней.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">
+
+                        3
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Контроль истечения срока
+
+                        </strong>
+
+                        <p>
+
+                            Система выявляет файлы,
+                            срок хранения которых истёк.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">
+
+                        4
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Формирование запроса
+
+                        </strong>
+
+                        <p>
+
+                            При необходимости создаётся
+                            запрос на архивирование.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="lifecycle-guide-step">
+
+                    <div class="lifecycle-guide-number">
+
+                        5
+
+                    </div>
+
+                    <div>
+
+                        <strong>
+
+                            Согласование и исполнение
+
+                        </strong>
+
+                        <p>
+
+                            Дата-стюард подтверждает запрос,
+                            администратор выполняет
+                            разрешённую операцию.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             Примеры сроков
+             ========================================== -->
+
+        <section class="lifecycle-panel
+                        lifecycle-policy-examples">
+
+            {{ section_heading(
+                "Примеры сроков",
+                "Ориентиры для настройки",
+                "clock"
+            ) }}
+
+
+            <div class="lifecycle-example-row">
+
+                <span>Временные файлы</span>
+
+                <strong>30 дней</strong>
+
+            </div>
+
+
+            <div class="lifecycle-example-row">
+
+                <span>Журналы</span>
+
+                <strong>90 дней</strong>
+
+            </div>
+
+
+            <div class="lifecycle-example-row">
+
+                <span>Документы</span>
+
+                <strong>365 дней</strong>
+
+            </div>
+
+
+            <div class="lifecycle-example-row">
+
+                <span>Архивные данные</span>
+
+                <strong>1095 дней</strong>
+
+            </div>
+
+
+            <p class="lifecycle-field-help">
+
+                Значения приведены только как примеры.
+                Фактические сроки определяются
+                требованиями организации и
+                назначением данных.
+
+            </p>
+
+        </section>
+
+
+        <!-- ==========================================
+             Безопасность
+             ========================================== -->
+
+        {{ notice(
+            "Безопасность данных",
+            "Создание или изменение правила
+            само по себе не удаляет и не
+            архивирует физические файлы.",
+            "info"
+        ) }}
+
+
+        {{ notice(
+            "Особенности даты обращения",
+            "Дата последнего обращения зависит
+            от настроек файловой системы.
+            Чтение файла при инвентаризации
+            также может влиять на эту дату.",
+            "warning"
+        ) }}
+
+    </aside>
+
+</div>
+
+
+{% endblock %}

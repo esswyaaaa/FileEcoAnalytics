@@ -1,0 +1,4087 @@
+/* ==========================================================
+   FILEECO ANALYTICS
+   Lifecycle Management Design System
+   ========================================================== */
+
+
+/* ==========================================================
+   01. DESIGN TOKENS
+   ========================================================== */
+
+.lifecycle-page {
+    --lc-bg: var(--bg);
+    --lc-surface: var(--surface);
+    --lc-surface-secondary: var(--surface-secondary);
+    --lc-surface-hover: var(--surface-hover);
+
+    --lc-text: var(--text);
+    --lc-text-secondary: var(--text-secondary);
+    --lc-muted: var(--text-muted);
+
+    --lc-border: var(--border);
+    --lc-border-strong: var(--border-strong);
+
+    --lc-primary: var(--accent);
+    --lc-primary-hover: var(--accent-hover);
+    --lc-primary-soft: var(--accent-soft);
+
+    --lc-success: var(--success);
+    --lc-success-soft: var(--success-soft);
+
+    --lc-warning: var(--warning);
+    --lc-warning-soft: var(--warning-soft);
+
+    --lc-danger: var(--danger);
+    --lc-danger-soft: var(--danger-soft);
+
+    --lc-info: var(--info);
+    --lc-info-soft: var(--info-soft);
+
+    --lc-neutral-soft: var(--surface-secondary);
+
+    --lc-radius-sm: var(--radius-sm);
+    --lc-radius-md: var(--radius-md);
+    --lc-radius-lg: var(--radius-lg);
+    --lc-radius-xl: var(--radius-xl);
+
+    --lc-shadow: var(--shadow-card);
+
+    --lc-transition: var(--transition);
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    width: 100%;
+    min-width: 0;
+
+    color: var(--lc-text);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+
+/* ==========================================================
+   02. DARK THEME
+   ========================================================== */
+
+
+
+
+/* ==========================================================
+   03. BASE RULES
+   ========================================================== */
+
+.lifecycle-page *,
+.lifecycle-page *::before,
+.lifecycle-page *::after {
+    box-sizing: border-box;
+}
+
+.lifecycle-page [hidden] {
+    display: none !important;
+}
+
+.lifecycle-page h1,
+.lifecycle-page h2,
+.lifecycle-page h3,
+.lifecycle-page h4,
+.lifecycle-page p {
+    margin: 0;
+}
+
+.lifecycle-page a {
+    color: var(--lc-primary);
+    text-decoration: none;
+}
+
+.lifecycle-page button,
+.lifecycle-page input,
+.lifecycle-page select,
+.lifecycle-page textarea {
+    font: inherit;
+}
+
+.lifecycle-page button {
+    cursor: pointer;
+}
+
+.lifecycle-page button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.lifecycle-page :focus-visible {
+    outline: 2px solid var(--lc-primary);
+    outline-offset: 3px;
+}
+
+.lifecycle-page svg {
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.lifecycle-page .sr-only {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    padding: 0;
+    margin: -1px;
+
+    overflow: hidden;
+
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+
+/* ==========================================================
+   04. PAGE HEADER
+   ========================================================== */
+
+.lifecycle-header,
+.lifecycle-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.lifecycle-header-content,
+.lifecycle-page-heading,
+.lifecycle-heading-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    flex: 1;
+    min-width: 240px;
+}
+
+.lifecycle-breadcrumb,
+.lifecycle-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-breadcrumb a,
+.lifecycle-breadcrumbs a {
+    color: var(--lc-muted);
+}
+
+.lifecycle-breadcrumb a:hover,
+.lifecycle-breadcrumbs a:hover {
+    color: var(--lc-primary);
+}
+
+.lifecycle-page h1,
+.lifecycle-heading,
+.lifecycle-page-title {
+    color: var(--lc-text);
+
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+}
+
+.lifecycle-description,
+.lifecycle-page-description {
+    max-width: 780px;
+
+    color: var(--lc-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.lifecycle-actions,
+.lifecycle-header-actions,
+.lifecycle-page-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+
+/* ==========================================================
+   05. MODULE NAVIGATION
+   ========================================================== */
+
+.lifecycle-nav,
+.lifecycle-navigation,
+.lifecycle-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    min-width: 0;
+    padding: 6px;
+
+    overflow-x: auto;
+
+    background: var(--lc-surface);
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-lg);
+
+    scrollbar-width: thin;
+}
+
+.lifecycle-nav a,
+.lifecycle-navigation a,
+.lifecycle-tabs a,
+.lifecycle-nav-link,
+.lifecycle-nav-item,
+.lifecycle-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 40px;
+    padding: 9px 13px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-text-secondary);
+
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    border: 1px solid transparent;
+    border-radius: var(--lc-radius-md);
+
+    transition:
+        background var(--lc-transition),
+        color var(--lc-transition),
+        border-color var(--lc-transition);
+}
+
+.lifecycle-nav a:hover,
+.lifecycle-navigation a:hover,
+.lifecycle-tabs a:hover {
+    background: var(--lc-surface-hover);
+    color: var(--lc-text);
+}
+
+.lifecycle-nav a.active,
+.lifecycle-navigation a.active,
+.lifecycle-tabs a.active,
+.lifecycle-nav-link.active,
+.lifecycle-nav-item.active,
+.lifecycle-tab.active,
+.lifecycle-nav [aria-current="page"],
+.lifecycle-navigation [aria-current="page"],
+.lifecycle-tabs [aria-current="page"] {
+    background: var(--lc-primary-soft);
+    color: var(--lc-primary);
+
+    font-weight: 600;
+}
+
+
+/* ==========================================================
+   06. BUTTONS
+   ========================================================== */
+
+.lifecycle-page .btn {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 39px;
+    padding: 9px 15px;
+
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.4;
+
+    white-space: nowrap;
+
+    border: 1px solid transparent;
+    border-radius: var(--lc-radius-md);
+
+    transition:
+        background var(--lc-transition),
+        color var(--lc-transition),
+        border-color var(--lc-transition),
+        transform var(--lc-transition);
+}
+
+.lifecycle-page .btn-primary {
+    color: #ffffff;
+    background: #059669;
+    border-color: #059669;
+}
+
+.lifecycle-page .btn-primary:hover:not(:disabled) {
+    color: #ffffff;
+    background: #047857;
+    border-color: #047857;
+}
+
+.lifecycle-page .btn-secondary,
+.lifecycle-page .btn-outline {
+    color: var(--lc-text-secondary);
+    background: var(--lc-surface);
+    border-color: var(--lc-border);
+}
+
+.lifecycle-page .btn-secondary:hover:not(:disabled),
+.lifecycle-page .btn-outline:hover:not(:disabled) {
+    color: var(--lc-text);
+    background: var(--lc-surface-hover);
+    border-color: var(--lc-border-strong);
+}
+
+.lifecycle-page .btn-danger {
+    color: #ffffff;
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.lifecycle-page .btn-danger:hover:not(:disabled) {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.lifecycle-page .btn-warning {
+    color: var(--lc-warning);
+    background: var(--lc-warning-soft);
+    border-color: var(--lc-border);
+}
+
+.lifecycle-page .btn-success {
+    color: #ffffff;
+    background: #059669;
+    border-color: #059669;
+}
+
+.lifecycle-page .btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.lifecycle-page .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 35px;
+    height: 35px;
+    padding: 0;
+
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-sm);
+
+    transition:
+        background var(--lc-transition),
+        color var(--lc-transition),
+        border-color var(--lc-transition);
+}
+
+.lifecycle-page .icon-btn:hover:not(:disabled) {
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+    border-color: var(--lc-primary);
+}
+
+.lifecycle-page .icon-btn[aria-expanded="true"] {
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+}
+
+.lifecycle-page .icon-btn-danger:hover {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+    border-color: var(--lc-danger);
+}
+
+
+/* ==========================================================
+   07. PANELS AND SECTIONS
+   ========================================================== */
+
+.lifecycle-content,
+.lifecycle-main-content,
+.lifecycle-overview-section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+.lifecycle-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    min-width: 0;
+    padding: 22px;
+
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-lg);
+
+    box-shadow: var(--lc-shadow);
+}
+
+.lifecycle-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.lifecycle-section-heading,
+.lifecycle-section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    min-width: 0;
+}
+
+.lifecycle-section-heading > svg,
+.lifecycle-section-header > svg {
+    margin-top: 2px;
+    color: var(--lc-primary);
+}
+
+.lifecycle-section-icon,
+.lifecycle-section-heading-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-section-heading h2,
+.lifecycle-section-heading h3,
+.lifecycle-section-header h2,
+.lifecycle-panel h2 {
+    color: var(--lc-text);
+
+    font-size: 17px;
+    font-weight: 620;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+}
+
+.lifecycle-section-heading p,
+.lifecycle-section-header p,
+.lifecycle-section-description {
+    margin-top: 4px;
+
+    color: var(--lc-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.lifecycle-panel-divider {
+    width: 100%;
+    height: 1px;
+
+    background: var(--lc-border);
+}
+
+.lifecycle-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 30px;
+    min-height: 27px;
+    padding: 3px 9px;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-neutral-soft);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    border-radius: 20px;
+}
+
+
+/* ==========================================================
+   08. METRIC CARDS
+   ========================================================== */
+
+.lifecycle-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 180px), 1fr)
+    );
+
+    gap: 14px;
+}
+
+.lifecycle-metrics-grid-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lifecycle-metrics-grid-six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.lifecycle-metric-card,
+.lifecycle-metric {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    min-width: 0;
+    min-height: 145px;
+    padding: 18px;
+
+    overflow: hidden;
+
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-lg);
+
+    box-shadow: var(--lc-shadow);
+
+    transition:
+        border-color var(--lc-transition),
+        transform var(--lc-transition),
+        box-shadow var(--lc-transition);
+}
+
+.lifecycle-metric-card:hover,
+.lifecycle-metric:hover {
+    transform: translateY(-2px);
+
+    border-color: var(--lc-border-strong);
+
+    box-shadow:
+        0 5px 16px rgba(0, 0, 0, 0.05);
+}
+
+.lifecycle-metric-header,
+.lifecycle-metric-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.lifecycle-metric-title,
+.lifecycle-metric-label {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.5;
+}
+
+.lifecycle-metric-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-metric-value {
+    color: var(--lc-text);
+
+    font-size: clamp(22px, 2.4vw, 29px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-metric-description,
+.lifecycle-metric-caption {
+    margin-top: auto;
+
+    color: var(--lc-muted);
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.lifecycle-metric-success .lifecycle-metric-icon,
+.lifecycle-metric-card-success .lifecycle-metric-icon,
+.lifecycle-metric-card[data-tone="success"] .lifecycle-metric-icon {
+    color: var(--lc-success);
+    background: var(--lc-success-soft);
+}
+
+.lifecycle-metric-success .lifecycle-metric-value,
+.lifecycle-metric-card-success .lifecycle-metric-value,
+.lifecycle-metric-card[data-tone="success"] .lifecycle-metric-value {
+    color: var(--lc-success);
+}
+
+.lifecycle-metric-warning .lifecycle-metric-icon,
+.lifecycle-metric-card-warning .lifecycle-metric-icon,
+.lifecycle-metric-card[data-tone="warning"] .lifecycle-metric-icon {
+    color: var(--lc-warning);
+    background: var(--lc-warning-soft);
+}
+
+.lifecycle-metric-warning .lifecycle-metric-value,
+.lifecycle-metric-card-warning .lifecycle-metric-value,
+.lifecycle-metric-card[data-tone="warning"] .lifecycle-metric-value {
+    color: var(--lc-warning);
+}
+
+.lifecycle-metric-danger .lifecycle-metric-icon,
+.lifecycle-metric-card-danger .lifecycle-metric-icon {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+}
+
+.lifecycle-metric-info .lifecycle-metric-icon,
+.lifecycle-metric-card-info .lifecycle-metric-icon {
+    color: var(--lc-info);
+    background: var(--lc-info-soft);
+}
+
+
+/* ==========================================================
+   09. DASHBOARD LAYOUTS
+   ========================================================== */
+
+.lifecycle-dashboard-grid,
+.lifecycle-chart-grid,
+.lifecycle-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    align-items: start;
+    gap: 18px;
+}
+
+.lifecycle-form-layout,
+.lifecycle-detail-layout,
+.lifecycle-request-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+
+    align-items: start;
+    gap: 20px;
+}
+
+.lifecycle-form-main,
+.lifecycle-form-aside,
+.lifecycle-automation-main,
+.lifecycle-detail-main,
+.lifecycle-detail-aside,
+.lifecycle-request-main,
+.lifecycle-request-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+
+/* ==========================================================
+   10. STATUS BADGES
+   ========================================================== */
+
+.lifecycle-badge,
+.lifecycle-status-badge,
+.lifecycle-action-badge,
+.lifecycle-origin-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    width: fit-content;
+    max-width: 100%;
+    min-height: 25px;
+    padding: 4px 9px;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-neutral-soft);
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    border: 1px solid transparent;
+    border-radius: 20px;
+}
+
+.lifecycle-status-dot,
+.lifecycle-badge-dot {
+    width: 6px;
+    height: 6px;
+
+    flex-shrink: 0;
+
+    background: currentColor;
+    border-radius: 50%;
+}
+
+.lifecycle-badge-success,
+.lifecycle-status-completed,
+.lifecycle-status-approved,
+.lifecycle-status-archived,
+.lifecycle-status-valid,
+.lifecycle-status-active,
+.lifecycle-status-ready,
+.lifecycle-status-created {
+    color: var(--lc-success);
+    background: var(--lc-success-soft);
+}
+
+.lifecycle-badge-warning,
+.lifecycle-status-pending,
+.lifecycle-status-expiring-soon,
+.lifecycle-status-expiring_soon,
+.lifecycle-status-reconciliation_required,
+.lifecycle-status-protected,
+.lifecycle-status-invalid {
+    color: var(--lc-warning);
+    background: var(--lc-warning-soft);
+}
+
+.lifecycle-badge-danger,
+.lifecycle-badge-error,
+.lifecycle-status-failed,
+.lifecycle-status-rejected,
+.lifecycle-status-denied,
+.lifecycle-status-corrupted,
+.lifecycle-status-missing,
+.lifecycle-status-expired {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+}
+
+.lifecycle-badge-info,
+.lifecycle-status-executing,
+.lifecycle-status-staged {
+    color: var(--lc-info);
+    background: var(--lc-info-soft);
+}
+
+.lifecycle-badge-neutral,
+.lifecycle-status-cancelled,
+.lifecycle-status-inactive,
+.lifecycle-status-restored,
+.lifecycle-status-existing,
+.lifecycle-status-no_policy,
+.lifecycle-status-unknown_date,
+.lifecycle-status-ineligible {
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+}
+
+.lifecycle-action-archive,
+.lifecycle-badge-archive {
+    color: var(--lc-info);
+    background: var(--lc-info-soft);
+}
+
+.lifecycle-action-delete,
+.lifecycle-badge-delete {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+}
+
+.lifecycle-origin-manual {
+    color: var(--lc-text-secondary);
+    background: var(--lc-neutral-soft);
+}
+
+.lifecycle-origin-recommendation {
+    color: var(--lc-info);
+    background: var(--lc-info-soft);
+}
+
+.lifecycle-origin-retention {
+    color: var(--lc-success);
+    background: var(--lc-success-soft);
+}
+
+
+/* ==========================================================
+   11. NOTICES
+   ========================================================== */
+
+.lifecycle-notice,
+.lifecycle-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 15px 17px;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-info-soft);
+
+    border: 1px solid var(--lc-border);
+    border-left: 3px solid var(--lc-info);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-notice-icon,
+.lifecycle-alert-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-top: 2px;
+
+    color: var(--lc-info);
+}
+
+.lifecycle-notice-content,
+.lifecycle-alert-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+}
+
+.lifecycle-notice strong,
+.lifecycle-notice-title,
+.lifecycle-alert-title {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-notice p,
+.lifecycle-notice-description,
+.lifecycle-alert p {
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.lifecycle-notice-success,
+.lifecycle-alert-success {
+    background: var(--lc-success-soft);
+    border-left-color: var(--lc-success);
+}
+
+.lifecycle-notice-success .lifecycle-notice-icon {
+    color: var(--lc-success);
+}
+
+.lifecycle-notice-warning,
+.lifecycle-alert-warning {
+    background: var(--lc-warning-soft);
+    border-left-color: var(--lc-warning);
+}
+
+.lifecycle-notice-warning .lifecycle-notice-icon {
+    color: var(--lc-warning);
+}
+
+.lifecycle-notice-danger,
+.lifecycle-notice-error,
+.lifecycle-alert-danger {
+    background: var(--lc-danger-soft);
+    border-left-color: var(--lc-danger);
+}
+
+.lifecycle-notice-danger .lifecycle-notice-icon,
+.lifecycle-notice-error .lifecycle-notice-icon {
+    color: var(--lc-danger);
+}
+
+.lifecycle-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+
+/* ==========================================================
+   12. FORMS
+   ========================================================== */
+
+.lifecycle-form,
+.lifecycle-filter-form,
+.lifecycle-form-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+.lifecycle-form-grid,
+.lifecycle-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.lifecycle-form-field,
+.lifecycle-field,
+.lifecycle-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    min-width: 0;
+}
+
+.lifecycle-form-field label,
+.lifecycle-field label,
+.lifecycle-form-group label,
+.lifecycle-form-label {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.lifecycle-required,
+.lifecycle-required-mark {
+    color: var(--lc-danger);
+}
+
+.lifecycle-form-control {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 10px 12px;
+
+    color: var(--lc-text);
+    background: var(--lc-surface);
+
+    font-size: 13px;
+    line-height: 1.5;
+
+    border: 1px solid var(--lc-border-strong);
+    border-radius: var(--lc-radius-md);
+
+    outline: none;
+
+    transition:
+        border-color var(--lc-transition),
+        box-shadow var(--lc-transition);
+}
+
+.lifecycle-form-control::placeholder {
+    color: var(--lc-muted);
+    opacity: 0.85;
+}
+
+.lifecycle-form-control:hover {
+    border-color: var(--lc-muted);
+}
+
+.lifecycle-form-control:focus {
+    border-color: var(--lc-primary);
+
+    outline: none;
+
+    box-shadow:
+        0 0 0 3px var(--lc-primary-soft);
+}
+
+.lifecycle-form-control[aria-invalid="true"],
+.lifecycle-form-control.is-invalid {
+    border-color: var(--lc-danger);
+}
+
+.lifecycle-form-control[aria-invalid="true"]:focus {
+    box-shadow:
+        0 0 0 3px var(--lc-danger-soft);
+}
+
+.lifecycle-form-control:disabled,
+.lifecycle-form-control[readonly] {
+    color: var(--lc-muted);
+    background: var(--lc-surface-secondary);
+}
+
+.lifecycle-page select.lifecycle-form-control {
+    cursor: pointer;
+}
+
+.lifecycle-page select.lifecycle-form-control option {
+    color: var(--lc-text);
+    background: var(--lc-surface);
+}
+
+.lifecycle-page textarea.lifecycle-form-control {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.lifecycle-field-help,
+.lifecycle-form-help,
+.lifecycle-help-text {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.lifecycle-field-error,
+.lifecycle-form-error,
+.lifecycle-field-errors {
+    color: var(--lc-danger);
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.lifecycle-field-errors {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.lifecycle-checkbox,
+.lifecycle-checkbox-field,
+.lifecycle-checkbox-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    min-width: 0;
+}
+
+.lifecycle-checkbox input[type="checkbox"],
+.lifecycle-checkbox-field input[type="checkbox"],
+.lifecycle-page input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+
+    margin: 3px 0 0;
+
+    flex-shrink: 0;
+
+    accent-color: var(--lc-primary);
+    cursor: pointer;
+}
+
+.lifecycle-checkbox label,
+.lifecycle-checkbox-field label {
+    cursor: pointer;
+}
+
+.lifecycle-checkbox-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lifecycle-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.lifecycle-form-section {
+    gap: 22px;
+}
+
+
+/* ==========================================================
+   13. FILTERS AND SEARCH
+   ========================================================== */
+
+.lifecycle-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 170px), 1fr)
+    );
+
+    align-items: end;
+    gap: 14px;
+}
+
+.lifecycle-audit-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lifecycle-archive-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lifecycle-filter-bottom {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.lifecycle-search-field {
+    flex: 1;
+    min-width: min(100%, 220px);
+}
+
+.lifecycle-search-wrapper {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+}
+
+.lifecycle-search-wrapper > svg {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+
+    color: var(--lc-muted);
+
+    transform: translateY(-50%);
+
+    pointer-events: none;
+}
+
+.lifecycle-search-wrapper .lifecycle-form-control {
+    padding-left: 40px;
+}
+
+.lifecycle-filter-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.lifecycle-report-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+    line-height: 1.65;
+}
+
+.lifecycle-report-meta > svg {
+    margin-top: 2px;
+}
+
+
+/* ==========================================================
+   14. TABLES
+   ========================================================== */
+
+.lifecycle-table-wrapper {
+    width: 100%;
+    min-width: 0;
+
+    overflow-x: auto;
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+
+    scrollbar-width: thin;
+}
+
+.lifecycle-table {
+    width: 100%;
+
+    border-collapse: collapse;
+    border-spacing: 0;
+
+    color: var(--lc-text);
+
+    font-size: 12px;
+    text-align: left;
+}
+
+.lifecycle-table thead {
+    background: var(--lc-surface-secondary);
+}
+
+.lifecycle-table th {
+    padding: 13px 15px;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+
+    border-bottom: 1px solid var(--lc-border);
+}
+
+.lifecycle-table td {
+    padding: 14px 15px;
+
+    vertical-align: middle;
+
+    border-bottom: 1px solid var(--lc-border);
+}
+
+.lifecycle-table tbody tr:last-child > td {
+    border-bottom: 0;
+}
+
+.lifecycle-table tbody tr {
+    transition:
+        background var(--lc-transition);
+}
+
+.lifecycle-table tbody tr:hover {
+    background: var(--lc-surface-secondary);
+}
+
+.lifecycle-table td strong {
+    font-weight: 600;
+}
+
+.lifecycle-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-table-footer strong {
+    color: var(--lc-text);
+}
+
+.lifecycle-file-cell {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    min-width: 180px;
+}
+
+.lifecycle-file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 37px;
+    height: 37px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 0;
+}
+
+.lifecycle-file-name {
+    display: block;
+
+    max-width: 270px;
+
+    overflow: hidden;
+
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lifecycle-file-path {
+    display: block;
+
+    max-width: 270px;
+
+    overflow: hidden;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lifecycle-record-id {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    font-weight: 550;
+
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lifecycle-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.lifecycle-row-actions form {
+    margin: 0;
+}
+
+.lifecycle-status-cell,
+.lifecycle-archive-size-cell,
+.lifecycle-archive-date,
+.lifecycle-audit-date,
+.lifecycle-compression-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.lifecycle-result-message {
+    display: block;
+
+    min-width: 160px;
+    max-width: 300px;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+    line-height: 1.55;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-format-label {
+    color: var(--lc-muted);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.lifecycle-nowrap {
+    white-space: nowrap;
+}
+
+.lifecycle-muted {
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-text-success {
+    color: var(--lc-success) !important;
+}
+
+.lifecycle-text-warning {
+    color: var(--lc-warning) !important;
+}
+
+.lifecycle-text-danger {
+    color: var(--lc-danger) !important;
+}
+
+.lifecycle-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    color: var(--lc-primary);
+
+    font-size: 12px;
+    font-weight: 550;
+}
+
+.lifecycle-text-link:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================================
+   15. PAGINATION
+   ========================================================== */
+
+.lifecycle-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding-top: 4px;
+}
+
+.lifecycle-pagination-pages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.lifecycle-pagination-page,
+.lifecycle-pagination-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px 9px;
+
+    color: var(--lc-text-secondary);
+
+    font-size: 12px;
+    font-weight: 500;
+
+    border: 1px solid transparent;
+    border-radius: var(--lc-radius-sm);
+}
+
+.lifecycle-pagination-page:hover {
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+}
+
+.lifecycle-pagination-active,
+.lifecycle-pagination-page.active,
+.lifecycle-pagination-page[aria-current="page"] {
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    font-weight: 650;
+}
+
+.lifecycle-pagination-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+
+/* ==========================================================
+   16. EMPTY STATES
+   ========================================================== */
+
+.lifecycle-empty-state,
+.lifecycle-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    min-height: 190px;
+    padding: 30px 20px;
+
+    text-align: center;
+}
+
+.lifecycle-empty-icon,
+.lifecycle-empty-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 60px;
+    height: 60px;
+
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+
+    border-radius: 17px;
+}
+
+.lifecycle-empty-state h3,
+.lifecycle-empty-title {
+    color: var(--lc-text);
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lifecycle-empty-state p,
+.lifecycle-empty-description {
+    max-width: 440px;
+
+    color: var(--lc-muted);
+
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.lifecycle-empty-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+
+/* ==========================================================
+   17. PROGRESS BARS
+   ========================================================== */
+
+.lifecycle-progress,
+.lifecycle-progress-bar,
+.lifecycle-retention-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    width: 100%;
+}
+
+.lifecycle-progress-header,
+.lifecycle-progress-label,
+.lifecycle-retention-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    color: var(--lc-muted);
+    font-size: 11px;
+}
+
+.lifecycle-progress-track,
+.lifecycle-retention-track {
+    width: 100%;
+    height: 7px;
+
+    overflow: hidden;
+
+    background: var(--lc-neutral-soft);
+
+    border-radius: 20px;
+}
+
+.lifecycle-progress-fill,
+.lifecycle-retention-fill {
+    width: 0;
+    max-width: 100%;
+    height: 100%;
+
+    background: #10b981;
+
+    border-radius: 20px;
+
+    transition:
+        width 350ms ease;
+}
+
+.lifecycle-progress-success,
+.lifecycle-retention-valid {
+    background: #10b981;
+}
+
+.lifecycle-progress-warning,
+.lifecycle-retention-warning,
+.lifecycle-retention-expiring-soon {
+    background: #f59e0b;
+}
+
+.lifecycle-progress-danger,
+.lifecycle-retention-expired {
+    background: #ef4444;
+}
+
+.lifecycle-progress-info {
+    background: #3b82f6;
+}
+
+.lifecycle-progress-neutral {
+    background: #94a3b8;
+}
+
+.lifecycle-compression-cell .lifecycle-retention-track {
+    min-width: 80px;
+    max-width: 150px;
+}
+
+
+/* ==========================================================
+   18. DONUT CHARTS
+   ========================================================== */
+
+.lifecycle-distribution-layout {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+
+    align-items: center;
+    gap: 22px;
+}
+
+.lifecycle-donut-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    max-width: 200px;
+
+    margin: 0 auto;
+}
+
+.lifecycle-donut {
+    display: block;
+
+    width: 100%;
+    height: auto;
+
+    overflow: visible;
+}
+
+.lifecycle-donut-track {
+    stroke: var(--lc-neutral-soft);
+}
+
+.lifecycle-donut-value {
+    fill: var(--lc-text);
+
+    font-size: 27px;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+}
+
+.lifecycle-donut-label {
+    fill: var(--lc-muted);
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.lifecycle-chart-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+
+    min-width: 0;
+}
+
+.lifecycle-legend-row {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) auto auto;
+
+    align-items: center;
+    gap: 8px;
+
+    color: var(--lc-text-secondary);
+
+    font-size: 11px;
+}
+
+.lifecycle-legend-dot {
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+}
+
+.lifecycle-legend-label {
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-legend-row strong {
+    color: var(--lc-text);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lifecycle-legend-percent {
+    min-width: 38px;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+    text-align: right;
+
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================
+   19. HORIZONTAL CHARTS
+   ========================================================== */
+
+.lifecycle-volume-chart,
+.lifecycle-bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+
+    min-width: 0;
+}
+
+.lifecycle-volume-row,
+.lifecycle-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.lifecycle-volume-label,
+.lifecycle-bar-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+
+    color: var(--lc-text-secondary);
+    font-size: 12px;
+}
+
+.lifecycle-volume-label strong,
+.lifecycle-bar-label strong {
+    flex-shrink: 0;
+
+    color: var(--lc-text);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.lifecycle-volume-track,
+.lifecycle-bar-track {
+    width: 100%;
+    height: 14px;
+
+    overflow: hidden;
+
+    background: var(--lc-neutral-soft);
+
+    border-radius: 5px;
+}
+
+.lifecycle-volume-fill,
+.lifecycle-bar-fill {
+    width: 0;
+    max-width: 100%;
+    height: 100%;
+
+    background: #10b981;
+
+    border-radius: 5px;
+
+    transition:
+        width 400ms ease;
+}
+
+.lifecycle-volume-original {
+    background: #64748b;
+}
+
+.lifecycle-volume-archived {
+    background: #10b981;
+}
+
+.lifecycle-audit-action-chart .lifecycle-volume-track {
+    height: 10px;
+}
+
+.lifecycle-compression-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.lifecycle-compression-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 56px;
+    height: 56px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    border-radius: 15px;
+}
+
+.lifecycle-compression-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+}
+
+.lifecycle-compression-content > span {
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-compression-content > strong {
+    color: var(--lc-text);
+
+    font-size: 29px;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+}
+
+.lifecycle-compression-content p {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================================
+   20. DETAIL VIEWS
+   ========================================================== */
+
+.lifecycle-detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+
+    min-width: 0;
+    margin: 0;
+}
+
+.lifecycle-detail-list > div {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+
+    min-width: 0;
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--lc-border);
+}
+
+.lifecycle-detail-list > div:last-child {
+    border-bottom: 0;
+}
+
+.lifecycle-detail-list dt {
+    flex: 1;
+
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-detail-list dd {
+    flex: 1;
+
+    min-width: 0;
+    margin: 0;
+
+    color: var(--lc-text);
+
+    font-size: 12px;
+    font-weight: 500;
+    text-align: right;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-detail-list code {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-request-summary-grid,
+.lifecycle-detail-grid,
+.lifecycle-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 175px), 1fr)
+    );
+
+    gap: 14px;
+}
+
+.lifecycle-detail-value,
+.lifecycle-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    min-width: 0;
+    padding: 14px;
+
+    background: var(--lc-surface-secondary);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-detail-value > span,
+.lifecycle-summary-item > span {
+    color: var(--lc-muted);
+    font-size: 11px;
+}
+
+.lifecycle-detail-value > strong,
+.lifecycle-summary-item > strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-path-value {
+    font-family:
+        "Cascadia Code",
+        Consolas,
+        monospace;
+
+    font-size: 11px !important;
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-request-reason,
+.lifecycle-comment-block,
+.lifecycle-message-block,
+.lifecycle-description-block {
+    padding: 15px;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-surface-secondary);
+
+    font-size: 13px;
+    line-height: 1.7;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+
+/* ==========================================================
+   21. ARCHIVE DETAILS
+   ========================================================== */
+
+.lifecycle-archive-details-row > td,
+.lifecycle-audit-details-row > td {
+    padding: 0;
+
+    background: var(--lc-surface-secondary);
+}
+
+.lifecycle-archive-details,
+.lifecycle-audit-details {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    padding: 24px;
+
+    animation:
+        lifecycle-reveal 180ms ease both;
+}
+
+.lifecycle-archive-details-grid,
+.lifecycle-audit-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    align-items: start;
+    gap: 28px;
+}
+
+.lifecycle-verification-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    color: var(--lc-success);
+
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================================
+   22. CHECKSUMS AND JSON
+   ========================================================== */
+
+.lifecycle-checksum-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 16px;
+
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-checksum-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.lifecycle-checksum-header > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+.lifecycle-checksum-header svg {
+    color: var(--lc-primary);
+}
+
+.lifecycle-checksum-header strong {
+    color: var(--lc-text);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lifecycle-checksum-value,
+.lifecycle-checksum-code {
+    display: block;
+
+    width: 100%;
+    padding: 12px;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-surface-secondary);
+
+    font-family:
+        "Cascadia Code",
+        Consolas,
+        monospace;
+
+    font-size: 11px;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+    word-break: break-all;
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-sm);
+
+    user-select: all;
+}
+
+.lifecycle-checksum-block p {
+    color: var(--lc-muted);
+
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.lifecycle-json-block {
+    width: 100%;
+    max-height: 380px;
+
+    margin: 0;
+    padding: 18px;
+
+    overflow: auto;
+
+    color: var(--lc-text-secondary);
+    background: var(--lc-surface-secondary);
+
+    font-family:
+        "Cascadia Code",
+        Consolas,
+        monospace;
+
+    font-size: 12px;
+    line-height: 1.75;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-json-block code {
+    color: inherit;
+    font: inherit;
+}
+
+.lifecycle-audit-payload {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    min-width: 0;
+}
+
+
+/* ==========================================================
+   23. QUICK ACTIONS
+   ========================================================== */
+
+.lifecycle-quick-actions,
+.lifecycle-quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 200px), 1fr)
+    );
+
+    gap: 12px;
+}
+
+.lifecycle-quick-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 15px;
+
+    color: var(--lc-text);
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+
+    transition:
+        background var(--lc-transition),
+        border-color var(--lc-transition),
+        transform var(--lc-transition);
+}
+
+.lifecycle-quick-action:hover {
+    color: var(--lc-text);
+    background: var(--lc-primary-soft);
+    border-color: var(--lc-primary);
+
+    transform: translateY(-1px);
+}
+
+.lifecycle-quick-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-quick-action-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.lifecycle-quick-action strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-quick-action p,
+.lifecycle-quick-action span {
+    color: var(--lc-muted);
+    font-size: 11px;
+}
+
+
+/* ==========================================================
+   24. RETENTION POLICIES
+   ========================================================== */
+
+.lifecycle-policy-grid,
+.lifecycle-policies-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 300px), 1fr)
+    );
+
+    gap: 16px;
+}
+
+.lifecycle-policy-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    min-width: 0;
+    padding: 19px;
+
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-lg);
+
+    box-shadow: var(--lc-shadow);
+}
+
+.lifecycle-policy-header,
+.lifecycle-policy-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.lifecycle-policy-title {
+    color: var(--lc-text);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-policy-description {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.65;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-policy-days,
+.lifecycle-retention-days {
+    color: var(--lc-primary);
+
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+}
+
+.lifecycle-policy-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: auto;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--lc-border);
+}
+
+.lifecycle-policy-actions form {
+    margin: 0;
+}
+
+.lifecycle-policy-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: var(--lc-muted);
+    font-size: 12px;
+}
+
+.lifecycle-policy-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lifecycle-retention-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    min-width: 110px;
+}
+
+
+/* ==========================================================
+   25. REQUEST ACTIONS
+   ========================================================== */
+
+.lifecycle-request-actions,
+.lifecycle-action-panels {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lifecycle-action-panel,
+.lifecycle-action-card {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    min-width: 0;
+    padding: 18px;
+
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-lg);
+}
+
+.lifecycle-action-panel-danger,
+.lifecycle-danger-zone,
+.lifecycle-delete-confirmation {
+    padding: 18px;
+
+    background: var(--lc-danger-soft);
+
+    border: 1px solid var(--lc-danger);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-action-panel-success {
+    border-color: var(--lc-success);
+}
+
+.lifecycle-action-panel-warning {
+    border-color: var(--lc-warning);
+}
+
+.lifecycle-action-panel h3,
+.lifecycle-action-card h3 {
+    color: var(--lc-text);
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lifecycle-confirmation-word {
+    display: inline-block;
+
+    padding: 3px 8px;
+
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+
+    border: 1px solid var(--lc-border);
+    border-radius: 5px;
+}
+
+
+/* ==========================================================
+   26. TIMELINES
+   ========================================================== */
+
+.lifecycle-timeline,
+.lifecycle-audit-timeline,
+.lifecycle-request-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+
+    min-width: 0;
+}
+
+.lifecycle-timeline-item,
+.lifecycle-audit-timeline-item {
+    position: relative;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    min-width: 0;
+    padding: 15px 0;
+}
+
+.lifecycle-timeline-item:not(:last-child)::after,
+.lifecycle-audit-timeline-item:not(:last-child)::after {
+    position: absolute;
+    top: 52px;
+    bottom: -15px;
+    left: 18px;
+
+    width: 1px;
+
+    background: var(--lc-border);
+
+    content: "";
+}
+
+.lifecycle-timeline-marker,
+.lifecycle-timeline-icon,
+.lifecycle-audit-timeline-marker {
+    position: relative;
+    z-index: 1;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 37px;
+    height: 37px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+
+    border: 1px solid var(--lc-border);
+    border-radius: 11px;
+}
+
+.lifecycle-timeline-success {
+    color: var(--lc-success);
+    background: var(--lc-success-soft);
+}
+
+.lifecycle-timeline-danger,
+.lifecycle-timeline-error {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+}
+
+.lifecycle-timeline-warning {
+    color: var(--lc-warning);
+    background: var(--lc-warning-soft);
+}
+
+.lifecycle-timeline-info {
+    color: var(--lc-info);
+    background: var(--lc-info-soft);
+}
+
+.lifecycle-timeline-content,
+.lifecycle-audit-timeline-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.lifecycle-timeline-header,
+.lifecycle-audit-timeline-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.lifecycle-timeline-content strong,
+.lifecycle-audit-timeline-content strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-timeline-content p,
+.lifecycle-audit-timeline-content p {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.65;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ==========================================================
+   27. AUTOMATION WORKFLOW
+   ========================================================== */
+
+.lifecycle-workflow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.lifecycle-workflow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+
+    flex: 1;
+    min-width: 0;
+
+    text-align: center;
+}
+
+.lifecycle-workflow-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 55px;
+    height: 55px;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    border: 1px solid var(--lc-border);
+    border-radius: 15px;
+}
+
+.lifecycle-workflow-step > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lifecycle-workflow-step strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-workflow-step span {
+    color: var(--lc-muted);
+    font-size: 11px;
+}
+
+.lifecycle-workflow-arrow {
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+}
+
+.lifecycle-automation-mode {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    padding: 16px;
+
+    background: var(--lc-surface-secondary);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-automation-mode-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 45px;
+    height: 45px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-muted);
+    background: var(--lc-neutral-soft);
+
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-automation-mode-active {
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+}
+
+.lifecycle-automation-mode-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    min-width: 0;
+}
+
+.lifecycle-automation-mode-content strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-automation-mode-content p {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.lifecycle-created-requests {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 160px), 1fr)
+    );
+
+    gap: 10px;
+
+    max-height: 320px;
+
+    overflow-y: auto;
+}
+
+.lifecycle-created-request {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    min-width: 0;
+    padding: 12px;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    font-size: 12px;
+    font-weight: 550;
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-created-request span {
+    flex: 1;
+}
+
+.lifecycle-created-request:hover {
+    border-color: var(--lc-primary);
+}
+
+
+/* ==========================================================
+   28. AUDIT USER AVATARS
+   ========================================================== */
+
+.lifecycle-audit-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    min-width: 125px;
+}
+
+.lifecycle-user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    font-size: 13px;
+    font-weight: 650;
+
+    border-radius: 50%;
+}
+
+
+/* ==========================================================
+   29. GUIDE STEPS
+   ========================================================== */
+
+.lifecycle-guide-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.lifecycle-guide-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.lifecycle-guide-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 29px;
+    height: 29px;
+
+    flex-shrink: 0;
+
+    color: var(--lc-primary);
+    background: var(--lc-primary-soft);
+
+    font-size: 12px;
+    font-weight: 650;
+
+    border-radius: 9px;
+}
+
+.lifecycle-guide-step > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+}
+
+.lifecycle-guide-step strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-guide-step p {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+/* ==========================================================
+   30. FORMULAS
+   ========================================================== */
+
+.lifecycle-formula-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.lifecycle-formula-item {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    padding: 15px;
+
+    background: var(--lc-surface-secondary);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-md);
+}
+
+.lifecycle-formula-item > strong {
+    color: var(--lc-text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-formula {
+    color: var(--lc-primary);
+
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-formula-item p {
+    color: var(--lc-muted);
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+/* ==========================================================
+   31. CONFIRMATION DIALOG
+   ========================================================== */
+
+.lifecycle-confirm-dialog {
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100vh - 40px);
+
+    padding: 0;
+
+    overflow: auto;
+
+    color: var(--lc-text);
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius-xl);
+
+    box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.25);
+}
+
+.lifecycle-confirm-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+
+    backdrop-filter: blur(3px);
+}
+
+.lifecycle-confirm-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    padding: 24px;
+}
+
+.lifecycle-confirm-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 45px;
+    height: 45px;
+
+    color: var(--lc-warning);
+    background: var(--lc-warning-soft);
+
+    font-size: 24px;
+    font-weight: 600;
+
+    border-radius: 13px;
+}
+
+.lifecycle-confirm-dialog.is-danger .lifecycle-confirm-icon {
+    color: var(--lc-danger);
+    background: var(--lc-danger-soft);
+}
+
+.lifecycle-confirm-title {
+    color: var(--lc-text);
+
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.lifecycle-confirm-message {
+    color: var(--lc-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-top: 5px;
+}
+
+
+/* ==========================================================
+   32. LOCAL TOAST NOTIFICATIONS
+   ========================================================== */
+
+.lifecycle-toast-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1200;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    width: min(360px, calc(100vw - 48px));
+
+    pointer-events: none;
+}
+
+.lifecycle-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+
+    padding: 15px;
+
+    color: var(--lc-text);
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-left: 3px solid var(--lc-primary);
+    border-radius: var(--lc-radius-md);
+
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.12);
+
+    pointer-events: auto;
+
+    animation:
+        lifecycle-toast-in 200ms ease both;
+}
+
+.lifecycle-toast-error {
+    border-left-color: var(--lc-danger);
+}
+
+.lifecycle-toast-warning {
+    border-left-color: var(--lc-warning);
+}
+
+.lifecycle-toast-info {
+    border-left-color: var(--lc-info);
+}
+
+.lifecycle-toast-message {
+    flex: 1;
+    min-width: 0;
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.lifecycle-toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+    padding: 0;
+
+    color: var(--lc-muted);
+    background: transparent;
+
+    font-size: 19px;
+
+    border: 0;
+    border-radius: 5px;
+}
+
+.lifecycle-toast-close:hover {
+    color: var(--lc-text);
+    background: var(--lc-surface-hover);
+}
+
+.lifecycle-toast.is-leaving {
+    animation:
+        lifecycle-toast-out 180ms ease both;
+}
+
+
+/* ==========================================================
+   33. LOADING STATES
+   ========================================================== */
+
+.lifecycle-page form[aria-busy="true"] {
+    cursor: progress;
+}
+
+.lifecycle-page .btn.is-loading {
+    cursor: wait;
+}
+
+.lifecycle-page .btn.is-loading::before {
+    width: 15px;
+    height: 15px;
+
+    flex-shrink: 0;
+
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+
+    content: "";
+
+    animation:
+        lifecycle-spin 700ms linear infinite;
+}
+
+.lifecycle-page .btn.is-loading > svg {
+    display: none;
+}
+
+.lifecycle-page .is-copy-success {
+    color: var(--lc-success) !important;
+    background: var(--lc-success-soft) !important;
+    border-color: var(--lc-success) !important;
+}
+
+
+/* ==========================================================
+   34. FOOTER
+   ========================================================== */
+
+.lifecycle-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding-top: 12px;
+
+    color: var(--lc-muted);
+
+    font-size: 11px;
+
+    border-top: 1px solid var(--lc-border);
+}
+
+
+/* ==========================================================
+   35. ANIMATIONS
+   ========================================================== */
+
+@keyframes lifecycle-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lifecycle-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes lifecycle-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes lifecycle-toast-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+
+/* ==========================================================
+   36. RESPONSIVE DESIGN
+   ========================================================== */
+
+@media (max-width: 1600px) {
+
+    .lifecycle-metrics-grid-six {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 1200px) {
+
+    .lifecycle-dashboard-grid,
+    .lifecycle-chart-grid,
+    .lifecycle-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-metrics-grid-four {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .lifecycle-audit-filter-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 1000px) {
+
+    .lifecycle-form-layout,
+    .lifecycle-detail-layout,
+    .lifecycle-request-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-archive-details-grid,
+    .lifecycle-audit-details-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .lifecycle-page {
+        gap: 18px;
+    }
+
+    .lifecycle-panel {
+        gap: 17px;
+        padding: 17px;
+    }
+
+    .lifecycle-metrics-grid-six {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .lifecycle-metric-card,
+    .lifecycle-metric {
+        min-height: 125px;
+        padding: 15px;
+    }
+
+    .lifecycle-header,
+    .lifecycle-page-header {
+        flex-direction: column;
+    }
+
+    .lifecycle-header-actions,
+    .lifecycle-page-actions {
+        width: 100%;
+    }
+
+    .lifecycle-form-grid,
+    .lifecycle-form-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-workflow {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .lifecycle-workflow-step {
+        flex-direction: row;
+        text-align: left;
+    }
+
+    .lifecycle-workflow-arrow {
+        display: flex;
+        justify-content: center;
+
+        width: 55px;
+
+        transform: rotate(90deg);
+    }
+
+    .lifecycle-table th,
+    .lifecycle-table td {
+        padding: 12px;
+    }
+
+    .lifecycle-archive-details,
+    .lifecycle-audit-details {
+        padding: 16px;
+    }
+
+    .lifecycle-filter-bottom {
+        align-items: stretch;
+    }
+
+    .lifecycle-search-field {
+        flex-basis: 100%;
+    }
+
+    .lifecycle-filter-actions {
+        justify-content: flex-end;
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .lifecycle-page {
+        gap: 15px;
+    }
+
+    .lifecycle-panel {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .lifecycle-metrics-grid {
+        gap: 9px;
+    }
+
+    .lifecycle-metric-card,
+    .lifecycle-metric {
+        min-height: 120px;
+        padding: 12px;
+        gap: 9px;
+    }
+
+    .lifecycle-metric-value {
+        font-size: 22px;
+    }
+
+    .lifecycle-metric-title {
+        font-size: 11px;
+    }
+
+    .lifecycle-metric-icon {
+        width: 29px;
+        height: 29px;
+    }
+
+    .lifecycle-metric-description {
+        font-size: 10px;
+    }
+
+    .lifecycle-distribution-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-donut-wrapper {
+        max-width: 175px;
+    }
+
+    .lifecycle-filter-grid,
+    .lifecycle-audit-filter-grid,
+    .lifecycle-archive-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-form-actions,
+    .lifecycle-automation-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .lifecycle-form-actions > .btn,
+    .lifecycle-automation-actions > .btn {
+        width: 100%;
+    }
+
+    .lifecycle-detail-list > div {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .lifecycle-detail-list dd {
+        text-align: left;
+    }
+
+    .lifecycle-toast-container {
+        right: 12px;
+        bottom: 12px;
+
+        width: calc(100vw - 24px);
+    }
+
+    .lifecycle-confirm-content {
+        padding: 18px;
+    }
+
+    .lifecycle-pagination {
+        gap: 7px;
+    }
+
+}
+
+
+/* ==========================================================
+   37. REDUCED MOTION
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lifecycle-page *,
+    .lifecycle-page *::before,
+    .lifecycle-page *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+
+        transition-duration: 0.01ms !important;
+
+        scroll-behavior: auto !important;
+    }
+
+    .lifecycle-metric-card:hover,
+    .lifecycle-metric:hover,
+    .lifecycle-quick-action:hover {
+        transform: none;
+    }
+
+}
+
+
+/* ==========================================================
+   38. PRINT STYLES
+   ========================================================== */
+
+@media print {
+
+    .lifecycle-page {
+        --lc-text: #000000;
+        --lc-text-secondary: #333333;
+        --lc-muted: #555555;
+
+        --lc-surface: #ffffff;
+        --lc-surface-secondary: #f8fafc;
+
+        --lc-border: #dddddd;
+
+        color: #000000;
+        background: #ffffff;
+    }
+
+    .lifecycle-nav,
+    .lifecycle-navigation,
+    .lifecycle-tabs,
+    .lifecycle-header-actions,
+    .lifecycle-page-actions,
+    .lifecycle-filter-panel,
+    .lifecycle-form-actions,
+    .lifecycle-pagination,
+    .lifecycle-row-actions,
+    .lifecycle-toast-container,
+    .lifecycle-confirm-dialog,
+    .lifecycle-page .icon-btn {
+        display: none !important;
+    }
+
+    .lifecycle-panel,
+    .lifecycle-metric-card,
+    .lifecycle-metric {
+        box-shadow: none;
+
+        break-inside: avoid;
+    }
+
+    .lifecycle-table-wrapper {
+        overflow: visible;
+    }
+
+    .lifecycle-table {
+        font-size: 10px;
+    }
+
+    .lifecycle-dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+/* FILEECO UNIFIED DESIGN */
+
+@media screen {
+
+    /* Page layout */
+
+    .lifecycle-page {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        gap: var(--space-6);
+        color: var(--text);
+        font-family: var(--font-family);
+        font-size: var(--font-base);
+        line-height: 1.6;
+    }
+
+    .lifecycle-content,
+    .lifecycle-main-content,
+    .lifecycle-overview-section {
+        width: 100%;
+        min-width: 0;
+        gap: var(--space-6);
+    }
+
+    .lifecycle-page h1,
+    .lifecycle-page-title {
+        color: var(--text);
+        font-size: clamp(24px, 3vw, 32px);
+        font-weight: 650;
+        letter-spacing: -0.035em;
+    }
+
+    .lifecycle-page h2 {
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.025em;
+    }
+
+    .lifecycle-page h3 {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .lifecycle-description,
+    .lifecycle-page-description {
+        color: var(--text-secondary);
+        font-size: var(--font-base);
+        line-height: 1.65;
+    }
+
+    /* Navigation */
+
+    .lifecycle-nav,
+    .lifecycle-navigation,
+    .lifecycle-tabs {
+        padding: 6px;
+        gap: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+
+    .lifecycle-page .lifecycle-nav a,
+    .lifecycle-page .lifecycle-navigation a,
+    .lifecycle-page .lifecycle-tabs a,
+    .lifecycle-page .lifecycle-nav-link,
+    .lifecycle-page .lifecycle-nav-item,
+    .lifecycle-page .lifecycle-tab {
+        min-height: 40px;
+        padding: 9px 14px;
+        color: var(--text-secondary);
+        font-size: var(--font-sm);
+        border-radius: var(--radius-sm);
+    }
+
+    .lifecycle-page .lifecycle-nav a:hover,
+    .lifecycle-page .lifecycle-navigation a:hover,
+    .lifecycle-page .lifecycle-tabs a:hover {
+        color: var(--text);
+        background: var(--surface-hover);
+    }
+
+    .lifecycle-page .lifecycle-nav .active,
+    .lifecycle-page .lifecycle-navigation .active,
+    .lifecycle-page .lifecycle-tabs .active,
+    .lifecycle-page .lifecycle-nav .is-active,
+    .lifecycle-page .lifecycle-navigation .is-active,
+    .lifecycle-page .lifecycle-tabs .is-active,
+    .lifecycle-page [aria-current="page"] {
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        font-weight: 600;
+    }
+
+    /* Panels */
+
+    .lifecycle-panel {
+        min-width: 0;
+        padding: var(--space-6);
+        gap: var(--space-5);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+    }
+
+    .lifecycle-panel-header {
+        gap: var(--space-4);
+    }
+
+    .lifecycle-section-heading,
+    .lifecycle-section-header {
+        align-items: center;
+        gap: var(--space-3);
+    }
+
+    .lifecycle-section-icon,
+    .lifecycle-section-heading-icon {
+        width: 44px;
+        height: 44px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-radius: var(--radius-md);
+    }
+
+    .lifecycle-section-heading p,
+    .lifecycle-section-header p,
+    .lifecycle-section-description {
+        color: var(--text-muted);
+        font-size: var(--font-sm);
+        line-height: 1.65;
+    }
+
+    .lifecycle-panel-divider {
+        background: var(--border);
+    }
+
+    /* Metrics */
+
+    .lifecycle-metrics-grid {
+        gap: var(--space-4);
+    }
+
+    .lifecycle-metrics-grid-four {
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+    }
+
+    .lifecycle-metrics-grid-six {
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+    }
+
+    .lifecycle-metric-card,
+    .lifecycle-metric {
+        justify-content: space-between;
+        min-height: 140px;
+        padding: var(--space-5);
+        gap: var(--space-3);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+    }
+
+    .lifecycle-metric-card:hover,
+    .lifecycle-metric:hover {
+        border-color: var(--accent-border);
+        box-shadow: var(--shadow-md);
+    }
+
+    .lifecycle-metric-title,
+    .lifecycle-metric-label {
+        color: var(--text-secondary);
+        font-size: var(--font-sm);
+        font-weight: 500;
+    }
+
+    .lifecycle-metric-value {
+        font-size: clamp(24px, 2.5vw, 30px);
+        font-weight: 650;
+        letter-spacing: -0.045em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .lifecycle-metric-description,
+    .lifecycle-metric-caption {
+        color: var(--text-muted);
+        font-size: var(--font-xs);
+        line-height: 1.6;
+    }
+
+    .lifecycle-metric-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+    }
+
+    /* Shared buttons */
+
+    .lifecycle-page .btn {
+        min-height: var(--control-height);
+        padding: 10px 16px;
+        border-radius: var(--radius-sm);
+        font-size: var(--font-sm);
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .lifecycle-page .btn-primary,
+    .lifecycle-page .btn-success {
+        color: var(--accent-contrast);
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+
+    .lifecycle-page .btn-primary:hover:not(:disabled),
+    .lifecycle-page .btn-success:hover:not(:disabled) {
+        color: var(--accent-contrast);
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+    }
+
+    .lifecycle-page .btn-secondary,
+    .lifecycle-page .btn-outline {
+        color: var(--text-secondary);
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .lifecycle-page .btn-secondary:hover:not(:disabled),
+    .lifecycle-page .btn-outline:hover:not(:disabled) {
+        color: var(--text);
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
+    }
+
+    .lifecycle-page .btn-danger {
+        color: var(--danger);
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+    }
+
+    .lifecycle-page .btn-danger:hover:not(:disabled) {
+        color: var(--surface);
+        background: var(--danger);
+        border-color: var(--danger);
+    }
+
+    .lifecycle-page .btn-warning {
+        color: var(--warning);
+        background: var(--warning-soft);
+        border-color: var(--border);
+    }
+
+    .lifecycle-page .btn-sm {
+        min-height: 34px;
+        padding: 6px 12px;
+        font-size: var(--font-xs);
+    }
+
+    .lifecycle-page .btn-lg {
+        min-height: 48px;
+        padding: 12px 20px;
+        font-size: var(--font-base);
+    }
+
+    .lifecycle-page .btn:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+
+    .lifecycle-page .icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-sm);
+    }
+
+    /* Quick navigation cards */
+
+    .lifecycle-quick-links-grid,
+    .lifecycle-quick-actions-grid {
+        display: grid;
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+        gap: var(--space-4);
+        width: 100%;
+        min-width: 0;
+    }
+
+    .lifecycle-page .lifecycle-quick-link {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        min-height: 100px;
+        padding: var(--space-5);
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        text-decoration: none;
+        transition:
+            background var(--transition),
+            border-color var(--transition),
+            transform var(--transition),
+            box-shadow var(--transition);
+    }
+
+    .lifecycle-quick-link-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 46px;
+        height: 46px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-radius: var(--radius-md);
+    }
+
+    .lifecycle-quick-link-content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .lifecycle-quick-link-content strong {
+        color: var(--text);
+        font-size: var(--font-base);
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .lifecycle-quick-link-content span,
+    .lifecycle-quick-link-content p {
+        color: var(--text-muted);
+        font-size: var(--font-xs);
+        line-height: 1.6;
+    }
+
+    .lifecycle-quick-link-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition:
+            color var(--transition),
+            transform var(--transition);
+    }
+
+    .lifecycle-page .lifecycle-quick-link:hover {
+        color: var(--text);
+        background: var(--surface-hover);
+        border-color: var(--accent-border);
+        box-shadow: var(--shadow-md);
+    }
+
+    .lifecycle-quick-link:hover .lifecycle-quick-link-arrow {
+        color: var(--accent);
+        transform: translateX(3px);
+    }
+
+    .lifecycle-quick-action {
+        border-radius: var(--radius-md);
+        border-color: var(--border);
+        background: var(--surface-secondary);
+    }
+
+    /* Tables */
+
+    .lifecycle-table-wrapper {
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+
+    .lifecycle-table {
+        width: 100%;
+        font-size: var(--font-sm);
+        border-collapse: collapse;
+    }
+
+    .lifecycle-table thead {
+        background: var(--surface-secondary);
+    }
+
+    .lifecycle-table th {
+        padding: 13px 16px;
+        color: var(--text-muted);
+        font-size: var(--font-xs);
+        font-weight: 600;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .lifecycle-table td {
+        padding: 14px 16px;
+        color: var(--text-secondary);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .lifecycle-table tbody tr:hover {
+        background: var(--surface-hover);
+    }
+
+    .lifecycle-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .lifecycle-file-name {
+        color: var(--text);
+        font-size: var(--font-sm);
+        font-weight: 600;
+    }
+
+    .lifecycle-file-path {
+        color: var(--text-muted);
+        font-size: var(--font-xs);
+    }
+
+    .lifecycle-file-icon {
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-radius: var(--radius-sm);
+    }
+
+    /* Form controls */
+
+    .lifecycle-page .lifecycle-form-control,
+    .lifecycle-page .form-control {
+        min-height: var(--control-height);
+        color: var(--text);
+        background: var(--input-bg);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-family: var(--font-family);
+        font-size: var(--font-sm);
+    }
+
+    .lifecycle-page .lifecycle-form-control:focus,
+    .lifecycle-page .form-control:focus {
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+    }
+
+    .lifecycle-page .lifecycle-form-control[aria-invalid="true"],
+    .lifecycle-page .lifecycle-form-control.is-invalid,
+    .lifecycle-page .form-control.is-invalid {
+        border-color: var(--danger);
+    }
+
+    .lifecycle-page select option {
+        color: var(--text);
+        background: var(--surface);
+    }
+
+    .lifecycle-page input[type="checkbox"],
+    .lifecycle-page input[type="radio"] {
+        accent-color: var(--accent);
+    }
+
+    .lifecycle-page textarea {
+        resize: vertical;
+    }
+
+    /* Empty states */
+
+    .lifecycle-empty-state,
+    .lifecycle-empty {
+        padding: 40px 20px;
+        gap: 14px;
+    }
+
+    .lifecycle-empty-icon,
+    .lifecycle-empty-state-icon {
+        width: 56px;
+        height: 56px;
+        color: var(--text-muted);
+        background: var(--surface-secondary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+    .lifecycle-empty-state h3,
+    .lifecycle-empty-title {
+        color: var(--text);
+        font-size: var(--font-md);
+        font-weight: 600;
+    }
+
+    .lifecycle-empty-state p,
+    .lifecycle-empty-description {
+        color: var(--text-muted);
+        font-size: var(--font-sm);
+        line-height: 1.65;
+    }
+
+    /* Notices and statuses */
+
+    .lifecycle-notice {
+        border-radius: var(--radius-md);
+        padding: var(--space-4);
+    }
+
+    .lifecycle-badge,
+    .lifecycle-status-badge,
+    .lifecycle-action-badge,
+    .lifecycle-origin-badge {
+        border-radius: var(--radius-full);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .lifecycle-page .lifecycle-text-link {
+        color: var(--accent);
+        font-weight: 500;
+    }
+
+    .lifecycle-page .lifecycle-text-success {
+        color: var(--success);
+    }
+
+    .lifecycle-page .lifecycle-text-warning {
+        color: var(--warning);
+    }
+
+    .lifecycle-page .lifecycle-text-danger {
+        color: var(--danger);
+    }
+
+    /* Footer */
+
+    .lifecycle-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding-top: var(--space-5);
+        color: var(--text-muted);
+        font-size: var(--font-xs);
+        border-top: 1px solid var(--border);
+    }
+}
+
+/* Hover animations */
+
+@media screen and (hover: hover) {
+    .lifecycle-page .lifecycle-quick-link:hover {
+        transform: translateY(-3px);
+    }
+}
+
+/* Responsive layout */
+
+@media screen and (max-width: 768px) {
+    .lifecycle-page,
+    .lifecycle-content,
+    .lifecycle-overview-section {
+        gap: var(--space-4);
+    }
+
+    .lifecycle-panel {
+        padding: var(--space-4);
+    }
+
+    .lifecycle-metrics-grid-four,
+    .lifecycle-metrics-grid-six {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .lifecycle-metric-card,
+    .lifecycle-metric {
+        padding: var(--space-4);
+    }
+
+    .lifecycle-quick-links-grid,
+    .lifecycle-quick-actions-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-page .lifecycle-quick-link {
+        padding: var(--space-4);
+    }
+
+    .lifecycle-table th,
+    .lifecycle-table td {
+        padding: 12px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .lifecycle-metrics-grid,
+    .lifecycle-metrics-grid-four,
+    .lifecycle-metrics-grid-six {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lifecycle-page-header,
+    .lifecycle-header {
+        flex-direction: column;
+    }
+
+    .lifecycle-header-content,
+    .lifecycle-page-heading,
+    .lifecycle-heading-content {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .lifecycle-page .btn {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lifecycle-page *,
+    .lifecycle-page *::before,
+    .lifecycle-page *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .lifecycle-page .lifecycle-quick-link:hover,
+    .lifecycle-page .lifecycle-metric-card:hover {
+        transform: none;
+    }
+}
+
