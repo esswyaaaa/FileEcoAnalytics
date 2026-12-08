@@ -1,0 +1,80 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import
+    field_control,
+    users_table,
+    pagination_controls
+%}
+
+{% block administration_heading %}
+    Пользователи
+{% endblock %}
+
+{% block administration_description %}
+    Управление учётными записями,
+    ролями и доступом к системе.
+{% endblock %}
+
+{% block administration_content %}
+
+<section class="adm-panel">
+
+    <form method="get"
+          class="adm-filter">
+
+        <div class="adm-filter-grid">
+
+            {{ field_control(form.search) }}
+
+            {{ field_control(form.role_id) }}
+
+            {{ field_control(form.status) }}
+
+            {{ field_control(form.sort) }}
+
+        </div>
+
+        <div class="adm-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                {{ icon("filter", 17) }}
+                Применить
+
+            </button>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('administration.users') }}">
+
+                Сбросить
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>Реестр пользователей</h2>
+
+            <p>Найдено записей: {{ pagination.total }}</p>
+
+        </div>
+
+    </div>
+
+    {{ users_table(users) }}
+
+    {{ pagination_controls(pagination) }}
+
+</section>
+
+{% endblock %}

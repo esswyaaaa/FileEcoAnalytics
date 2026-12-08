@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 
 from flask import (
@@ -27,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.extensions import db
-from app.models import User, Role
+from app.models import User, Role, AuditLog
 from app.forms.auth import (
     RegistrationForm,
     LoginForm,
@@ -36,6 +37,59 @@ from app.forms.auth import (
 
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def add_auth_audit(
+    action,
+    user_id=None,
+    details=None,
+    status="success"
+):
+    """Добавление события авторизации в журнал аудита."""
+
+    event = AuditLog(
+        user_id=user_id,
+        action=action,
+        entity_type="user",
+        entity_id=user_id,
+        details=details,
+        status=status
+    )
+
+    db.session.add(event)
+
+    return event
+
+
+def record_auth_event(
+    action,
+    user_id=None,
+    details=None,
+    status="success"
+):
+    """Сохранение независимого события безопасности."""
+
+    try:
+        add_auth_audit(
+            action=action,
+            user_id=user_id,
+            details=details,
+            status=status
+        )
+
+        db.session.commit()
+
+        return True
+
+    except SQLAlchemyError:
+        db.session.rollback()
+
+        current_app.logger.error(
+            "Не удалось сохранить событие авторизации: %s",
+            action
+        )
+
+        return False
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
@@ -143,6 +197,17 @@ def register():
             user.set_password(form.password.data)
 
             db.session.add(user)
+            db.session.flush()
+
+            add_auth_audit(
+                action="auth_register",
+                user_id=user.id,
+                details=(
+                    "Самостоятельная регистрация "
+                    "пользователя с ролью владельца данных."
+                )
+            )
+
             db.session.commit()
 
         except IntegrityError:
@@ -214,6 +279,34 @@ def login():
                 or not user.check_password(form.password.data)
                 or not user.is_active
             ):
+
+                if user is None:
+                    details = (
+                        "Попытка входа в неизвестную "
+                        "учётную запись."
+                    )
+
+                elif not user.is_active:
+                    details = (
+                        "Попытка входа в заблокированную "
+                        "учётную запись."
+                    )
+
+                else:
+                    details = (
+                        "Введён неверный пароль."
+                    )
+
+                record_auth_event(
+                    action="auth_login_failed",
+                    user_id=None,
+                    details=(
+                        f"{details} "
+                        f"Логин: {form.username.data!r}"
+                    ),
+                    status="failed"
+                )
+
                 flash(
                     "Неверный логин или пароль, "
                     "либо учётная запись недоступна.",
@@ -227,6 +320,14 @@ def login():
 
             user.last_login_at = datetime.now(
                 timezone.utc
+            )
+
+            add_auth_audit(
+                action="auth_login",
+                user_id=user.id,
+                details=(
+                    "Успешная авторизация пользователя."
+                )
             )
 
             db.session.commit()
@@ -275,6 +376,16 @@ def logout():
 
     if not form.validate_on_submit():
         abort(400)
+
+    user_id = current_user.id
+
+    record_auth_event(
+        action="auth_logout",
+        user_id=user_id,
+        details=(
+            "Пользователь завершил сеанс работы."
+        )
+    )
 
     logout_user()
     session.clear()

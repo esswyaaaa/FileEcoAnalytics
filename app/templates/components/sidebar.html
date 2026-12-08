@@ -196,14 +196,27 @@
 
                 {% endif %}
 
+                
                 {% if current_user.has_role("admin") %}
 
-                    {{ disabled_nav_item(
-                        "Пользователи",
-                        "user"
+                    {{ nav_item(
+                        "administration.index",
+                        "Администрирование",
+                        "shield",
+                        ("administration",)
+                    ) }}
+
+                {% elif current_user.has_role("auditor") %}
+
+                    {{ nav_item(
+                        "administration.audit",
+                        "Журнал аудита",
+                        "history",
+                        ("administration",)
                     ) }}
 
                 {% endif %}
+
 
                 {{ disabled_nav_item(
                     "О программе",

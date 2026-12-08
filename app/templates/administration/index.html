@@ -1,0 +1,166 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import
+    metric,
+    users_table,
+    audit_table
+%}
+
+{% block administration_content %}
+
+<div class="adm-metrics">
+
+    {{ metric(
+        "Всего пользователей",
+        overview.total_users,
+        "user",
+        "Зарегистрированные аккаунты"
+    ) }}
+
+    {{ metric(
+        "Активные",
+        overview.active_users,
+        "success",
+        "Доступ к системе разрешён"
+    ) }}
+
+    {{ metric(
+        "Заблокированные",
+        overview.inactive_users,
+        "lock",
+        "Доступ к системе ограничен"
+    ) }}
+
+    {{ metric(
+        "Администраторы",
+        overview.active_administrators,
+        "shield",
+        "Активные администраторы"
+    ) }}
+
+</div>
+
+<div class="adm-grid-two">
+
+    <section class="adm-panel">
+
+        <div class="adm-section-header">
+
+            <div>
+                <h2>Распределение ролей</h2>
+                <p>Структура пользователей системы</p>
+            </div>
+
+            {{ icon("user", 22) }}
+
+        </div>
+
+        {% for role in overview.roles %}
+
+            <div class="adm-distribution">
+
+                <div class="adm-distribution-label">
+
+                    <span>{{ role.title }}</span>
+
+                    <strong>{{ role.count }}</strong>
+
+                </div>
+
+                <progress
+                    value="{{ role.count }}"
+                    max="{{ overview.total_users or 1 }}">
+                </progress>
+
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="adm-panel">
+
+        <div class="adm-section-header">
+
+            <div>
+                <h2>Активность системы</h2>
+                <p>Состояние общего журнала аудита</p>
+            </div>
+
+            {{ icon("history", 22) }}
+
+        </div>
+
+        <dl class="adm-properties">
+
+            <dt>Всего событий</dt>
+            <dd>{{ audit_overview.total }}</dd>
+
+            <dt>Успешные операции</dt>
+            <dd>{{ audit_overview.successful }}</dd>
+
+            <dt>Ошибки и отказы</dt>
+            <dd>{{ audit_overview.failed }}</dd>
+
+            <dt>События сегодня</dt>
+            <dd>{{ audit_overview.today }}</dd>
+
+        </dl>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('administration.audit') }}">
+
+            Открыть журнал
+            {{ icon("arrow-right", 17) }}
+
+        </a>
+
+    </section>
+
+</div>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+            <h2>Последние пользователи</h2>
+            <p>Недавно созданные учётные записи</p>
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('administration.users') }}">
+
+            Все пользователи
+
+        </a>
+
+    </div>
+
+    {{ users_table(overview.latest_users) }}
+
+</section>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+            <h2>Последние события</h2>
+            <p>Недавние действия в системе</p>
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('administration.audit') }}">
+
+            Весь журнал
+
+        </a>
+
+    </div>
+
+    {{ audit_table(latest_logs) }}
+
+</section>
+
+{% endblock %}

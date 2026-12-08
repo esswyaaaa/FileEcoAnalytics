@@ -139,6 +139,9 @@ def create_app(test_config=None):
 
     app.register_blueprint(ecology_bp)
 
+    from app.routes.administration import administration_bp
+    app.register_blueprint(administration_bp)
+
     # Регистрация команд Flask CLI.
 
     from app.commands import register_commands

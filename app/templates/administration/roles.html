@@ -1,0 +1,93 @@
+{% extends "administration/base.html" %}
+
+{% block administration_heading %}
+    Роли и права доступа
+{% endblock %}
+
+{% block administration_description %}
+    Разграничение полномочий пользователей
+    в соответствии с их функциями.
+{% endblock %}
+
+{% block administration_actions %}{% endblock %}
+
+{% block administration_content %}
+
+<div class="adm-grid-two">
+
+    {% set role_icons = {
+        "owner": "folder",
+        "steward": "analytics",
+        "admin": "shield",
+        "auditor": "eye"
+    } %}
+
+    {% for role in roles %}
+
+        <article class="adm-panel adm-role-card">
+
+            <div class="adm-section-header">
+
+                <span class="adm-icon">
+
+                    {{ icon(role_icons.get(role.name, "user"), 24) }}
+
+                </span>
+
+                <span class="adm-badge adm-neutral">
+                    {{ role.name }}
+                </span>
+
+            </div>
+
+            <h2>{{ role.title }}</h2>
+
+            <p class="adm-muted">
+
+                {{ role.description }}
+
+            </p>
+
+            <h3>Основные полномочия</h3>
+
+            <div class="adm-permissions">
+
+                {% for permission in role_permissions.get(role.name, []) %}
+
+                    <div>
+
+                        {{ icon("success", 17) }}
+
+                        <span>{{ permission }}</span>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<div class="adm-notice">
+
+    {{ icon("info", 22) }}
+
+    <div>
+
+        <strong>Ролевая модель доступа</strong>
+
+        <p>
+            Системные роли предопределены.
+            Изменять назначенные пользователям роли
+            может только администратор.
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}

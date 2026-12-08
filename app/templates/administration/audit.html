@@ -1,0 +1,154 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import
+    metric,
+    field_control,
+    audit_table,
+    pagination_controls
+%}
+
+{% block administration_heading %}
+    Журнал аудита
+{% endblock %}
+
+{% block administration_description %}
+    Мониторинг действий пользователей,
+    изменений данных и событий безопасности.
+{% endblock %}
+
+{% block administration_actions %}
+
+    <form method="post"
+          action="{{ url_for(
+              'administration.audit_export',
+              **request.args.to_dict()
+          ) }}">
+
+        {{ export_form.hidden_tag() }}
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            {{ icon("download", 18) }}
+            Экспорт CSV
+
+        </button>
+
+    </form>
+
+{% endblock %}
+
+{% block administration_content %}
+
+<div class="adm-metrics">
+
+    {{ metric(
+        "Всего событий",
+        overview.total,
+        "history",
+        "Записи общего журнала"
+    ) }}
+
+    {{ metric(
+        "Успешные",
+        overview.successful,
+        "success",
+        "Успешные операции"
+    ) }}
+
+    {{ metric(
+        "Ошибки и отказы",
+        overview.failed,
+        "warning",
+        "События с ошибками"
+    ) }}
+
+    {{ metric(
+        "Сегодня",
+        overview.today,
+        "clock",
+        "Активность за текущий день"
+    ) }}
+
+</div>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+            <h2>Фильтрация событий</h2>
+            <p>Поиск по параметрам журнала</p>
+        </div>
+
+    </div>
+
+    <form method="get">
+
+        <div class="adm-filter-grid">
+
+            {{ field_control(form.search) }}
+
+            {{ field_control(form.user_id) }}
+
+            {{ field_control(form.action) }}
+
+            {{ field_control(form.status) }}
+
+            {{ field_control(form.entity_type) }}
+
+            {{ field_control(form.date_from) }}
+
+            {{ field_control(form.date_to) }}
+
+            {{ field_control(form.sort) }}
+
+        </div>
+
+        <div class="adm-actions adm-form-footer">
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                {{ icon("filter", 17) }}
+                Применить
+
+            </button>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('administration.audit') }}">
+
+                Сбросить
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>События системы</h2>
+
+            <p>
+                Найдено записей: {{ pagination.total }}.
+                Время отображается по Москве.
+            </p>
+
+        </div>
+
+    </div>
+
+    {{ audit_table(logs) }}
+
+    {{ pagination_controls(pagination) }}
+
+</section>
+
+{% endblock %}

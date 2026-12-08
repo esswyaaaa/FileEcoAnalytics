@@ -1,0 +1,99 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import audit_status %}
+
+{% block administration_heading %}
+    Событие #{{ record.id }}
+{% endblock %}
+
+{% block administration_description %}
+    Подробная информация о зарегистрированной операции.
+{% endblock %}
+
+{% block administration_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('administration.audit') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К журналу
+
+    </a>
+
+{% endblock %}
+
+{% block administration_content %}
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>{{ record.action | audit_action }}</h2>
+
+            <p>{{ record.action }}</p>
+
+        </div>
+
+        {{ audit_status(record.status) }}
+
+    </div>
+
+    <dl class="adm-properties">
+
+        <dt>Идентификатор события</dt>
+        <dd>#{{ record.id }}</dd>
+
+        <dt>Дата и время</dt>
+        <dd>{{ record.created_at | moscow_datetime }}</dd>
+
+        <dt>Пользователь</dt>
+        <dd>
+            {{ record.user.username if record.user else "Система" }}
+        </dd>
+
+        <dt>Операция</dt>
+        <dd>{{ record.action | audit_action }}</dd>
+
+        <dt>Тип объекта</dt>
+        <dd>{{ record.entity_type | audit_entity }}</dd>
+
+        <dt>Идентификатор объекта</dt>
+        <dd>
+            {{ record.entity_id if record.entity_id is not none else "—" }}
+        </dd>
+
+    </dl>
+
+</section>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>Подробности операции</h2>
+
+            <p>Сохранённые сведения о событии</p>
+
+        </div>
+
+        <button type="button"
+                class="btn btn-secondary"
+                data-adm-copy="audit-details">
+
+            {{ icon("copy", 17) }}
+            Копировать
+
+        </button>
+
+    </div>
+
+    <pre class="adm-code"
+         id="audit-details">{{ record.details | audit_details }}</pre>
+
+</section>
+
+{% endblock %}

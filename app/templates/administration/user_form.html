@@ -1,0 +1,120 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import field_control %}
+
+{% block administration_heading %}
+
+    {% if mode == "create" %}
+        Новый пользователь
+    {% else %}
+        Редактирование пользователя
+    {% endif %}
+
+{% endblock %}
+
+{% block administration_description %}
+    Настройка учётной записи и полномочий пользователя.
+{% endblock %}
+
+{% block administration_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('administration.users') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К пользователям
+
+    </a>
+
+{% endblock %}
+
+{% block administration_content %}
+
+<section class="adm-panel adm-form-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>Основные сведения</h2>
+
+            <p>Заполните параметры учётной записи</p>
+
+        </div>
+
+        {{ icon("user", 24) }}
+
+    </div>
+
+    <form method="post"
+          autocomplete="off"
+          data-adm-submit>
+
+        {{ form.hidden_tag() }}
+
+        <div class="adm-form-grid">
+
+            {{ field_control(form.full_name) }}
+
+            {{ field_control(form.username) }}
+
+            {{ field_control(form.email) }}
+
+            {{ field_control(form.role_id) }}
+
+            {% if mode == "create" %}
+
+                {{ field_control(
+                    form.password,
+                    "От 12 до 128 символов."
+                ) }}
+
+                {{ field_control(form.confirm_password) }}
+
+            {% endif %}
+
+        </div>
+
+        <div class="adm-notice">
+
+            {{ icon("shield", 22) }}
+
+            <div>
+
+                <strong>Управление полномочиями</strong>
+
+                <p>
+                    Назначение ролей доступно только
+                    администратору. Все изменения
+                    регистрируются в журнале аудита.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="adm-actions adm-form-footer">
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                {{ icon("save", 18) }}
+
+                {{ form.submit.label.text }}
+
+            </button>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for('administration.users') }}">
+
+                Отмена
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

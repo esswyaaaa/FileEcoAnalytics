@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% block title %}
+    {% block administration_title %}
+        Администрирование
+    {% endblock %} — FileEco Analytics
+{% endblock %}
+
+{% block extra_css %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/lifecycle.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/backups.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/administration.css') }}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="lifecycle-page backup-page admin-page">
+
+    <div class="backup-breadcrumb">
+
+        <a href="{{ url_for('main.index') }}">
+            Главная
+        </a>
+
+        {{ icon("chevron-right", 14) }}
+
+        <a href="{{ url_for(
+            'administration.index'
+            if administration_permissions.can_manage
+            else 'administration.audit'
+        ) }}">
+            Администрирование
+        </a>
+
+    </div>
+
+    <header class="backup-page-header">
+
+        <div>
+
+            <div class="backup-eyebrow">
+                {{ icon("shield", 16) }}
+                Управление и безопасность
+            </div>
+
+            <h1>
+                {% block administration_heading %}
+                    Администрирование
+                {% endblock %}
+            </h1>
+
+            <p>
+                {% block administration_description %}
+                    Управление пользователями, ролями
+                    и контроль действий в системе.
+                {% endblock %}
+            </p>
+
+        </div>
+
+        <div class="backup-actions">
+
+            {% block administration_actions %}
+
+                {% if administration_permissions.can_manage %}
+
+                    <a class="btn btn-primary"
+                       href="{{ url_for('administration.user_create') }}">
+
+                        {{ icon("plus", 18) }}
+                        Новый пользователь
+
+                    </a>
+
+                {% endif %}
+
+            {% endblock %}
+
+        </div>
+
+    </header>
+
+    <nav class="backup-tabs"
+         aria-label="Разделы администрирования">
+
+        {% set tabs = [
+            ("overview", "Обзор", "dashboard", "administration.index"),
+            ("users", "Пользователи", "user", "administration.users"),
+            ("roles", "Роли и права", "shield", "administration.roles"),
+            ("audit", "Журнал аудита", "history", "administration.audit")
+        ] %}
+
+        {% for key, label, icon_name, endpoint in tabs %}
+
+            {% if administration_permissions.can_manage
+                  or key == "audit" %}
+
+                <a href="{{ url_for(endpoint) }}"
+                   class="backup-tab{% if active_tab == key %} is-active{% endif %}"
+                   {% if active_tab == key %}
+                       aria-current="page"
+                   {% endif %}>
+
+                    {{ icon(icon_name, 18) }}
+                    {{ label }}
+
+                </a>
+
+            {% endif %}
+
+        {% endfor %}
+
+    </nav>
+
+    {% if not administration_permissions.can_manage %}
+
+        <div class="backup-notice">
+
+            {{ icon("eye", 20) }}
+
+            <div>
+
+                <strong>Режим аудитора</strong>
+
+                <p>
+                    Просмотр и экспорт журнала.
+                    Изменение пользователей недоступно.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% block administration_content %}{% endblock %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+    {{ super() }}
+
+    <script defer
+            src="{{ url_for('static', filename='js/administration.js') }}">
+    </script>
+
+{% endblock %}

@@ -155,8 +155,24 @@
     "auditor"
 ) %}
 
-{% set available_modules = 5 if can_view_backups else 4 %}
-{% set total_modules = available_modules + 1 %}
+{% set can_view_ecology = current_user.has_role(
+    "admin",
+    "auditor"
+) %}
+
+{% set can_manage_users = current_user.has_role("admin") %}
+
+{% set can_view_audit = current_user.has_role("auditor") %}
+
+{% set available_modules = (
+    4
+    + (1 if can_view_backups else 0)
+    + (1 if can_view_ecology else 0)
+    + (1 if can_manage_users or can_view_audit else 0)
+) %}
+
+{% set total_modules = available_modules %}
+{% set pending_modules = 0 %}
 
 <section class="dashboard-page"
          aria-label="Главная страница">
@@ -341,96 +357,6 @@
 
 
 
-    <!-- Сводка по основным модулям -->
-
-    <section class="dashboard-summary stagger"
-             aria-label="Сводка по основным модулям">
-
-
-        <article class="dashboard-summary-card">
-
-            <div class="dashboard-summary-icon summary-icon-blue">
-
-                {{ icon("layers", 22) }}
-
-            </div>
-
-            <div class="dashboard-summary-content">
-
-                <span class="dashboard-summary-label">
-
-                    Основные модули
-
-                </span>
-
-                <strong class="dashboard-summary-value">
-
-                    {{ "%02d"|format(total_modules) }}
-
-                </strong>
-
-            </div>
-
-        </article>
-
-
-        <article class="dashboard-summary-card">
-
-            <div class="dashboard-summary-icon summary-icon-green">
-
-                {{ icon("success", 22) }}
-
-            </div>
-
-            <div class="dashboard-summary-content">
-
-                <span class="dashboard-summary-label">
-
-                    Доступно
-
-                </span>
-
-                <strong class="dashboard-summary-value">
-
-                    {{ "%02d"|format(available_modules) }}
-
-                </strong>
-
-            </div>
-
-        </article>
-
-
-        <article class="dashboard-summary-card">
-
-            <div class="dashboard-summary-icon summary-icon-purple">
-
-                {{ icon("clock", 22) }}
-
-            </div>
-
-            <div class="dashboard-summary-content">
-
-                <span class="dashboard-summary-label">
-
-                    В разработке
-
-                </span>
-
-                <strong class="dashboard-summary-value">
-
-                    01
-
-                </strong>
-
-            </div>
-
-        </article>
-
-    </section>
-
-
-
     <!-- Модули приложения -->
 
     <section class="dashboard-modules">
@@ -451,7 +377,16 @@
 
             <span class="dashboard-section-count">
 
-                {{ total_modules }} модулей
+                {{ total_modules }}
+                {% if total_modules % 10 == 1
+                      and total_modules % 100 != 11 %}
+                    модуль
+                {% elif total_modules % 10 in [2, 3, 4]
+                        and total_modules % 100 not in [12, 13, 14] %}
+                    модуля
+                {% else %}
+                    модулей
+                {% endif %}
 
             </span>
 
@@ -547,19 +482,61 @@
             {% endif %}
 
 
-            {{ module_card(
-                title="Экология данных",
-                description="Оценка энергетической,
-                экологической и экономической
-                эффективности хранения данных.",
-                icon_name="leaf",
-                color="amber",
-                features=[
-                    "Энергия",
-                    "Экология",
-                    "Экономика"
-                ]
-            ) }}
+            {% if can_view_ecology %}
+
+                {{ module_card(
+                    title="Экология данных",
+                    description="Оценка стоимости и энергопотребления
+                    хранения данных, выявление избыточных затрат
+                    и прогнозирование результатов оптимизации.",
+                    icon_name="leaf",
+                    color="amber",
+                    features=[
+                        "Стоимость",
+                        "Энергопотребление",
+                        "Оптимизация"
+                    ],
+                    endpoint="ecology.index"
+                ) }}
+
+            {% endif %}
+
+
+            {% if can_manage_users %}
+
+                {{ module_card(
+                    title="Администрирование",
+                    description="Управление учётными записями,
+                    назначение ролей, контроль доступа
+                    и мониторинг действий пользователей.",
+                    icon_name="shield",
+                    color="purple",
+                    features=[
+                        "Пользователи",
+                        "Роли и права",
+                        "Журнал аудита"
+                    ],
+                    endpoint="administration.index"
+                ) }}
+
+            {% elif can_view_audit %}
+
+                {{ module_card(
+                    title="Журнал аудита",
+                    description="Просмотр действий пользователей,
+                    изменений данных и событий безопасности.
+                    Поиск, фильтрация и экспорт записей.",
+                    icon_name="history",
+                    color="purple",
+                    features=[
+                        "Мониторинг",
+                        "История действий",
+                        "Экспорт CSV"
+                    ],
+                    endpoint="administration.audit"
+                ) }}
+
+            {% endif %}
 
 
         </div>

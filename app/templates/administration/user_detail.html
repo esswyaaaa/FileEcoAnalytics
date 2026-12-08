@@ -1,0 +1,218 @@
+{% extends "administration/base.html" %}
+
+{% from "administration/macros.html" import
+    user_status,
+    role_badge,
+    audit_table,
+    avatar
+%}
+
+{% block administration_heading %}
+    Карточка пользователя
+{% endblock %}
+
+{% block administration_description %}
+    Сведения об учётной записи,
+    полномочиях и истории изменений.
+{% endblock %}
+
+{% block administration_actions %}
+
+    <a class="btn btn-secondary"
+       href="{{ url_for('administration.users') }}">
+
+        {{ icon("arrow-left", 18) }}
+        К пользователям
+
+    </a>
+
+    <a class="btn btn-primary"
+       href="{{ url_for(
+           'administration.user_edit',
+           user_id=user.id
+       ) }}">
+
+        {{ icon("edit", 18) }}
+        Редактировать
+
+    </a>
+
+{% endblock %}
+
+{% block administration_content %}
+
+<section class="adm-panel">
+
+    <div class="adm-profile-hero">
+
+        {{ avatar(user) }}
+
+        <div>
+
+            <h2>{{ user.full_name }}</h2>
+
+            <p>@{{ user.username }}</p>
+
+            <div class="adm-actions">
+
+                {{ role_badge(user.role) }}
+
+                {{ user_status(user) }}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<div class="adm-grid-two">
+
+    <section class="adm-panel">
+
+        <div class="adm-section-header">
+
+            <h2>Сведения об аккаунте</h2>
+
+            {{ icon("user", 22) }}
+
+        </div>
+
+        <dl class="adm-properties">
+
+            <dt>Идентификатор</dt>
+            <dd>#{{ user.id }}</dd>
+
+            <dt>Полное имя</dt>
+            <dd>{{ user.full_name }}</dd>
+
+            <dt>Логин</dt>
+            <dd>{{ user.username }}</dd>
+
+            <dt>Email</dt>
+            <dd>{{ user.email }}</dd>
+
+            <dt>Роль</dt>
+            <dd>{{ user.role.title }}</dd>
+
+            <dt>Дата регистрации</dt>
+            <dd>{{ user.created_at | moscow_datetime }}</dd>
+
+            <dt>Последний вход</dt>
+            <dd>{{ user.last_login_at | moscow_datetime }}</dd>
+
+        </dl>
+
+    </section>
+
+    <section class="adm-panel">
+
+        <div class="adm-section-header">
+
+            <h2>Безопасность аккаунта</h2>
+
+            {{ icon("shield", 22) }}
+
+        </div>
+
+        <div class="adm-security-item">
+
+            <h3>Пароль пользователя</h3>
+
+            <p class="adm-muted">
+                Пароли хранятся в виде защищённых хешей.
+                Просмотр текущего пароля невозможен.
+            </p>
+
+            <a class="btn btn-secondary"
+               href="{{ url_for(
+                   'administration.user_password',
+                   user_id=user.id
+               ) }}">
+
+                {{ icon("lock", 17) }}
+                Изменить пароль
+
+            </a>
+
+        </div>
+
+        <div class="adm-security-item">
+
+            <h3>Управление доступом</h3>
+
+            {% if user.id != current_user.id %}
+
+                <form method="post"
+                      data-adm-submit
+                      action="{{ url_for(
+                          'administration.user_status',
+                          user_id=user.id
+                      ) }}">
+
+                    {{ status_form.hidden_tag() }}
+
+                    <input type="hidden"
+                           name="status"
+                           value="{{ 'inactive' if user.is_active else 'active' }}">
+
+                    <label class="adm-checkbox">
+
+                        {{ status_form.confirmed() }}
+
+                        Подтверждаю изменение статуса
+
+                    </label>
+
+                    <button type="submit"
+                            class="btn {% if user.is_active %}adm-btn-danger{% else %}btn-primary{% endif %}">
+
+                        {{ icon("lock", 17) }}
+
+                        {% if user.is_active %}
+                            Заблокировать аккаунт
+                        {% else %}
+                            Разблокировать аккаунт
+                        {% endif %}
+
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <p class="adm-muted">
+
+                    Блокировка собственной учётной
+                    записи запрещена.
+
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+</div>
+
+<section class="adm-panel">
+
+    <div class="adm-section-header">
+
+        <div>
+
+            <h2>История изменений</h2>
+
+            <p>Последние операции с учётной записью</p>
+
+        </div>
+
+    </div>
+
+    {{ audit_table(logs) }}
+
+</section>
+
+{% endblock %}

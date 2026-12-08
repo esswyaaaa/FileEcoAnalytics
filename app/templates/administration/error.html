@@ -1,0 +1,69 @@
+{% extends "administration/base.html" %}
+
+{% block administration_heading %}
+    Операция не выполнена
+{% endblock %}
+
+{% block administration_description %}
+    Возникло ограничение или ошибка
+    при выполнении операции.
+{% endblock %}
+
+{% block administration_actions %}{% endblock %}
+
+{% block administration_content %}
+
+<section class="adm-panel adm-error-page">
+
+    <span class="adm-error-icon">
+
+        {{ icon("warning", 38) }}
+
+    </span>
+
+    <strong class="adm-error-code">
+
+        {{ status_code }}
+
+    </strong>
+
+    <h2>{{ error_message }}</h2>
+
+    <p class="adm-muted">
+        Вернитесь в доступный раздел системы.
+    </p>
+
+    <div class="adm-actions">
+
+        {% if administration_permissions.can_manage %}
+
+            <a class="btn btn-primary"
+               href="{{ url_for('administration.index') }}">
+
+                К администрированию
+
+            </a>
+
+        {% elif administration_permissions.can_read_audit %}
+
+            <a class="btn btn-primary"
+               href="{{ url_for('administration.audit') }}">
+
+                К журналу аудита
+
+            </a>
+
+        {% endif %}
+
+        <a class="btn btn-secondary"
+           href="{{ url_for('main.index') }}">
+
+            На главную
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
