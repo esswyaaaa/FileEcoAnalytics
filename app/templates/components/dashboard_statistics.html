@@ -1,0 +1,801 @@
+
+{% from "components/icons.html" import icon %}
+
+
+{% macro metric(title, value, icon_name, description="") %}
+
+    <article class="dstat-metric">
+
+        <div class="dstat-metric-header">
+
+            <span>{{ title }}</span>
+
+            <span class="dstat-icon">
+                {{ icon(icon_name, 21) }}
+            </span>
+
+        </div>
+
+        <strong class="dstat-value">
+            {{ value }}
+        </strong>
+
+        <small>{{ description }}</small>
+
+    </article>
+
+{% endmacro %}
+
+
+{% macro histogram(items, chart_id) %}
+
+    {% set maximum = items | map(attribute="count") | max | default(0) %}
+
+    {% set axis_step = (
+        (maximum + 3) // 4
+        if maximum > 0 else 1
+    ) %}
+
+    {% set axis_maximum = axis_step * 4 %}
+
+    {% if maximum > 0 %}
+
+        <div class="dstat-histogram"
+             id="{{ chart_id }}"
+             aria-label="Гистограмма распределения файлов">
+
+            <div class="dstat-chart-axis">
+
+                {% for step in [4, 3, 2, 1, 0] %}
+
+                    <span>
+                        {{ (axis_step * step) | dashboard_integer }}
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="dstat-chart-area">
+
+                {% for item in items %}
+
+                    <div class="dstat-column">
+
+                        <div class="dstat-bar-space">
+
+                            <button
+                                type="button"
+                                class="dstat-bar"
+                                style="--bar-height: {{ item.count / axis_maximum * 100 }}%;"
+                                data-chart-label="{{ item.label }}"
+                                data-chart-count="{{ item.count }}"
+                                data-chart-size="{{ item.size | default('') }}"
+                                aria-label="{{ item.label }}: {{ item.count }}">
+
+                                <span class="dstat-bar-value">
+                                    {{ item.count }}
+                                </span>
+
+                            </button>
+
+                        </div>
+
+                        <span class="dstat-bar-label">
+                            {{ item.label }}
+                        </span>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        <div class="dstat-chart-caption"
+             data-chart-output
+             aria-live="polite">
+
+            Выберите столбец для просмотра подробностей.
+
+        </div>
+
+    {% else %}
+
+        <div class="dstat-empty">
+
+            {{ icon("analytics", 32) }}
+
+            <strong>Недостаточно данных</strong>
+
+            <p>Выполните инвентаризацию источника.</p>
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{% if dashboard_error %}
+
+    <section class="dstat-panel">
+
+        <h2>Статистика временно недоступна</h2>
+
+        <p>
+            Не удалось получить аналитические показатели.
+            Остальные модули доступны для работы.
+        </p>
+
+    </section>
+
+{% elif dashboard %}
+
+    {% set inv = dashboard.inventory %}
+    {% set red = dashboard.redundancy %}
+
+    <section class="dstat-section animate-fade-up">
+
+        <div class="dashboard-section-heading">
+
+            <div>
+
+                <h2>Аналитическая панель</h2>
+
+                <p>
+                    Сводные показатели файловой системы
+                </p>
+
+            </div>
+
+            <a href="{{ url_for(
+                   'main.index',
+                   source_id=dashboard.selected_source_id
+               ) }}"
+               class="btn btn-secondary">
+
+                {{ icon("refresh", 17) }}
+
+                Обновить
+
+            </a>
+
+        </div>
+
+        <form
+            method="get"
+            action="{{ url_for('main.index') }}"
+            class="dstat-filter"
+        >
+
+            <div class="dstat-filter-heading">
+
+                <span class="dstat-icon">
+
+                    {{ icon("database", 21) }}
+
+                </span>
+
+                <div>
+
+                    <strong>Область анализа</strong>
+
+                    <small>
+                        Выберите источник данных
+                        для расчёта показателей
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="dstat-filter-controls">
+
+                <div class="dstat-select-group">
+
+                    <label for="dashboard-source">
+                        Источник данных
+                    </label>
+
+                    <select
+                        name="source_id"
+                        id="dashboard-source"
+                        class="dstat-select"
+                    >
+
+                        <option value=""
+                            {% if dashboard.selected_source_id is none %}
+                                selected
+                            {% endif %}
+                        >
+                            Все доступные источники
+                            ({{ dashboard.sources | length }})
+                        </option>
+
+                        {% for source in dashboard.sources %}
+
+                            <option
+                                value="{{ source.id }}"
+                                {% if source.id == dashboard.selected_source_id %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ source.name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="dstat-filter-submit"
+                >
+
+                    {{ icon("filter", 17) }}
+
+                    Применить
+
+                </button>
+
+                {% if dashboard.selected_source_id is not none %}
+
+                    <a
+                        href="{{ url_for('main.index') }}"
+                        class="dstat-filter-reset"
+                    >
+
+                        {{ icon("close", 16) }}
+
+                        Сбросить
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </form>
+
+        <div class="dstat-scope">
+
+            {{ icon("shield", 17) }}
+
+            {% if dashboard.selected_source %}
+
+                Источник:
+                <strong>
+                    {{ dashboard.selected_source.name }}
+                </strong>
+
+            {% elif current_user.has_role("owner") %}
+
+                Статистика ваших источников данных
+
+            {% else %}
+
+                Статистика доступных источников данных
+
+            {% endif %}
+
+            <span class="dstat-scope-date">
+
+                {{ dashboard.generated_at | moscow_datetime }}
+
+            </span>
+
+        </div>
+
+        <div class="dstat-metrics">
+
+            {{ metric(
+                "Источники данных",
+                inv.sources | dashboard_integer,
+                "database",
+                "Активные источники"
+            ) }}
+
+            {{ metric(
+                "Файловые объекты",
+                inv.objects | dashboard_integer,
+                "folder-tree",
+                "Файлы и каталоги"
+            ) }}
+
+            {{ metric(
+                "Объём данных",
+                inv.total_size,
+                "layers",
+                "Логический объём файлов"
+            ) }}
+
+            {{ metric(
+                "Избыточные данные",
+                red.redundant_size,
+                "copy",
+                red.duplicate_groups | dashboard_count(
+                    "группа дубликатов",
+                    "группы дубликатов",
+                    "групп дубликатов"
+                )
+            ) }}
+
+            {{ metric(
+                "Неактуальные данные",
+                red.dark_size,
+                "clock",
+                "Без доступа не менее 90 дней"
+            ) }}
+
+            {{ metric(
+                "Средний размер файла",
+                inv.average_size,
+                "file",
+                "По результатам инвентаризации"
+            ) }}
+
+        </div>
+
+        <div class="dstat-grid">
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Распределение по типам</h3>
+
+                        <p>Количество файлов по расширениям</p>
+
+                    </div>
+
+                    {{ icon("analytics", 24) }}
+
+                </header>
+
+                {{ histogram(
+                    dashboard.extensions,
+                    "dashboard-extensions"
+                ) }}
+
+            </article>
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Распределение по размерам</h3>
+
+                        <p>Количество файлов в диапазонах</p>
+
+                    </div>
+
+                    {{ icon("layers", 24) }}
+
+                </header>
+
+                {{ histogram(
+                    dashboard.sizes,
+                    "dashboard-sizes"
+                ) }}
+
+            </article>
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Структура объектов</h3>
+
+                        <p>Файлы и каталоги</p>
+
+                    </div>
+
+                    {{ icon("folder-tree", 24) }}
+
+                </header>
+
+                <div class="dstat-structure">
+
+                    {% set file_percent = (
+                        inv.files / inv.objects * 100
+                        if inv.objects else 0
+                    ) %}
+
+                    <div class="dstat-donut{% if not inv.objects %} is-empty{% endif %}"
+                         style="--file-percent: {{ file_percent }}%;"
+                         role="img"
+                         aria-label="Файлы: {{ inv.files }}, каталоги: {{ inv.directories }}">
+
+                        <div class="dstat-donut-center">
+
+                            <strong>
+                                {{ inv.objects | dashboard_integer }}
+                            </strong>
+
+                            <small>Объектов</small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="dstat-legend">
+
+                        <div>
+
+                            <span class="dstat-dot"></span>
+
+                            Файлы
+
+                            <strong>
+                                {{ inv.files | dashboard_integer }}
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span class="dstat-dot dstat-dot-blue"></span>
+
+                            Каталоги
+
+                            <strong>
+                                {{ inv.directories | dashboard_integer }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Качество хранения</h3>
+
+                        <p>Потенциально проблемные данные</p>
+
+                    </div>
+
+                    {{ icon("leaf", 24) }}
+
+                </header>
+
+                <div class="dstat-progress-item">
+
+                    <div class="dstat-progress-label">
+
+                        <span>Избыточные данные</span>
+
+                        <strong>
+                            {{ red.redundant_percent | dashboard_percent }}
+                        </strong>
+
+                    </div>
+
+                    <div class="dstat-progress">
+
+                        <div style="width: {{ red.redundant_percent }}%;"></div>
+
+                    </div>
+
+                    <small>
+                        {{ red.duplicate_files | dashboard_count(
+                            "лишний экземпляр",
+                            "лишних экземпляра",
+                            "лишних экземпляров"
+                        ) }} ·
+                        {{ red.redundant_size }}
+                    </small>
+
+                </div>
+
+                <div class="dstat-progress-item">
+
+                    <div class="dstat-progress-label">
+
+                        <span>Неактуальные данные</span>
+
+                        <strong>
+                            {{ red.dark_percent | dashboard_percent }}
+                        </strong>
+
+                    </div>
+
+                    <div class="dstat-progress dstat-progress-amber">
+
+                        <div style="width: {{ red.dark_percent }}%;"></div>
+
+                    </div>
+
+                    <small>
+                        {{ red.dark_files | dashboard_count(
+                            "файл",
+                            "файла",
+                            "файлов"
+                        ) }} ·
+                        {{ red.dark_size }}
+                    </small>
+
+                </div>
+
+                <p class="dstat-note">
+
+                    Категории могут пересекаться.
+                    Показатели не суммируются.
+
+                    Файлов без даты доступа:
+                    {{ red.unknown_access }}.
+
+                </p>
+
+                <a class="dstat-link"
+                   href="{{ url_for('analytics.index') }}">
+
+                    Подробнее об аналитике
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+            </article>
+
+        </div>
+
+        {% if dashboard.ecology is not none %}
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Экологическая эффективность</h3>
+
+                        <p>
+                            {% if dashboard.selected_source %}
+                                Последняя оценка выбранного источника
+                            {% else %}
+                                Последняя оценка среди доступных источников
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                    {{ icon("leaf", 25) }}
+
+                </header>
+
+                {% if dashboard.ecology.available %}
+
+                    {% set eco = dashboard.ecology %}
+
+                    <div class="dstat-report-info">
+
+                        <strong>{{ eco.source_name }}</strong>
+
+                        <span>
+                            {{ eco.created_at | moscow_datetime }}
+                        </span>
+
+                    </div>
+
+                    <div class="dstat-metrics dstat-metrics-three">
+
+                        {{ metric(
+                            "Объём по отчёту",
+                            eco.total_size,
+                            "database"
+                        ) }}
+
+                        {{ metric(
+                            "Кандидаты на оптимизацию",
+                            eco.optimization_size,
+                            "leaf"
+                        ) }}
+
+                        {{ metric(
+                            "Доля кандидатов",
+                            eco.optimization_percent | dashboard_percent,
+                            "analytics"
+                        ) }}
+
+                    </div>
+
+                    <p class="dstat-note">
+                        Показатели относятся к конкретному
+                        сохранённому отчёту, а не ко всем
+                        источникам системы.
+                    </p>
+
+                    <a class="dstat-link"
+                       href="{{ url_for(
+                           'ecology.report_detail',
+                           report_id=eco.id
+                       ) }}">
+
+                        Стоимость, энергопотребление
+                        и прогноз оптимизации
+
+                        {{ icon("arrow-right", 16) }}
+
+                    </a>
+
+                {% else %}
+
+                    <div class="dstat-empty">
+
+                        {{ icon("leaf", 32) }}
+
+                        <strong>Оценки пока отсутствуют</strong>
+
+                        <p>
+                            Результаты появятся после расчёта
+                            в модуле экологии данных.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </article>
+
+        {% endif %}
+
+        {% if dashboard.backups is not none %}
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Резервное копирование</h3>
+
+                        <p>
+                            {% if dashboard.selected_source %}
+                                Резервные копии выбранного источника
+                            {% else %}
+                                Общий реестр резервных копий
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                    {{ icon("shield", 24) }}
+
+                </header>
+
+                <div class="dstat-metrics dstat-metrics-three">
+
+                    {{ metric(
+                        "Всего копий",
+                        dashboard.backups.total,
+                        "database"
+                    ) }}
+
+                    {{ metric(
+                        "Завершённые",
+                        dashboard.backups.completed,
+                        "success"
+                    ) }}
+
+                    {{ metric(
+                        "С отметкой о проверке",
+                        dashboard.backups.verified,
+                        "shield"
+                    ) }}
+
+                </div>
+
+                <a class="dstat-link"
+                   href="{{ url_for('backups.index') }}">
+
+                    Реестр резервных копий
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+            </article>
+
+        {% endif %}
+
+        {% if dashboard.activity is not none %}
+
+            <article class="dstat-panel">
+
+                <header class="dstat-panel-header">
+
+                    <div>
+
+                        <h3>Последняя активность</h3>
+
+                        <p>
+                            Последние пять событий всей системы.
+                            Не зависит от выбранного источника.
+                        </p>
+
+                    </div>
+
+                    {{ icon("history", 24) }}
+
+                </header>
+
+                {% for record in dashboard.activity %}
+
+                    <a class="dstat-event"
+                       href="{{ url_for(
+                           'administration.audit_detail',
+                           log_id=record.id
+                       ) }}">
+
+                        <span class="dstat-event-icon">
+
+                            {{ icon(
+                                "success" if record.status == "success"
+                                else "warning",
+                                20
+                            ) }}
+
+                        </span>
+
+                        <div class="dstat-event-content">
+
+                            <strong>
+                                {{ record.action | audit_action }}
+                            </strong>
+
+                            <small>
+                                {{ record.created_at | moscow_datetime }}
+                            </small>
+
+                        </div>
+
+                        <span>
+                            {{ record.status | audit_status }}
+                        </span>
+
+                        {{ icon("chevron-right", 17) }}
+
+                    </a>
+
+                {% else %}
+
+                    <p class="dstat-note">
+                        События пока отсутствуют.
+                    </p>
+
+                {% endfor %}
+
+                <a class="dstat-link"
+                   href="{{ url_for('administration.audit') }}">
+
+                    Открыть журнал аудита
+
+                    {{ icon("arrow-right", 16) }}
+
+                </a>
+
+            </article>
+
+        {% endif %}
+
+    </section>
+
+{% endif %}

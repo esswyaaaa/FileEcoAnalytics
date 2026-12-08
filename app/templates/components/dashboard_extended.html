@@ -1,0 +1,514 @@
+{% from "components/icons.html" import icon %}
+
+{% macro metric(title, value, icon_name, description="") %}
+
+    <article class="dstat-metric">
+
+        <div class="dstat-metric-header">
+
+            <span>{{ title }}</span>
+
+            <span class="dstat-icon">
+                {{ icon(icon_name, 21) }}
+            </span>
+
+        </div>
+
+        <strong class="dstat-value">
+            {{ value }}
+        </strong>
+
+        <small>{{ description }}</small>
+
+    </article>
+
+{% endmacro %}
+
+
+{% if dashboard and not dashboard_error %}
+
+<section class="dstat-section dext-section">
+
+    {% if performance is not none %}
+
+    <article class="dstat-panel dext-performance">
+
+        <header class="dstat-panel-header">
+
+            <div>
+
+                <h3>Производительность файловой системы</h3>
+
+                <p>
+                    Влияние количества файлов
+                    на время выполнения операций
+                </p>
+
+            </div>
+
+            {{ icon("experiment", 25) }}
+
+        </header>
+
+        {% if performance.available %}
+
+            {% set summary = performance.summary %}
+
+            <div class="dext-report">
+
+                <span class="dext-eyebrow">
+                    Последний завершённый эксперимент
+                </span>
+
+                <strong>{{ performance.title }}</strong>
+
+            </div>
+
+            <div class="dstat-metrics dstat-metrics-three">
+
+                {{ metric(
+                    "Измерения",
+                    summary.measurements_count
+                        | default(0)
+                        | dashboard_integer,
+                    "analytics"
+                ) }}
+
+                {{ metric(
+                    "Наборы данных",
+                    summary.dataset_count | default(0),
+                    "layers"
+                ) }}
+
+                {{ metric(
+                    "Максимум файлов",
+                    summary.max_file_count
+                        | default(0)
+                        | dashboard_integer,
+                    "folder-tree"
+                ) }}
+
+            </div>
+
+            <div class="dext-toolbar">
+
+                <div class="dext-control">
+
+                    <label for="dext-operation">
+                        Операция
+                    </label>
+
+                    <select id="dext-operation"
+                            class="dstat-select">
+
+                        {% for item in performance.series %}
+
+                            <option
+                                value="{{ item.operation }}"
+                                {% if item.operation ==
+                                    performance.default_operation %}
+                                    selected
+                                {% endif %}
+                            >
+
+                                {{ item.title }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="dext-control">
+
+                    <label for="dext-measure">
+                        Показатель
+                    </label>
+
+                    <select id="dext-measure"
+                            class="dstat-select">
+
+                        <option value="mean">
+                            Среднее время
+                        </option>
+
+                        <option value="median">
+                            Медианное время
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div class="dext-chart-wrapper">
+
+                <svg id="dext-chart"
+                     viewBox="0 0 760 320"
+                     role="img"
+                     aria-label="График производительности">
+                </svg>
+
+            </div>
+
+            <div id="dext-chart-summary"
+                 class="dext-chart-summary"
+                 aria-live="polite">
+            </div>
+
+            <div class="dext-table-wrapper">
+
+                <table class="dext-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Количество файлов</th>
+
+                            <th>Среднее, мс</th>
+
+                            <th>Медиана, мс</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="dext-results"></tbody>
+
+                </table>
+
+            </div>
+
+            <script type="application/json"
+                    id="dext-performance-data">
+
+                {{ performance.series | tojson }}
+
+            </script>
+
+            <p class="dstat-note">
+
+                Результаты получены на экспериментальных
+                наборах файлов. Фильтр источников данных
+                не изменяет результаты исследования.
+                Горизонтальная ось логарифмическая.
+
+            </p>
+
+            <a class="dstat-link"
+               href="{{ url_for(
+                   'experiments.result',
+                   experiment_id=performance.experiment_id
+               ) }}">
+
+                Полные результаты исследования
+
+                {{ icon("arrow-right", 16) }}
+
+            </a>
+
+        {% else %}
+
+            <div class="dstat-empty">
+
+                {{ icon("experiment", 32) }}
+
+                {% if performance.storage_error %}
+
+                    <strong>
+                        Хранилище экспериментов недоступно
+                    </strong>
+
+                    <p>Попробуйте обновить страницу позже.</p>
+
+                {% else %}
+
+                    <strong>
+                        Нет завершённых исследований
+                    </strong>
+
+                    <p>
+                        Выполните эксперимент
+                        для построения графика.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </article>
+
+    {% endif %}
+
+
+    {% if extended_ecology
+          and extended_ecology.available %}
+
+        {% set eco = extended_ecology %}
+
+        <article class="dstat-panel">
+
+            <header class="dstat-panel-header">
+
+                <div>
+
+                    <h3>Стоимость и энергопотребление</h3>
+
+                    <p>
+                        Расчётные показатели сохранённого отчёта
+                    </p>
+
+                </div>
+
+                {{ icon("leaf", 25) }}
+
+            </header>
+
+            <div class="dext-report">
+
+                <strong>{{ eco.source_name }}</strong>
+
+                <small>
+
+                    {{ eco.profile_name }} ·
+
+                    {{ eco.months | dashboard_count(
+                        "месяц",
+                        "месяца",
+                        "месяцев"
+                    ) }}
+
+                </small>
+
+                <small>
+
+                    {{ eco.created_at | moscow_datetime }}
+
+                </small>
+
+            </div>
+
+            <div class="dstat-metrics dstat-metrics-three">
+
+                {{ metric(
+                    "Стоимость хранения",
+                    eco.total_cost ~ " ₽",
+                    "database",
+                    "За расчётный период"
+                ) }}
+
+                {{ metric(
+                    "Энергопотребление",
+                    eco.total_energy ~ " кВт·ч",
+                    "leaf",
+                    "Оценочное значение"
+                ) }}
+
+                {{ metric(
+                    "Стоимость проблемных данных",
+                    eco.optimization_cost ~ " ₽",
+                    "copy",
+                    "Без двойного учёта категорий"
+                ) }}
+
+                {{ metric(
+                    "Энергия проблемных данных",
+                    eco.optimization_energy ~ " кВт·ч",
+                    "analytics"
+                ) }}
+
+                {{ metric(
+                    "Прогноз экономии",
+                    eco.saved_cost ~ " ₽",
+                    "leaf"
+                ) }}
+
+                {{ metric(
+                    "Прогноз экономии энергии",
+                    eco.saved_energy ~ " кВт·ч",
+                    "leaf"
+                ) }}
+
+            </div>
+
+            <div class="dext-saving">
+
+                <span class="dstat-icon">
+
+                    {{ icon("leaf", 25) }}
+
+                </span>
+
+                <div>
+
+                    <small>
+                        Прогноз сокращения объёма хранения
+                    </small>
+
+                    <strong>
+
+                        {{ eco.saved_size }}
+
+                        · {{ eco.saved_percent }}%
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <p class="dstat-note">
+
+                Значения рассчитаны по заданным
+                пользователем коэффициентам.
+                Экономия является прогнозной,
+                а не фактически измеренной.
+
+            </p>
+
+            <a class="dstat-link"
+               href="{{ url_for(
+                   'ecology.report_detail',
+                   report_id=eco.id
+               ) }}">
+
+                Открыть экологический отчёт
+
+                {{ icon("arrow-right", 16) }}
+
+            </a>
+
+        </article>
+
+    {% endif %}
+
+
+    {% if lifecycle_statistics is not none %}
+
+        {% set life = lifecycle_statistics %}
+
+        <article class="dstat-panel">
+
+            <header class="dstat-panel-header">
+
+                <div>
+
+                    <h3>Жизненный цикл данных</h3>
+
+                    <p>
+                        Сводка заявок и реестра архивирования
+                    </p>
+
+                </div>
+
+                {{ icon("archive", 25) }}
+
+            </header>
+
+            <div class="dstat-metrics dstat-metrics-three">
+
+                {{ metric(
+                    "Всего заявок",
+                    life.total_requests | dashboard_integer,
+                    "file"
+                ) }}
+
+                {{ metric(
+                    "Записи архивирования",
+                    life.archived_count | dashboard_integer,
+                    "archive"
+                ) }}
+
+                {{ metric(
+                    "Исходный объём",
+                    life.original_size,
+                    "database",
+                    "По реестру архивирования"
+                ) }}
+
+                {{ metric(
+                    "Объём архивов",
+                    life.archive_size,
+                    "layers",
+                    "По сохранённым метаданным"
+                ) }}
+
+            </div>
+
+            {% if life.statuses %}
+
+                {% set status_titles = {
+                    "pending": "Ожидают подтверждения",
+                    "approved": "Подтверждены",
+                    "rejected": "Отклонены",
+                    "cancelled": "Отменены",
+                    "executing": "Выполняются",
+                    "executed": "Исполнены",
+                    "completed": "Завершены",
+                    "failed": "Ошибки"
+                } %}
+
+                <div class="dext-statuses">
+
+                    {% for status, count in
+                        life.statuses.items() %}
+
+                        <div class="dext-status">
+
+                            <span>
+
+                                {{ status_titles.get(
+                                    status,
+                                    status
+                                ) }}
+
+                            </span>
+
+                            <strong>{{ count }}</strong>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+            <a class="dstat-link"
+               href="{{ url_for('lifecycle.index') }}">
+
+                Управление жизненным циклом
+
+                {{ icon("arrow-right", 16) }}
+
+            </a>
+
+        </article>
+
+    {% endif %}
+
+
+    {% if extended_error %}
+
+        <article class="dstat-panel">
+
+            <p class="dstat-note">
+
+                Часть дополнительных показателей
+                временно недоступна.
+
+            </p>
+
+        </article>
+
+    {% endif %}
+
+</section>
+
+{% endif %}

@@ -1,0 +1,254 @@
+.dext-section {
+    display: grid;
+    gap: 24px;
+    margin-top: 24px;
+}
+
+.dext-section .dstat-panel {
+    min-width: 0;
+}
+
+.dext-report {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 18px 20px;
+    margin: 18px 0;
+    border: 1px solid var(--border-color, #94a3b833);
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.045);
+}
+
+.dext-report strong {
+    font-size: 15px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.dext-report small {
+    font-size: 12px;
+    opacity: 0.72;
+}
+
+.dext-eyebrow {
+    color: #10b981;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.dext-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 24px 0 18px;
+}
+
+.dext-control {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 340px;
+}
+
+.dext-control label {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.dext-control select {
+    width: 100%;
+    min-height: 42px;
+}
+
+.dext-chart-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    padding: 12px 0;
+    border: 1px solid var(--border-color, #94a3b833);
+    border-radius: 14px;
+}
+
+#dext-chart {
+    display: block;
+    width: 100%;
+    min-width: 520px;
+    height: auto;
+    font-family: inherit;
+    overflow: visible;
+}
+
+.dext-chart-grid {
+    stroke: currentColor;
+    stroke-opacity: 0.10;
+    stroke-dasharray: 4 5;
+}
+
+.dext-chart-axis {
+    stroke: currentColor;
+    stroke-opacity: 0.25;
+}
+
+.dext-chart-label {
+    fill: currentColor;
+    opacity: 0.7;
+    font-size: 11px;
+}
+
+.dext-chart-line {
+    fill: none;
+    stroke: #10b981;
+    stroke-width: 2.7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.dext-chart-point {
+    fill: #10b981;
+    stroke: #10b981;
+    stroke-width: 2;
+    transition: r 150ms ease;
+    cursor: help;
+}
+
+.dext-chart-point:hover,
+.dext-chart-point:focus {
+    r: 7;
+    outline: none;
+}
+
+.dext-chart-summary {
+    margin: 14px 0 20px;
+    padding: 15px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(16, 185, 129, 0.22);
+    background: rgba(16, 185, 129, 0.055);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.dext-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border-color, #94a3b833);
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.dext-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dext-table th,
+.dext-table td {
+    padding: 12px 16px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid
+        var(--border-color, #94a3b822);
+}
+
+.dext-table th:first-child,
+.dext-table td:first-child {
+    text-align: left;
+}
+
+.dext-table th {
+    font-size: 11px;
+    font-weight: 650;
+    background: rgba(148, 163, 184, 0.07);
+}
+
+.dext-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.dext-table tbody tr:hover {
+    background: rgba(16, 185, 129, 0.035);
+}
+
+.dext-saving {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    margin: 20px 0;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    background: rgba(16, 185, 129, 0.055);
+    border-radius: 14px;
+}
+
+.dext-saving > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dext-saving small {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.dext-saving strong {
+    font-size: 23px;
+    font-weight: 700;
+    color: #10b981;
+}
+
+.dext-statuses {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.dext-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid var(--border-color, #94a3b833);
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.dext-section .dstat-value {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+
+    .dext-section {
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .dext-control {
+        max-width: none;
+        flex-basis: 100%;
+    }
+
+    .dext-table th,
+    .dext-table td {
+        padding: 10px 12px;
+    }
+
+    .dext-saving strong {
+        font-size: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dext-chart-point {
+        transition: none;
+    }
+}

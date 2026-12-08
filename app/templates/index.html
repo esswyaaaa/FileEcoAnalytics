@@ -14,8 +14,19 @@
     <link rel="stylesheet"
           href="{{ url_for(
               'static',
+              filename='css/dashboard_statistics.css'
+          ) }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
               filename='css/dashboard.css'
           ) }}">
+
+
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard_extended.css') }}">
 
 {% endblock %}
 
@@ -357,6 +368,9 @@
 
 
 
+    {% include "components/dashboard_statistics.html" %}
+
+
     <!-- Модули приложения -->
 
     <section class="dashboard-modules">
@@ -613,6 +627,8 @@
 
 </section>
 
+
+{% include "components/dashboard_extended.html" %}
 {% endblock %}
 
 
@@ -622,7 +638,19 @@
     <script defer
             src="{{ url_for(
                 'static',
+                filename='js/dashboard_statistics.js'
+            ) }}"></script>
+
+    <script defer
+            src="{{ url_for(
+                'static',
                 filename='js/dashboard.js'
             ) }}"></script>
+
+
+
+<script defer
+        src="{{ url_for('static', filename='js/dashboard_extended.js') }}">
+</script>
 
 {% endblock %}
