@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% from "components/icons.html" import icon %}
+
+{% block title %}
+    {% block backup_title %}
+        Резервное копирование
+    {% endblock %} — FileEco Analytics
+{% endblock %}
+
+{% block extra_css %}
+    {{ super() }}
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/lifecycle.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/backups.css') }}"
+    >
+{% endblock %}
+
+{% block content %}
+
+<div class="lifecycle-page backup-page">
+
+    <div class="backup-breadcrumb">
+
+        <a href="{{ url_for('main.index') }}">
+            Главная
+        </a>
+
+        {{ icon("chevron-right", 14) }}
+
+        <a href="{{ url_for('backups.index') }}">
+            Резервное копирование
+        </a>
+
+    </div>
+
+    <header class="backup-page-header">
+
+        <div>
+
+            <div class="backup-eyebrow">
+                {{ icon("shield", 16) }}
+                Защита и восстановление данных
+            </div>
+
+            <h1>
+                {% block backup_heading %}
+                    Резервное копирование
+                {% endblock %}
+            </h1>
+
+            <p>
+                {% block backup_description %}
+                    Управление резервными копиями,
+                    проверка целостности и восстановление данных.
+                {% endblock %}
+            </p>
+
+        </div>
+
+        <div class="backup-actions">
+
+            {% block backup_actions %}
+
+                {% if backup_permissions.can_manage %}
+
+                    <a
+                        class="btn btn-primary"
+                        href="{{ url_for('backups.create') }}"
+                    >
+                        {{ icon("plus", 18) }}
+                        Создать копию
+                    </a>
+
+                {% endif %}
+
+            {% endblock %}
+
+        </div>
+
+    </header>
+
+    <nav class="backup-tabs">
+
+        {% set tabs = [
+            ("overview", "Обзор", "dashboard", "backups.index"),
+            ("registry", "Резервные копии", "database", "backups.registry"),
+            ("restores", "Восстановление", "history", "backups.restores")
+        ] %}
+
+        {% for key, label, icon_name, endpoint in tabs %}
+
+            <a
+                href="{{ url_for(endpoint) }}"
+                class="backup-tab {% if active_tab == key %}is-active{% endif %}"
+                {% if active_tab == key %}
+                    aria-current="page"
+                {% endif %}
+            >
+                {{ icon(icon_name, 18) }}
+                {{ label }}
+            </a>
+
+        {% endfor %}
+
+    </nav>
+
+    {% if not backup_permissions.can_manage %}
+
+        <div class="backup-notice">
+
+            {{ icon("eye", 20) }}
+
+            <div>
+                <strong>Режим просмотра</strong>
+
+                <p>
+                    Вы можете изучать резервные копии
+                    и результаты восстановления.
+                    Изменение данных недоступно.
+                </p>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% block backup_content %}{% endblock %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+    {{ super() }}
+
+    <script
+        src="{{ url_for('static', filename='js/backups.js') }}"
+        defer
+    ></script>
+
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    metric_card,
+    format_bytes,
+    empty_state
+%}
+
+{% from "backups/macros.html" import
+    backup_table,
+    restore_table
+%}
+
+{% block backup_title %}
+    Обзор резервного копирования
+{% endblock %}
+
+{% block backup_content %}
+
+<div class="lifecycle-metrics-grid lifecycle-metrics-grid-four">
+
+    {{ metric_card(
+        "Резервные копии",
+        overview.total_backups,
+        "database",
+        "Всего зарегистрировано"
+    ) }}
+
+    {{ metric_card(
+        "Проверенные копии",
+        overview.verified_backups,
+        "shield",
+        "Контрольные суммы проверены",
+        "success"
+    ) }}
+
+    {{ metric_card(
+        "Объём архивов",
+        format_bytes(overview.archive_size_bytes),
+        "archive",
+        "Завершённые резервные копии"
+    ) }}
+
+    {{ metric_card(
+        "Восстановления",
+        overview.completed_restores,
+        "history",
+        "Успешно завершённые операции",
+        "success"
+    ) }}
+
+</div>
+
+<div class="backup-grid-two">
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Структура резервных копий</h2>
+        </div>
+
+        <div class="backup-panel-body">
+
+            {% for label, value in [
+                ("Полные копии", overview.full_backups),
+                ("Инкрементальные копии", overview.incremental_backups)
+            ] %}
+
+                <div class="backup-distribution">
+
+                    <div class="backup-distribution-label">
+
+                        <span>{{ label }}</span>
+
+                        <strong>{{ value }}</strong>
+
+                    </div>
+
+                    <div class="backup-progress-track">
+
+                        <div
+                            class="backup-progress-fill"
+                            style="width: {{ value / overview.total_backups * 100 if overview.total_backups else 0 }}%"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Состояние защиты данных</h2>
+        </div>
+
+        <div class="backup-panel-body">
+
+            <div class="backup-stat-line">
+                <span>Завершённые копии</span>
+                <strong>{{ overview.completed_backups }}</strong>
+            </div>
+
+            <div class="backup-stat-line">
+                <span>Проблемные копии</span>
+                <strong>{{ overview.problem_backups }}</strong>
+            </div>
+
+            <div class="backup-stat-line">
+                <span>Проверенные восстановления</span>
+                <strong>{{ overview.verified_restores }}</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+
+        <h2>Последние резервные копии</h2>
+
+        <a
+            class="btn btn-secondary"
+            href="{{ url_for('backups.registry') }}"
+        >
+            Все копии
+        </a>
+
+    </div>
+
+    {% if overview.latest_backups %}
+
+        {{ backup_table(overview.latest_backups) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Резервных копий пока нет",
+            "Создайте первую полную копию источника данных.",
+            "database"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+
+        <h2>Последние восстановления</h2>
+
+        <a
+            class="btn btn-secondary"
+            href="{{ url_for('backups.restores') }}"
+        >
+            Вся история
+        </a>
+
+    </div>
+
+    {% if overview.latest_restores %}
+
+        {{ restore_table(overview.latest_restores) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Восстановлений пока нет",
+            "Здесь появятся результаты восстановления данных.",
+            "history"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

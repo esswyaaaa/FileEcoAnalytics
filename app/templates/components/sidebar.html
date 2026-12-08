@@ -179,10 +179,16 @@
 
                 {% endif %}
 
-                {{ disabled_nav_item(
-                    "Резервные копии",
-                    "database"
-                ) }}
+                {% if current_user.has_role("admin", "auditor") %}
+
+                    {{ nav_item(
+                        "backups.index",
+                        "Резервные копии",
+                        "database",
+                        ("backups",)
+                    ) }}
+
+                {% endif %}
 
                 {% if current_user.has_role("admin") %}
 

@@ -1,0 +1,171 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    render_field,
+    render_checkbox
+%}
+
+{% block backup_title %}
+    Создание резервной копии
+{% endblock %}
+
+{% block backup_heading %}
+    Создание резервной копии
+{% endblock %}
+
+{% block backup_description %}
+    Выберите источник данных и способ копирования.
+    Целостность файлов будет проверена автоматически.
+{% endblock %}
+
+{% block backup_actions %}
+
+    <a
+        class="btn btn-secondary"
+        href="{{ url_for('backups.registry') }}"
+    >
+        {{ icon("arrow-left", 18) }}
+        К списку копий
+    </a>
+
+{% endblock %}
+
+{% block backup_content %}
+
+<div class="backup-form-layout">
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Параметры резервного копирования</h2>
+        </div>
+
+        <form
+            method="post"
+            class="backup-form backup-panel-body"
+            data-backup-operation
+        >
+
+            {% if form.csrf_token is defined %}
+                {{ form.csrf_token() }}
+            {% endif %}
+
+            {{ render_field(
+                form.source_id,
+                "Копируются физические файлы выбранного источника."
+            ) }}
+
+            {{ render_field(form.title) }}
+
+            {{ render_field(form.backup_type) }}
+
+            {{ render_field(
+                form.description,
+                "Необязательное описание назначения копии."
+            ) }}
+
+            <div class="backup-notice">
+
+                {{ icon("shield", 22) }}
+
+                <div>
+
+                    <strong>Контроль целостности</strong>
+
+                    <p>
+                        Система рассчитает SHA-256 файлов
+                        и архива, а затем проверит
+                        сохранённое содержимое.
+                    </p>
+
+                </div>
+
+            </div>
+
+            {{ render_checkbox(form.confirmed) }}
+
+            <div class="backup-actions">
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    {% if not sources %}disabled{% endif %}
+                >
+                    {{ icon("database", 18) }}
+                    Создать резервную копию
+                </button>
+
+                <a
+                    class="btn btn-secondary"
+                    href="{{ url_for('backups.registry') }}"
+                >
+                    Отмена
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <aside class="backup-aside">
+
+        <section class="lifecycle-panel">
+
+            <div class="backup-panel-body">
+
+                <div class="backup-feature-icon">
+                    {{ icon("database", 24) }}
+                </div>
+
+                <h3>Полное копирование</h3>
+
+                <p>
+                    Сохраняет все файлы источника.
+                    Не зависит от предыдущих копий.
+                </p>
+
+            </div>
+
+        </section>
+
+        <section class="lifecycle-panel">
+
+            <div class="backup-panel-body">
+
+                <div class="backup-feature-icon">
+                    {{ icon("layers", 24) }}
+                </div>
+
+                <h3>Инкрементальное копирование</h3>
+
+                <p>
+                    Сохраняет новые и изменённые файлы,
+                    а также сведения об удалённых объектах.
+                    Требует существующей полной копии.
+                </p>
+
+            </div>
+
+        </section>
+
+        <section class="lifecycle-panel">
+
+            <div class="backup-panel-body">
+
+                <h3>Безопасность исходных данных</h3>
+
+                <p>
+                    Создание резервной копии не удаляет
+                    и не перезаписывает исходные файлы.
+                </p>
+
+            </div>
+
+        </section>
+
+    </aside>
+
+</div>
+
+{% endblock %}

@@ -115,6 +115,8 @@ def create_app(test_config=None):
 
     from app.routes.lifecycle import lifecycle_bp
 
+    from app.routes.backups import backups_bp
+
     # Регистрация Blueprint.
 
     app.register_blueprint(main_bp)
@@ -130,6 +132,8 @@ def create_app(test_config=None):
     app.register_blueprint(experiments_bp)
 
     app.register_blueprint(lifecycle_bp)
+
+    app.register_blueprint(backups_bp)
 
     # Регистрация команд Flask CLI.
 

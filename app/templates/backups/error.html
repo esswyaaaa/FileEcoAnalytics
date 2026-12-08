@@ -1,0 +1,43 @@
+{% extends "backups/base.html" %}
+
+{% block backup_title %}
+    {{ error_title }}
+{% endblock %}
+
+{% block backup_heading %}
+    {{ error_title }}
+{% endblock %}
+
+{% block backup_description %}
+    Не удалось выполнить запрошенную операцию.
+{% endblock %}
+
+{% block backup_actions %}{% endblock %}
+
+{% block backup_content %}
+
+<section class="lifecycle-panel">
+
+    <div class="backup-error-page">
+
+        <div class="backup-feature-icon">
+            {{ icon("warning", 32) }}
+        </div>
+
+        <h2>{{ error_title }}</h2>
+
+        <p>{{ error_message }}</p>
+
+        <a
+            class="btn btn-primary"
+            href="{{ url_for('backups.index') }}"
+        >
+            {{ icon("arrow-left", 18) }}
+            Вернуться к обзору
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

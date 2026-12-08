@@ -1,0 +1,426 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    metric_card,
+    format_bytes,
+    empty_state,
+    pagination_controls,
+    render_checkbox
+%}
+
+{% from "backups/macros.html" import
+    backup_status,
+    backup_type,
+    restore_table
+%}
+
+{% block backup_title %}
+    {{ backup.title }}
+{% endblock %}
+
+{% block backup_heading %}
+    {{ backup.title }}
+{% endblock %}
+
+{% block backup_description %}
+    Резервная копия #{{ backup.id }}
+    · {{ backup.source_name }}
+{% endblock %}
+
+{% block backup_actions %}
+
+    <a
+        class="btn btn-secondary"
+        href="{{ url_for('backups.registry') }}"
+    >
+        {{ icon("arrow-left", 18) }}
+        К списку
+    </a>
+
+    {% if backup_permissions.can_manage
+        and backup.status in ["completed", "corrupted", "missing"] %}
+
+        <form
+            method="post"
+            action="{{ url_for('backups.verify', backup_id=backup.id) }}"
+            data-backup-operation
+        >
+
+            {% if verify_form.csrf_token is defined %}
+                {{ verify_form.csrf_token() }}
+            {% endif %}
+
+            <button type="submit" class="btn btn-secondary">
+                {{ icon("shield", 18) }}
+                Проверить целостность
+            </button>
+
+        </form>
+
+    {% endif %}
+
+{% endblock %}
+
+{% block backup_content %}
+
+<div class="lifecycle-metrics-grid lifecycle-metrics-grid-four">
+
+    {{ metric_card(
+        "Файлов в снимке",
+        backup.total_files,
+        "file"
+    ) }}
+
+    {{ metric_card(
+        "Скопировано файлов",
+        backup.copied_files,
+        "copy"
+    ) }}
+
+    {{ metric_card(
+        "Удалено относительно предыдущей копии",
+        backup.deleted_files,
+        "history"
+    ) }}
+
+    {{ metric_card(
+        "Размер архива",
+        format_bytes(backup.archive_size_bytes),
+        "archive"
+    ) }}
+
+</div>
+
+<div class="backup-grid-two">
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Основные сведения</h2>
+        </div>
+
+        <dl class="backup-properties backup-panel-body">
+
+            <dt>Тип копирования</dt>
+            <dd>{{ backup_type(backup.backup_type) }}</dd>
+
+            <dt>Статус</dt>
+            <dd>{{ backup_status(backup.status) }}</dd>
+
+            <dt>Источник данных</dt>
+            <dd>{{ backup.source_name }}</dd>
+
+            <dt>Исходный объём</dt>
+            <dd>{{ format_bytes(backup.original_size_bytes) }}</dd>
+
+            <dt>Создал</dt>
+            <dd>{{ backup.created_by.username }}</dd>
+
+            <dt>Дата создания</dt>
+            <dd>{{ backup.created_at | moscow_datetime }}</dd>
+
+            <dt>Продолжительность</dt>
+            <dd>
+                {{ "%.3f"|format(backup.duration_seconds) ~ " с"
+                   if backup.duration_seconds is not none else "—" }}
+            </dd>
+
+            <dt>Описание</dt>
+            <dd>{{ backup.description or "—" }}</dd>
+
+        </dl>
+
+    </section>
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Контроль целостности</h2>
+        </div>
+
+        <div class="backup-panel-body">
+
+            <div class="backup-notice">
+
+                {{ icon("shield", 22) }}
+
+                <div>
+
+                    <strong>
+                        {% if backup.is_verified %}
+                            Целостность подтверждена
+                        {% else %}
+                            Целостность не подтверждена
+                        {% endif %}
+                    </strong>
+
+                    <p>
+                        Последняя проверка:
+                        {{ backup.verified_at | moscow_datetime }}
+                    </p>
+
+                </div>
+
+            </div>
+
+            <h3>SHA-256 архива</h3>
+
+            <div class="backup-checksum">
+
+                <code>{{ backup.archive_checksum or "—" }}</code>
+
+                {% if backup.archive_checksum %}
+
+                    <button
+                        type="button"
+                        class="icon-btn"
+                        data-copy-value="{{ backup.archive_checksum }}"
+                        title="Копировать SHA-256"
+                        aria-label="Копировать SHA-256"
+                    >
+                        {{ icon("copy", 17) }}
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+            <h3>Расположение архива</h3>
+
+            <code class="backup-path">
+                {{ backup.archive_relative_path or "—" }}
+            </code>
+
+            {% if backup.error_message %}
+
+                <p class="backup-error">
+                    {{ backup.error_message }}
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+</div>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+        <h2>Цепочка резервных копий</h2>
+    </div>
+
+    <div class="backup-panel-body">
+
+        {% if chain_error %}
+
+            <p class="backup-error">{{ chain_error }}</p>
+
+        {% else %}
+
+            <div class="backup-chain">
+
+                {% for item in chain %}
+
+                    <a
+                        class="backup-chain-item {% if item.id == backup.id %}is-current{% endif %}"
+                        href="{{ url_for('backups.detail', backup_id=item.id) }}"
+                    >
+
+                        {{ icon(
+                            "database" if item.is_full else "layers",
+                            22
+                        ) }}
+
+                        <strong>#{{ item.id }}</strong>
+
+                        <span>{{ item.type_title }}</span>
+
+                        {{ backup_status(item.status) }}
+
+                    </a>
+
+                    {% if not loop.last %}
+                        {{ icon("arrow-right", 18) }}
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+            <p class="backup-muted">
+                Файлов в результирующем снимке:
+                {{ snapshot_count }}
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+
+        <h2>Состав резервной копии</h2>
+
+        <span class="backup-muted">
+            Записей: {{ pagination.total }}
+        </span>
+
+    </div>
+
+    {% if files %}
+
+        <div class="lifecycle-table-wrapper">
+
+            <table class="lifecycle-table">
+
+                <thead>
+                    <tr>
+                        <th>Файл</th>
+                        <th>Операция</th>
+                        <th>Размер</th>
+                        <th>SHA-256</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for file in files %}
+
+                        <tr>
+
+                            <td>
+
+                                <strong>{{ file.name }}</strong>
+
+                                <div class="backup-muted">
+                                    {{ file.relative_path }}
+                                </div>
+
+                            </td>
+
+                            <td>
+                                <span class="backup-operation backup-operation-{{ file.operation }}">
+                                    {{ file.operation_title }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ format_bytes(file.size_bytes) }}
+                            </td>
+
+                            <td>
+
+                                <code title="{{ file.checksum or '' }}">
+                                    {{ file.checksum[:16] ~ "…" if file.checksum else "—" }}
+                                </code>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {{ pagination_controls(pagination) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Изменения отсутствуют",
+            "В этой копии нет зарегистрированных файловых изменений.",
+            "file"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+{% if backup_permissions.can_manage
+    and backup.status == "completed"
+    and not chain_error %}
+
+    <section class="lifecycle-panel">
+
+        <div class="lifecycle-panel-header">
+            <h2>Восстановление данных</h2>
+        </div>
+
+        <form
+            method="post"
+            action="{{ url_for('backups.restore', backup_id=backup.id) }}"
+            class="backup-panel-body backup-form"
+            data-backup-operation
+        >
+
+            {% if restore_form.csrf_token is defined %}
+                {{ restore_form.csrf_token() }}
+            {% endif %}
+
+            <div class="backup-notice">
+
+                {{ icon("info", 22) }}
+
+                <div>
+
+                    <strong>Безопасное восстановление</strong>
+
+                    <p>
+                        Файлы будут восстановлены в новый
+                        отдельный каталог. Исходные данные
+                        не будут перезаписаны.
+                    </p>
+
+                </div>
+
+            </div>
+
+            {{ render_checkbox(restore_form.confirmed) }}
+
+            <div class="backup-actions">
+
+                <button class="btn btn-primary" type="submit">
+                    {{ icon("history", 18) }}
+                    Восстановить данные
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+{% endif %}
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+        <h2>История восстановления этой копии</h2>
+    </div>
+
+    {% if restores %}
+
+        {{ restore_table(restores) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Восстановлений пока нет",
+            "Эта резервная копия ещё не восстанавливалась.",
+            "history"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

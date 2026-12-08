@@ -24,7 +24,10 @@
               filename='css/lifecycle.css'
           ) }}">
 
-    {% block lifecycle_css %}{% endblock %}
+    {% block lifecycle_css %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/lifecycle_unified.css') }}">
+{% endblock %}
 
 {% endblock %}
 
@@ -87,17 +90,18 @@
 
             <div class="lifecycle-module-icon">
 
-                {{ icon("archive", 28) }}
+
 
             </div>
 
             <div class="lifecycle-heading">
 
-                <div class="lifecycle-eyebrow">
 
-                    УПРАВЛЕНИЕ ДАННЫМИ
+<div class="unified-eyebrow-final">
+    {{ icon("archive", 16) }}
+    <span>Управление данными</span>
+</div>
 
-                </div>
 
                 <h1 class="lifecycle-title">
 
@@ -351,6 +355,109 @@
                 filename='js/lifecycle.js'
             ) }}"></script>
 
-    {% block lifecycle_js %}{% endblock %}
+    {% block lifecycle_js %}
+<script>
+(function () {
+
+    function unifyLifecycle() {
+
+        const page = document.querySelector(
+            ".lifecycle-page:not(.backup-page)"
+        );
+
+        if (!page) return;
+
+        const title = Array.from(
+            page.querySelectorAll("h1")
+        )[0];
+
+        if (title) {
+
+            title.classList.add("unified-page-title");
+
+            const header = title.closest(
+                "header, .lifecycle-header, .lifecycle-page-header"
+            );
+
+            if (header) {
+
+                header.classList.add("unified-page-header");
+
+                const titleContainer = title.parentElement;
+
+                if (titleContainer !== header) {
+                    titleContainer.classList.add(
+                        "unified-header-content"
+                    );
+                }
+
+                const description = title.nextElementSibling;
+
+                if (description && description.tagName === "P") {
+                    description.classList.add(
+                        "unified-description"
+                    );
+                }
+
+                const eyebrow = Array.from(
+                    header.querySelectorAll("span, div, p, h2")
+                ).find(element =>
+                    element.textContent.trim().toLowerCase()
+                        === "управление данными"
+                    && element.children.length === 0
+                );
+
+
+
+                const actions = header.querySelector(
+                    ".lifecycle-header-actions, " +
+                    ".lifecycle-page-actions"
+                );
+
+                if (actions) {
+                    actions.classList.add(
+                        "unified-header-actions"
+                    );
+                }
+            }
+        }
+
+        const navigation = page.querySelector(
+            ".lifecycle-nav, .lifecycle-tabs, " +
+            ".lifecycle-navigation, .lifecycle-subnav"
+        );
+
+        if (navigation) {
+
+            navigation.classList.add("unified-tabs");
+
+            navigation.querySelectorAll("a").forEach(link => {
+
+                if (
+                    link.classList.contains("is-active") ||
+                    link.classList.contains("active") ||
+                    link.getAttribute("aria-current") === "page"
+                ) {
+                    link.classList.add("is-active");
+                }
+            });
+        }
+    }
+
+    if (document.readyState === "loading") {
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            unifyLifecycle
+        );
+
+    } else {
+
+        unifyLifecycle();
+    }
+
+})();
+</script>
+{% endblock %}
 
 {% endblock %}

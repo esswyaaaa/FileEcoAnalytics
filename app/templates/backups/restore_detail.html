@@ -1,0 +1,168 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    metric_card,
+    format_bytes
+%}
+
+{% from "backups/macros.html" import backup_status %}
+
+{% block backup_title %}
+    Восстановление #{{ result.id }}
+{% endblock %}
+
+{% block backup_heading %}
+    Восстановление #{{ result.id }}
+{% endblock %}
+
+{% block backup_description %}
+    Результат восстановления резервной копии
+    «{{ result.backup.title }}».
+{% endblock %}
+
+{% block backup_actions %}
+
+    <a
+        class="btn btn-secondary"
+        href="{{ url_for('backups.restores') }}"
+    >
+        {{ icon("arrow-left", 18) }}
+        К истории
+    </a>
+
+    <a
+        class="btn btn-secondary"
+        href="{{ url_for('backups.detail', backup_id=result.backup_id) }}"
+    >
+        {{ icon("database", 18) }}
+        Резервная копия
+    </a>
+
+{% endblock %}
+
+{% block backup_content %}
+
+<div class="backup-result-hero">
+
+    <div class="backup-result-icon">
+
+        {{ icon(
+            "success" if result.is_verified else "warning",
+            38
+        ) }}
+
+    </div>
+
+    <div>
+
+        <h2>
+
+            {% if result.is_verified %}
+                Данные успешно восстановлены
+            {% else %}
+                Восстановление не подтверждено
+            {% endif %}
+
+        </h2>
+
+        <p>
+
+            {% if result.is_verified %}
+
+                Контрольные суммы всех восстановленных
+                файлов совпадают с резервной копией.
+
+            {% else %}
+
+                {{ result.error_message or
+                   "Проверка результата ещё не завершена." }}
+
+            {% endif %}
+
+        </p>
+
+    </div>
+
+</div>
+
+<div class="lifecycle-metrics-grid lifecycle-metrics-grid-four">
+
+    {{ metric_card(
+        "Восстановлено файлов",
+        result.restored_files,
+        "file"
+    ) }}
+
+    {{ metric_card(
+        "Проверено файлов",
+        result.verified_files,
+        "shield",
+        "Совпадение контрольных сумм"
+    ) }}
+
+    {{ metric_card(
+        "Восстановленный объём",
+        format_bytes(result.restored_size_bytes),
+        "database"
+    ) }}
+
+    {{ metric_card(
+        "Продолжительность",
+        "%.3f с"|format(result.duration_seconds)
+            if result.duration_seconds is not none else "—",
+        "clock"
+    ) }}
+
+</div>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+        <h2>Сведения об операции</h2>
+    </div>
+
+    <dl class="backup-properties backup-panel-body">
+
+        <dt>Статус</dt>
+        <dd>{{ backup_status(result.status) }}</dd>
+
+        <dt>Резервная копия</dt>
+        <dd>
+
+            <a
+                class="lifecycle-text-link"
+                href="{{ url_for('backups.detail', backup_id=result.backup_id) }}"
+            >
+                {{ result.backup.title }}
+            </a>
+
+        </dd>
+
+        <dt>Выполнил</dt>
+        <dd>{{ result.restored_by.username }}</dd>
+
+        <dt>Начало операции</dt>
+        <dd>{{ result.started_at | moscow_datetime }}</dd>
+
+        <dt>Завершение</dt>
+        <dd>{{ result.completed_at | moscow_datetime }}</dd>
+
+        <dt>Каталог восстановления</dt>
+
+        <dd>
+
+            <code class="backup-path">
+                {% if result.target_relative_path %}
+                    backups/{{ result.target_relative_path }}
+                {% else %}
+                    —
+                {% endif %}
+            </code>
+
+        </dd>
+
+    </dl>
+
+</section>
+
+{% endblock %}

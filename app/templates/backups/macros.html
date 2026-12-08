@@ -1,0 +1,223 @@
+{% from "components/icons.html" import icon %}
+
+{% macro backup_status(status) %}
+
+    {% set labels = {
+        "creating": "Создаётся",
+        "restoring": "Восстанавливается",
+        "completed": "Завершено",
+        "failed": "Ошибка",
+        "corrupted": "Повреждена",
+        "missing": "Отсутствует"
+    } %}
+
+    <span class="backup-status backup-status-{{ status }}">
+
+        <span class="backup-status-dot"></span>
+
+        {{ labels.get(status, status) }}
+
+    </span>
+
+{% endmacro %}
+
+
+{% macro backup_type(value) %}
+
+    <span class="backup-type">
+
+        {{ icon(
+            "database" if value == "full" else "layers",
+            15
+        ) }}
+
+        {{ "Полная" if value == "full" else "Инкрементальная" }}
+
+    </span>
+
+{% endmacro %}
+
+
+{% macro backup_table(backups) %}
+
+    {% from "lifecycle/macros.html" import format_bytes %}
+
+    <div class="lifecycle-table-wrapper">
+
+        <table class="lifecycle-table">
+
+            <thead>
+
+                <tr>
+                    <th>Резервная копия</th>
+                    <th>Тип</th>
+                    <th>Статус</th>
+                    <th>Файлы</th>
+                    <th>Размер архива</th>
+                    <th>Создана</th>
+                    <th></th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for backup in backups %}
+
+                    <tr>
+
+                        <td>
+
+                            <div class="lifecycle-file-cell">
+
+                                <span class="lifecycle-file-icon">
+                                    {{ icon("database", 20) }}
+                                </span>
+
+                                <div class="lifecycle-file-info">
+
+                                    <a
+                                        class="lifecycle-file-name"
+                                        href="{{ url_for('backups.detail', backup_id=backup.id) }}"
+                                    >
+                                        {{ backup.title }}
+                                    </a>
+
+                                    <span class="lifecycle-file-path">
+                                        {{ backup.source_name }}
+                                        · #{{ backup.id }}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+                            {{ backup_type(backup.backup_type) }}
+                        </td>
+
+                        <td>
+                            {{ backup_status(backup.status) }}
+                        </td>
+
+                        <td>{{ backup.total_files }}</td>
+
+                        <td>
+                            {{ format_bytes(backup.archive_size_bytes) }}
+                        </td>
+
+                        <td class="lifecycle-nowrap">
+                            {{ backup.created_at | moscow_datetime }}
+                        </td>
+
+                        <td>
+
+                            <a
+                                class="icon-btn"
+                                href="{{ url_for('backups.detail', backup_id=backup.id) }}"
+                                title="Открыть резервную копию"
+                                aria-label="Открыть резервную копию"
+                            >
+                                {{ icon("chevron-right", 18) }}
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+{% endmacro %}
+
+
+{% macro restore_table(restores) %}
+
+    {% from "lifecycle/macros.html" import format_bytes %}
+
+    <div class="lifecycle-table-wrapper">
+
+        <table class="lifecycle-table">
+
+            <thead>
+
+                <tr>
+                    <th>Восстановление</th>
+                    <th>Статус</th>
+                    <th>Файлы</th>
+                    <th>Проверено</th>
+                    <th>Объём</th>
+                    <th>Дата</th>
+                    <th></th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for item in restores %}
+
+                    <tr>
+
+                        <td>
+
+                            <a
+                                class="lifecycle-text-link"
+                                href="{{ url_for('backups.restore_detail', restore_id=item.id) }}"
+                            >
+                                Восстановление #{{ item.id }}
+                            </a>
+
+                            <div class="backup-muted">
+                                {{ item.backup.title }}
+                            </div>
+
+                        </td>
+
+                        <td>
+                            {{ backup_status(item.status) }}
+                        </td>
+
+                        <td>{{ item.restored_files }}</td>
+
+                        <td>{{ item.verified_files }}</td>
+
+                        <td>
+                            {{ format_bytes(item.restored_size_bytes) }}
+                        </td>
+
+                        <td>
+                            {{ item.started_at | moscow_datetime }}
+                        </td>
+
+                        <td>
+
+                            <a
+                                class="icon-btn"
+                                href="{{ url_for('backups.restore_detail', restore_id=item.id) }}"
+                                title="Подробнее"
+                                aria-label="Подробнее"
+                            >
+                                {{ icon("chevron-right", 18) }}
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+{% endmacro %}

@@ -1,0 +1,497 @@
+/* ==========================================================
+   FILEECO ANALYTICS
+   Unified Lifecycle Interface
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) {
+    --unified-accent: #059669;
+    --unified-accent-soft: rgba(5, 150, 105, 0.09);
+
+    gap: 24px;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+[data-theme="dark"] .lifecycle-page:not(.backup-page),
+.dark .lifecycle-page:not(.backup-page) {
+    --unified-accent: #34d399;
+    --unified-accent-soft: rgba(16, 185, 129, 0.10);
+}
+
+
+/* ==========================================================
+   PAGE HEADER
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .unified-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.lifecycle-page:not(.backup-page) .unified-header-content {
+    flex: 1;
+    min-width: 280px;
+}
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: var(--unified-accent);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+.lifecycle-page:not(.backup-page) .unified-page-title {
+    margin: 0 0 10px;
+    color: var(--lc-text);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    text-transform: none;
+}
+
+.lifecycle-page:not(.backup-page) .unified-description {
+    max-width: 900px;
+    margin: 0;
+    color: var(--lc-text-secondary);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.7;
+}
+
+.lifecycle-page:not(.backup-page) .unified-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+
+/* ==========================================================
+   NAVIGATION TABS
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .unified-tabs {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 18px;
+    overflow-x: auto;
+
+    padding: 0;
+    margin: 0;
+
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--lc-border);
+    border-radius: 0;
+    box-shadow: none;
+
+    scrollbar-width: thin;
+}
+
+.lifecycle-page:not(.backup-page) .unified-tabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 9px;
+
+    min-height: 52px;
+    padding: 12px 8px;
+
+    color: var(--unified-accent);
+    background: transparent;
+
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition:
+        background 180ms ease,
+        color 180ms ease,
+        border-color 180ms ease;
+}
+
+.lifecycle-page:not(.backup-page) .unified-tabs a:hover {
+    background: var(--unified-accent-soft);
+}
+
+.lifecycle-page:not(.backup-page) .unified-tabs a.is-active,
+.lifecycle-page:not(.backup-page) .unified-tabs a.active,
+.lifecycle-page:not(.backup-page) .unified-tabs a[aria-current="page"] {
+    color: var(--unified-accent);
+    background: var(--unified-accent-soft);
+    border-bottom-color: var(--unified-accent);
+}
+
+
+/* ==========================================================
+   SOURCE FILTER
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .lifecycle-source-filter {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    width: 100%;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-filter-icon {
+    display: none;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-source-field {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-source-field label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--lc-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-source-field select {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 14px;
+
+    color: var(--lc-text);
+    background: var(--lc-surface);
+
+    border: 1px solid var(--lc-border);
+    border-radius: 9px;
+
+    font: inherit;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-source-filter .btn {
+    min-height: 42px;
+    flex-shrink: 0;
+}
+
+
+/* ==========================================================
+   FILTER FORMS
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .lifecycle-filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-filter-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    align-items: end;
+    gap: 16px;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-filter-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-filter-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+
+/* ==========================================================
+   CARDS AND PANELS
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .lifecycle-card,
+.lifecycle-page:not(.backup-page) .lifecycle-panel,
+.lifecycle-page:not(.backup-page) .lifecycle-metric-card {
+    color: var(--lc-text);
+    background: var(--lc-surface);
+    border: 1px solid var(--lc-border);
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-metric-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 144px;
+    padding: 20px;
+    transition: border-color 180ms ease;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-metric-card:hover {
+    border-color: var(--unified-accent);
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-metric-value {
+    color: var(--lc-text);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-metric-title,
+.lifecycle-page:not(.backup-page) .lifecycle-metric-label {
+    color: var(--lc-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-metric-description {
+    color: var(--lc-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+
+/* ==========================================================
+   TABLES
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .lifecycle-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--lc-border);
+    border-radius: 12px;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-table thead th {
+    padding: 15px 16px;
+    color: var(--lc-muted);
+    background: var(--lc-surface-secondary);
+    border-bottom: 1px solid var(--lc-border);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    text-transform: none;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-table tbody td {
+    padding: 16px;
+    border-bottom: 1px solid var(--lc-border);
+    vertical-align: middle;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.lifecycle-page:not(.backup-page) .lifecycle-table tbody tr:hover {
+    background: var(--lc-surface-hover);
+}
+
+
+/* ==========================================================
+   ACCESSIBILITY
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .unified-tabs a:focus-visible,
+.lifecycle-page:not(.backup-page) .lifecycle-source-field select:focus-visible {
+    outline: 2px solid var(--unified-accent);
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   EYEBROW ICON — UNIFIED HEADER
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    gap: 8px;
+
+    margin: 0 0 12px;
+    padding: 0;
+
+    color: var(--unified-accent);
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0.02em;
+
+    text-transform: none;
+
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow-icon {
+    display: inline-block;
+
+    width: 16px;
+    height: 16px;
+
+    min-width: 16px;
+    min-height: 16px;
+
+    flex-shrink: 0;
+
+    margin: 0;
+    padding: 0;
+
+    color: var(--unified-accent);
+    stroke: currentColor;
+
+    vertical-align: middle;
+}
+
+/* ==========================================================
+   FINAL LIFECYCLE EYEBROW
+   ========================================================== */
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow-final {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+
+    gap: 8px !important;
+
+    width: fit-content;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+
+    color: var(--unified-accent, #34d399) !important;
+
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 20px !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow-final svg {
+    display: block !important;
+
+    width: 16px !important;
+    height: 16px !important;
+
+    min-width: 16px !important;
+    min-height: 16px !important;
+
+    flex: 0 0 16px !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    color: inherit !important;
+    stroke: currentColor !important;
+}
+
+.lifecycle-page:not(.backup-page) .unified-eyebrow-final span {
+    display: inline !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    color: inherit !important;
+    font: inherit !important;
+
+    background: transparent !important;
+}
+/* ==========================================================
+   RESPONSIVE DESIGN
+   ========================================================== */
+
+@media (max-width: 1100px) {
+
+    .lifecycle-page:not(.backup-page) .unified-header-actions {
+        justify-content: flex-start;
+    }
+
+    .lifecycle-page:not(.backup-page) .unified-tabs {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .lifecycle-page:not(.backup-page) .unified-page-header {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .lifecycle-page:not(.backup-page) .unified-header-content {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .lifecycle-page:not(.backup-page) .unified-page-title {
+        font-size: 26px;
+    }
+
+    .lifecycle-page:not(.backup-page) .lifecycle-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lifecycle-page:not(.backup-page) .lifecycle-source-field {
+        flex-basis: 100%;
+    }
+
+    .lifecycle-page:not(.backup-page) .lifecycle-metric-card {
+        min-height: 130px;
+        padding: 16px;
+    }
+
+    .lifecycle-page:not(.backup-page) .lifecycle-metric-value {
+        font-size: 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lifecycle-page:not(.backup-page) .unified-tabs a,
+    .lifecycle-page:not(.backup-page) .lifecycle-metric-card {
+        transition: none;
+    }
+}

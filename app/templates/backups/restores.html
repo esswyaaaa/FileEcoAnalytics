@@ -1,0 +1,55 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    empty_state,
+    pagination_controls
+%}
+
+{% from "backups/macros.html" import restore_table %}
+
+{% block backup_title %}
+    История восстановления
+{% endblock %}
+
+{% block backup_heading %}
+    История восстановления
+{% endblock %}
+
+{% block backup_description %}
+    Результаты восстановления данных
+    и проверки контрольных сумм.
+{% endblock %}
+
+{% block backup_content %}
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+
+        <h2>Операции восстановления</h2>
+
+        <span class="backup-muted">
+            Всего: {{ pagination.total }}
+        </span>
+
+    </div>
+
+    {% if restores %}
+
+        {{ restore_table(restores) }}
+
+        {{ pagination_controls(pagination) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "История пока пуста",
+            "Восстановите резервную копию для проверки сохранённых данных.",
+            "history"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

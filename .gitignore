@@ -23,7 +23,7 @@ instance/
 benchmark_data/
 
 # Backups and archives
-backups/
+/backups/
 archives/
 
 # Logs

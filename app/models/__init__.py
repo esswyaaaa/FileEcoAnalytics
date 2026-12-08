@@ -10,6 +10,10 @@ from app.models.retention_policy import RetentionPolicy
 from app.models.lifecycle_request import LifecycleRequest
 from app.models.archived_object import ArchivedObject
 
+from app.models.backup import Backup
+from app.models.backup_file import BackupFile
+from app.models.backup_restore import BackupRestore
+
 
 __all__ = [
     "Role",
@@ -22,4 +26,7 @@ __all__ = [
     "RetentionPolicy",
     "LifecycleRequest",
     "ArchivedObject",
+    "Backup",
+    "BackupFile",
+    "BackupRestore",
 ]

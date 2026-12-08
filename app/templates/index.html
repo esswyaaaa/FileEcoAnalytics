@@ -150,6 +150,14 @@
 
 {% block content %}
 
+{% set can_view_backups = current_user.has_role(
+    "admin",
+    "auditor"
+) %}
+
+{% set available_modules = 5 if can_view_backups else 4 %}
+{% set total_modules = available_modules + 1 %}
+
 <section class="dashboard-page"
          aria-label="Главная страница">
 
@@ -357,7 +365,7 @@
 
                 <strong class="dashboard-summary-value">
 
-                    05
+                    {{ "%02d"|format(total_modules) }}
 
                 </strong>
 
@@ -384,7 +392,7 @@
 
                 <strong class="dashboard-summary-value">
 
-                    04
+                    {{ "%02d"|format(available_modules) }}
 
                 </strong>
 
@@ -443,7 +451,7 @@
 
             <span class="dashboard-section-count">
 
-                5 модулей
+                {{ total_modules }} модулей
 
             </span>
 
@@ -516,6 +524,27 @@
                 ],
                 endpoint="lifecycle.index"
             ) }}
+
+
+            {% if can_view_backups %}
+
+                {{ module_card(
+                    title="Резервные копии",
+                    description="Полное и инкрементальное
+                    резервное копирование файлов,
+                    контроль целостности и безопасное
+                    восстановление данных.",
+                    icon_name="database",
+                    color="blue",
+                    features=[
+                        "Резервирование",
+                        "SHA-256",
+                        "Восстановление"
+                    ],
+                    endpoint="backups.index"
+                ) }}
+
+            {% endif %}
 
 
             {{ module_card(

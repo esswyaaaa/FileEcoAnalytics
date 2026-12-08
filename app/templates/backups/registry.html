@@ -1,0 +1,110 @@
+{% extends "backups/base.html" %}
+
+{% from "lifecycle/macros.html" import
+    empty_state,
+    pagination_controls
+%}
+
+{% from "backups/macros.html" import backup_table %}
+
+{% block backup_title %}
+    Реестр резервных копий
+{% endblock %}
+
+{% block backup_heading %}
+    Резервные копии
+{% endblock %}
+
+{% block backup_description %}
+    Полные и инкрементальные копии,
+    их состояние и контрольные характеристики.
+{% endblock %}
+
+{% block backup_content %}
+
+<section class="lifecycle-panel">
+
+    <form method="get" class="backup-filter-form">
+
+        <div class="backup-field">
+
+            {{ form.search.label }}
+
+            {{ form.search(
+                placeholder="Название или источник"
+            ) }}
+
+        </div>
+
+        <div class="backup-field">
+
+            {{ form.source_id.label }}
+            {{ form.source_id() }}
+
+        </div>
+
+        <div class="backup-field">
+
+            {{ form.backup_type.label }}
+            {{ form.backup_type() }}
+
+        </div>
+
+        <div class="backup-field">
+
+            {{ form.status.label }}
+            {{ form.status() }}
+
+        </div>
+
+        <div class="backup-actions">
+
+            <button type="submit" class="btn btn-primary">
+                {{ icon("filter", 16) }}
+                Применить
+            </button>
+
+            <a
+                class="btn btn-secondary"
+                href="{{ url_for('backups.registry') }}"
+            >
+                Сбросить
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<section class="lifecycle-panel">
+
+    <div class="lifecycle-panel-header">
+
+        <h2>Резервные копии</h2>
+
+        <span class="backup-muted">
+            Найдено: {{ pagination.total }}
+        </span>
+
+    </div>
+
+    {% if backups %}
+
+        {{ backup_table(backups) }}
+
+        {{ pagination_controls(pagination) }}
+
+    {% else %}
+
+        {{ empty_state(
+            "Резервные копии не найдены",
+            "Измените параметры поиска или создайте новую копию.",
+            "database"
+        ) }}
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
