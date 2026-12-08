@@ -1,4 +1,5 @@
 import hashlib
+import io
 import os
 import shutil
 import zipfile
@@ -10,6 +11,21 @@ from flask import current_app
 from sqlalchemy import update, select
 
 from app.extensions import db
+
+from app.utils.encryption import (
+    EncryptionError,
+    encrypt_bytes,
+)
+
+from app.utils.file_encryption import (
+    ENCRYPTED_FILE_MAGIC,
+    MAX_ENCRYPTION_FILE_BYTES,
+    write_new_file,
+)
+
+from app.utils.protected_archive import (
+    open_protected_archive,
+)
 
 from app.models import (
     ArchivedObject,
@@ -51,6 +67,8 @@ from app.services.lifecycle.filesystem import (
     validate_physical_file,
     ensure_file_unchanged,
 )
+from tempfile import TemporaryFile
+from app.utils.stream_encryption import encrypt_stream
 
 
 class LifecycleArchiveError(LifecycleRequestError):
@@ -217,8 +235,7 @@ def check_archive_space(
     reserve_bytes = 16 * 1024 * 1024
 
     required_bytes = (
-        original_size_bytes
-        + original_size_bytes // 100
+        original_size_bytes * 2 + original_size_bytes // 50
         + reserve_bytes
     )
 
@@ -257,11 +274,16 @@ def build_archive_path(
     )
 
     archive_path = ensure_inside_directory(
-        archive_directory / "archive.zip",
+        archive_directory / "archive.zip.enc",
         archive_root
     )
 
-    if os.path.lexists(archive_path):
+    legacy_path = archive_directory / "archive.zip"
+
+    if (
+        os.path.lexists(archive_path)
+        or os.path.lexists(legacy_path)
+    ):
         raise LifecycleConflictError(
             "Архив для данного запроса "
             "уже существует. Перезапись запрещена."
@@ -296,9 +318,8 @@ def verify_zip_archive(
 
     try:
 
-        with zipfile.ZipFile(
-            archive_path,
-            mode="r"
+        with open_protected_archive(
+            archive_path
         ) as archive:
 
             members = archive.infolist()
@@ -405,10 +426,7 @@ def create_verified_archive(
 
     try:
 
-        # Режим xb исключает перезапись
-        # существующего архивного файла.
-
-        with archive_path.open("xb") as output:
+        with TemporaryFile(mode="w+b", dir=archive_path.parent) as output:
 
             with zipfile.ZipFile(
                 output,
@@ -426,17 +444,44 @@ def create_verified_archive(
                         force_zip64=True
                     ) as destination:
 
-                        shutil.copyfileobj(
-                            source,
-                            destination,
-                            length=BUFFER_SIZE
-                        )
+                        total_bytes = 0
 
-            output.flush()
+                        while True:
 
-            os.fsync(
-                output.fileno()
-            )
+                            chunk = source.read(
+                                BUFFER_SIZE
+                            )
+
+                            if not chunk:
+                                break
+
+                            total_bytes += len(chunk)
+
+                            if (
+                                total_bytes
+                                > source_fingerprint.size_bytes
+                            ):
+                                raise EncryptionError(
+                                    "Исходный файл изменился."
+                                )
+
+                            destination.write(chunk)
+
+            output.seek(0)
+
+            created = False
+
+            try:
+                with archive_path.open("xb") as encrypted:
+                    created = True
+                    encrypt_stream(output, encrypted)
+                    encrypted.flush()
+                    os.fsync(encrypted.fileno())
+
+            except Exception:
+                if created:
+                    archive_path.unlink(missing_ok=True)
+                raise
 
         ensure_file_unchanged(
             source_path,

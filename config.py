@@ -42,17 +42,30 @@ class Config:
     SESSION_COOKIE_NAME = "fileeco_session"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = False
+    SESSION_COOKIE_SECURE = (
+        os.getenv("COOKIE_SECURE", "0") == "1"
+    )
 
     # Безопасность постоянной авторизации
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = "Lax"
-    REMEMBER_COOKIE_SECURE = False
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
     # Защита форм от CSRF
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600
+    # Защита от перебора паролей
+    LOGIN_RATE_LIMIT_ENABLED = True
 
+    # Максимальное количество неудачных попыток
+    # для комбинации IP-адреса и логина
+    LOGIN_MAX_FAILED_ATTEMPTS = 5
+
+    # Общий лимит неудачных попыток с одного IP
+    LOGIN_MAX_IP_ATTEMPTS = 30
+
+    # Период ограничения в секундах
+    LOGIN_RATE_LIMIT_WINDOW = 15 * 60
     # Максимальный размер входящего запроса (16 МиБ)
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024
 

@@ -18,6 +18,10 @@ from flask_login import (
     logout_user,
     login_required
 )
+from app.services.login_security import (
+    check_login_attempt,
+    clear_login_attempts,
+)
 
 from email_validator import (
     validate_email,
@@ -267,6 +271,31 @@ def login():
 
     if form.validate_on_submit():
 
+        retry_after, login_attempt = (
+            check_login_attempt(
+                form.username.data
+            )
+        )
+
+        if retry_after > 0:
+
+            flash(
+                "Слишком много попыток входа. "
+                "Попробуйте позднее.",
+                "warning"
+            )
+
+            return (
+                render_template(
+                    "auth/login.html",
+                    form=form
+                ),
+                429,
+                {
+                    "Retry-After": str(retry_after)
+                }
+            )
+
         try:
             user = db.session.scalar(
                 select(User).where(
@@ -349,6 +378,11 @@ def login():
                 "auth/login.html",
                 form=form
             )
+
+        clear_login_attempts(
+            form.username.data,
+            login_attempt,
+        )
 
         session.clear()
 

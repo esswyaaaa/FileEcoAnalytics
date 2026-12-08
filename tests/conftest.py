@@ -5,6 +5,8 @@ from uuid import uuid4
 
 import pytest
 
+from cryptography.fernet import Fernet
+
 from flask import url_for
 
 from app import create_app
@@ -18,6 +20,10 @@ from app.commands import DEFAULT_ROLES
 # ==================================================
 
 TEST_PASSWORD = "TestPassword2026!"
+
+TEST_ENCRYPTION_KEY = (
+    Fernet.generate_key().decode("ascii")
+)
 
 TEST_MONGO_PREFIX = "fileeco_test_"
 
@@ -43,6 +49,7 @@ def app(tmp_path):
         "TESTING": True,
         "DEBUG": False,
         "SECRET_KEY": "test-secret-key",
+        "ENCRYPTION_KEY": TEST_ENCRYPTION_KEY,
 
         "SQLALCHEMY_DATABASE_URI": (
             f"sqlite:///{database_path.as_posix()}"

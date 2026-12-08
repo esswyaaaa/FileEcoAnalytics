@@ -5,6 +5,9 @@ import hashlib
 import os
 import zipfile
 
+from app.utils.file_encryption import is_encrypted_file
+from app.utils.protected_archive import open_protected_archive
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -81,6 +84,7 @@ from app.services.lifecycle.automatic_archiving import (
 from app.services.lifecycle.permissions import (
     get_lifecycle_permissions,
 )
+from app.utils.stream_encryption import STREAM_MAGIC
 
 
 PASSWORD = "TestPassword2026!"
@@ -938,10 +942,12 @@ def test_physical_archiving(lifecycle_env):
         ).hexdigest()
     )
 
-    with zipfile.ZipFile(
-        archive_path,
-        "r",
-    ) as zip_file:
+    assert archive_path.name.endswith(".zip.enc")
+    with archive_path.open('rb') as encrypted:
+        assert encrypted.read(len(STREAM_MAGIC)) == STREAM_MAGIC
+    assert not zipfile.is_zipfile(archive_path)
+
+    with open_protected_archive(archive_path) as zip_file:
 
         assert zip_file.testzip() is None
 
@@ -1510,7 +1516,12 @@ def test_automatic_archiving_execution(
         / archive.archive_relative_path
     )
 
-    with zipfile.ZipFile(archive_path) as file:
+    assert archive_path.name.endswith(".zip.enc")
+    with archive_path.open('rb') as encrypted:
+        assert encrypted.read(len(STREAM_MAGIC)) == STREAM_MAGIC
+    assert not zipfile.is_zipfile(archive_path)
+
+    with open_protected_archive(archive_path) as file:
 
         assert file.read(
             archive.archive_member_name
@@ -2810,7 +2821,12 @@ def test_automatic_archiving_batch_limit(
 
         assert archive_path.exists()
 
-        with zipfile.ZipFile(archive_path) as zip_file:
+        assert archive_path.name.endswith(".zip.enc")
+        with archive_path.open('rb') as encrypted:
+            assert encrypted.read(len(STREAM_MAGIC)) == STREAM_MAGIC
+        assert not zipfile.is_zipfile(archive_path)
+
+        with open_protected_archive(archive_path) as zip_file:
 
             assert zip_file.testzip() is None
 
@@ -2877,3 +2893,61 @@ def test_automatic_archive_preview_preserves_files(
         assert refresh_request(
             request_id
         ).status == "approved"
+
+def test_encryption_failure_preserves_original(
+    lifecycle_env,
+    monkeypatch,
+):
+    from app.utils.encryption import EncryptionError
+
+    file_object, path, content = create_test_file(
+        lifecycle_env
+    )
+
+    request = create_request(
+        lifecycle_env,
+        file_object,
+    )
+
+    approve(lifecycle_env, request)
+
+    request_id = request.id
+
+    def simulated_encryption_failure(*args, **kwargs):
+        raise EncryptionError(
+            "Simulated encryption failure"
+        )
+
+    monkeypatch.setattr(
+        archiving,
+        "encrypt_stream",
+        simulated_encryption_failure,
+    )
+
+    try:
+        execute_archive_request(
+            user_id=user_id(lifecycle_env, "admin"),
+            request_id=request_id,
+        )
+    except LifecycleRequestError:
+        pass
+
+    assert path.exists()
+    assert path.read_bytes() == content
+
+    request = refresh_request(request_id)
+
+    assert request.status != "completed"
+
+    db.session.refresh(file_object)
+
+    assert file_object.is_present
+
+    assert AuditLog.query.filter_by(
+        action="lifecycle_archive_complete",
+    ).count() == 0
+
+    assert ArchivedObject.query.filter_by(
+        request_id=request_id,
+        status="archived",
+    ).count() == 0

@@ -3,6 +3,9 @@
 import hashlib
 import zipfile
 
+from app.utils.protected_archive import open_protected_archive
+from app.utils.stream_encryption import STREAM_MAGIC
+
 from pathlib import Path
 
 import pytest
@@ -208,7 +211,12 @@ def test_full_backup_archive_exists(
 
     assert path.is_file()
 
-    assert zipfile.is_zipfile(path)
+    assert path.name.endswith(".zip.enc")
+
+    with path.open("rb") as encrypted:
+        assert encrypted.read(len(STREAM_MAGIC)) == STREAM_MAGIC
+
+    assert not zipfile.is_zipfile(path)
 
     assert path.stat().st_size == (
         full_backup.archive_size_bytes
@@ -235,7 +243,7 @@ def test_full_backup_file_contents(
 
     expected = read_tree(directory)
 
-    with zipfile.ZipFile(
+    with open_protected_archive(
         archive_path(app, full_backup)
     ) as archive:
 
@@ -458,7 +466,7 @@ def test_incremental_archive_contents(
     app,
     incremental_backup
 ):
-    with zipfile.ZipFile(
+    with open_protected_archive(
         archive_path(app, incremental_backup)
     ) as archive:
 

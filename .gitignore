@@ -39,3 +39,9 @@ Thumbs.db
 
 # User data sources
 data_sources/
+
+# Cryptographic keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx

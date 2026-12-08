@@ -18,6 +18,17 @@ from app.utils.datetime_utils import (
     register_datetime_filters,
 )
 
+from app.utils.encryption import (
+    validate_encryption_key,
+)
+
+from app.utils.security import (
+    register_security_headers,
+)
+
+from app.services.login_security import (
+    init_login_security,
+)
 
 def create_app(test_config=None):
     """Создание и настройка Flask-приложения."""
@@ -43,6 +54,10 @@ def create_app(test_config=None):
         raise RuntimeError(
             "Не задан ENCRYPTION_KEY в файле .env"
         )
+
+    validate_encryption_key(
+        app.config["ENCRYPTION_KEY"]
+    )
 
     Path(
         app.instance_path
@@ -153,5 +168,13 @@ def create_app(test_config=None):
     from app.errors import register_error_handlers
 
     register_error_handlers(app)
+
+    # Регистрация защитных HTTP-заголовков.
+
+    register_security_headers(app)
+
+    # Инициализация защиты от перебора паролей.
+
+    init_login_security(app)
 
     return app

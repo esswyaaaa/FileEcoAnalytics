@@ -53,6 +53,9 @@ from app.services.backups.exceptions import (
     BackupFilesystemError,
     BackupConflictError,
 )
+from tempfile import TemporaryFile
+from app.utils.stream_encryption import encrypt_stream
+from app.utils.protected_archive import open_protected_archive
 
 
 # ==================================================
@@ -378,7 +381,7 @@ def _verify_archive(backup):
         if file.operation != "deleted"
     }
 
-    with zipfile.ZipFile(path, "r") as archive:
+    with open_protected_archive(path) as archive:
         members = archive.infolist()
 
         names = [member.filename for member in members]
@@ -746,40 +749,65 @@ def create_backup(
 
         validate_directory(target_directory)
 
-        archive_path = target_directory / "data.zip"
+        archive_path = target_directory / "data.zip.enc"
 
-        temporary_path = (
-            target_directory / f"{uuid4().hex}.tmp"
+        required_bytes = sum(
+            current_files[name]["size_bytes"]
+            for name in changes
         )
 
-        with zipfile.ZipFile(
-            temporary_path,
-            mode="x",
-            compression=zipfile.ZIP_DEFLATED,
-            compresslevel=6,
-            allowZip64=True
-        ) as archive:
+        reserve_bytes = (
+            required_bytes * 2
+            + required_bytes // 50
+            + len(changes) * 8192
+            + 16 * 1024 * 1024
+        )
 
-            for relative_path, operation in changes.items():
-                metadata = current_files[relative_path]
+        if shutil.disk_usage(target_directory).free < reserve_bytes:
+            raise BackupFilesystemError(
+                "Insufficient disk space for encrypted backup."
+            )
 
-                write_file_to_archive(
-                    archive,
-                    relative_path,
-                    metadata
-                )
+        with TemporaryFile(
+            mode="w+b",
+            dir=target_directory,
+        ) as output:
 
-                db.session.add(
-                    BackupFile(
-                        backup_id=backup_id,
-                        relative_path=relative_path,
-                        name=metadata["name"],
-                        operation=operation,
-                        size_bytes=metadata["size_bytes"],
-                        checksum=metadata["checksum"],
-                        modified_ns=metadata["modified_ns"]
+            with zipfile.ZipFile(
+                output,
+                mode="w",
+                compression=zipfile.ZIP_DEFLATED,
+                compresslevel=6,
+                allowZip64=True
+            ) as archive:
+
+                for relative_path, operation in changes.items():
+                    metadata = current_files[relative_path]
+
+                    write_file_to_archive(
+                        archive,
+                        relative_path,
+                        metadata
                     )
-                )
+
+                    db.session.add(
+                        BackupFile(
+                            backup_id=backup_id,
+                            relative_path=relative_path,
+                            name=metadata["name"],
+                            operation=operation,
+                            size_bytes=metadata["size_bytes"],
+                            checksum=metadata["checksum"],
+                            modified_ns=metadata["modified_ns"]
+                        )
+                    )
+
+            output.seek(0)
+
+            with archive_path.open("xb") as encrypted:
+                encrypt_stream(output, encrypted)
+                encrypted.flush()
+                os.fsync(encrypted.fileno())
 
         for relative_path in sorted(deleted):
             db.session.add(
@@ -810,13 +838,6 @@ def create_backup(
                 "Источник изменился во время "
                 "резервного копирования."
             )
-
-        if os.path.lexists(archive_path):
-            raise BackupConflictError(
-                "Файл резервной копии уже существует."
-            )
-
-        temporary_path.rename(archive_path)
 
         fingerprint = calculate_file_fingerprint(
             archive_path
@@ -1006,10 +1027,7 @@ def restore_backup(user_id, backup_id):
             checksum = hashlib.sha256()
             total_bytes = 0
 
-            with zipfile.ZipFile(
-                archive_path,
-                "r"
-            ) as archive:
+            with open_protected_archive(archive_path) as archive:
 
                 with archive.open(
                     relative_path,
