@@ -116,6 +116,54 @@ def ecology_context():
     }
 
 
+@ecology_bp.app_template_filter("ecology_money")
+def format_ecology_money(value):
+    try:
+        number = Decimal(str(value).replace(",", "."))
+
+        if not number.is_finite() or number < 0:
+            return "—"
+
+        if 0 < number < Decimal("0.01"):
+            return "менее 0,01 ₽"
+
+        return f"{number:,.2f}".replace(",", " ").replace(".", ",") + " ₽"
+
+    except (ValueError, ArithmeticError, TypeError):
+        return "—"
+
+
+@ecology_bp.app_template_filter("ecology_energy")
+def format_ecology_energy(value):
+    try:
+        number = Decimal(str(value).replace(",", "."))
+
+        if not number.is_finite() or number < 0:
+            return "—"
+
+        if number == 0:
+            return "0 кВт·ч"
+
+        if number >= 1:
+            unit = "кВт·ч"
+        elif number >= Decimal("0.001"):
+            number *= 1000
+            unit = "Вт·ч"
+        else:
+            number *= 1000000
+            unit = "мВт·ч"
+
+        formatted = f"{number:.4f}".rstrip("0").rstrip(".")
+
+        if formatted == "0":
+            return "менее 0,0001 " + unit
+
+        return formatted.replace(".", ",") + " " + unit
+
+    except (ValueError, ArithmeticError, TypeError):
+        return "—"
+
+
 @ecology_bp.app_template_filter("ecology_number")
 def format_ecology_number(value):
 

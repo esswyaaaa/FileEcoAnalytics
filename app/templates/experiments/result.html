@@ -967,13 +967,13 @@
 {% block extra_js %}
 
 <script defer
-        src="{{ url_for('static', filename='js/experiments.js') }}">
+        src="{{ url_for('static', filename='js/experiments.js', v='1.0.1') }}">
 </script>
 
 {% if experiment.status == "completed" and statistics %}
 
     <script defer
-            src="{{ url_for('static', filename='js/experiment_charts.js') }}">
+            src="{{ url_for('static', filename='js/experiment_charts.js', v='1.0.1') }}">
     </script>
 
 {% endif %}

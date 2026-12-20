@@ -30,6 +30,13 @@ from app.services.login_security import (
     init_login_security,
 )
 
+import mimetypes
+
+# Ensure correct JavaScript MIME types on Windows.
+mimetypes.add_type("text/javascript", ".js", strict=True)
+mimetypes.add_type("text/javascript", ".mjs", strict=True)
+
+
 def create_app(test_config=None):
     """Создание и настройка Flask-приложения."""
 

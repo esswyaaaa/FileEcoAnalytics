@@ -657,7 +657,7 @@
 
                     <a href="{{ url_for(
                         request.endpoint,
-                        **previous_args
+                        **dict(request.view_args or {}, **previous_args)
                     ) }}"
                        class="lifecycle-page-button"
                        aria-label="Предыдущая страница">
@@ -691,7 +691,7 @@
 
                     <a href="{{ url_for(
                         request.endpoint,
-                        **next_args
+                        **dict(request.view_args or {}, **next_args)
                     ) }}"
                        class="lifecycle-page-button"
                        aria-label="Следующая страница">

@@ -55,14 +55,14 @@
 
     {{ metric(
         "Стоимость хранения",
-        (m.total.storage_cost | ecology_number) ~ " ₽",
+        (m.total.storage_cost | ecology_money),
         "analytics",
         "За " ~ p.months ~ " мес."
     ) }}
 
     {{ metric(
         "Энергопотребление",
-        (m.total.energy_kwh | ecology_number) ~ " кВт·ч",
+        (m.total.energy_kwh | ecology_energy),
         "leaf",
         "За " ~ p.months ~ " мес."
     ) }}
@@ -275,7 +275,7 @@
 
         {{ metric(
             "Расчётное сокращение стоимости",
-            (s.saved_storage_cost | ecology_number) ~ " ₽",
+            (s.saved_storage_cost | ecology_money),
             "analytics",
             "За " ~ p.months ~ " мес.",
             true
@@ -283,7 +283,7 @@
 
         {{ metric(
             "Расчётное сокращение энергии",
-            (s.saved_energy_kwh | ecology_number) ~ " кВт·ч",
+            (s.saved_energy_kwh | ecology_energy),
             "leaf",
             "За " ~ p.months ~ " мес.",
             true

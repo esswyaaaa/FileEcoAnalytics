@@ -27,7 +27,7 @@
 
     <script src="{{ url_for(
         'static',
-        filename='js/theme.js'
+        filename='js/theme.js', v='1.0.1'
     ) }}"></script>
 
 
@@ -102,13 +102,13 @@
     <script defer
             src="{{ url_for(
                 'static',
-                filename='js/app.js'
+                filename='js/app.js', v='1.0.1'
             ) }}"></script>
 
     <script defer
             src="{{ url_for(
                 'static',
-                filename='js/notifications.js'
+                filename='js/notifications.js', v='1.0.1'
             ) }}"></script>
 
 </head>
@@ -284,7 +284,7 @@
 
     {% block extra_js %}{% endblock %}
 
-    <script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/analytics.js', v='1.0.1') }}" defer></script>
 </body>
 
 </html>

@@ -298,40 +298,40 @@
 
                 {{ metric(
                     "Стоимость хранения",
-                    eco.total_cost ~ " ₽",
+                    (eco.total_cost | ecology_money),
                     "database",
                     "За расчётный период"
                 ) }}
 
                 {{ metric(
                     "Энергопотребление",
-                    eco.total_energy ~ " кВт·ч",
+                    (eco.total_energy | ecology_energy),
                     "leaf",
                     "Оценочное значение"
                 ) }}
 
                 {{ metric(
                     "Стоимость проблемных данных",
-                    eco.optimization_cost ~ " ₽",
+                    (eco.optimization_cost | ecology_money),
                     "copy",
                     "Без двойного учёта категорий"
                 ) }}
 
                 {{ metric(
                     "Энергия проблемных данных",
-                    eco.optimization_energy ~ " кВт·ч",
+                    (eco.optimization_energy | ecology_energy),
                     "analytics"
                 ) }}
 
                 {{ metric(
                     "Прогноз экономии",
-                    eco.saved_cost ~ " ₽",
+                    (eco.saved_cost | ecology_money),
                     "leaf"
                 ) }}
 
                 {{ metric(
                     "Прогноз экономии энергии",
-                    eco.saved_energy ~ " кВт·ч",
+                    (eco.saved_energy | ecology_energy),
                     "leaf"
                 ) }}
 
